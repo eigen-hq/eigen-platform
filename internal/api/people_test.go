@@ -256,6 +256,9 @@ func (f *fakeIdentity) LoginPolicy(context.Context) (keycloak.LoginPolicy, error
 func (f *fakeIdentity) SetLoginPolicy(_ context.Context, p keycloak.LoginPolicy) (keycloak.LoginPolicy, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.policyFails != nil {
+		return keycloak.LoginPolicy{}, f.policyFails
+	}
 	f.policy = p
 	return p, nil
 }

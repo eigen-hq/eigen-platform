@@ -107,6 +107,14 @@ type fakeIdentity struct {
 	inviteErr error
 	// changes are what admins changed in the identity itself.
 	changes []keycloak.AdminChange
+	// policyChanged and adminMade are how the rules and an admin, by the
+	// account's id, came about (E-1783); policyFails is why a change of the
+	// rules fails.
+	policyChanged *keycloak.PolicyChange
+	adminMade     map[string]*keycloak.AdminChange
+	policyFails   error
+	// eventsFail: the identity does not say who did what.
+	eventsFail error
 	// signedIn are the accounts that signed in to each app (E-464).
 	signedIn map[string][]string
 	// signIns are the sign-in events (E-533).

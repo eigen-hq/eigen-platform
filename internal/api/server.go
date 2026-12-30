@@ -109,6 +109,12 @@ type Identity interface {
 	// AdminChanges are changes to who may do what made in the identity
 	// itself, not through the platform (E-264).
 	AdminChanges(ctx context.Context, since time.Time) ([]keycloak.AdminChange, error)
+	// PolicyChanged and AdminMade are when, and by whom, the sign-in rules
+	// became what they are and an account became an admin; Admins are the ids
+	// of those by username (E-1783).
+	PolicyChanged(ctx context.Context, before, now keycloak.LoginPolicy, since time.Time) (*keycloak.PolicyChange, error)
+	Admins(ctx context.Context) (map[string]string, error)
+	AdminMade(ctx context.Context, id string) (*keycloak.AdminChange, error)
 	// SetPreferences keeps a person's preferences on their account (E-554).
 	SetPreferences(ctx context.Context, username string, p cell.Preferences) (keycloak.User, error)
 	// SetCompanies keeps the other companies a person switches to (E-1420).
@@ -196,6 +202,8 @@ type Server struct {
 	lostSaid atomic.Int64
 	// cellIDs holds this cell's id once read (cellID).
 	cellIDs atomic.Value
+	// policyRead are the sign-in rules read last (loginPolicySoon).
+	policyRead atomic.Pointer[readPolicy]
 	// Exchange trades a person's token at the identity, so the platform
 	// acts in an app as them (E-535); nil: it cannot.
 	Exchange Exchanger

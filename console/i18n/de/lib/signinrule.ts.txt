@@ -1,0 +1,38 @@
+Since ${whenAt(c.at, now)}, by ${u ? nameOf(u) : c.by}.
+  Seit ${whenAt(c.at, now)}. Geändert hat das ${u ? nameOf(u) : c.by}.
+
+Change it back
+  Zurückstellen
+
+The sign-in rules are back as they were.
+  Für die Anmeldung gilt wieder, was vorher galt.
+
+New passwords need ${n} characters now, not ${before}.
+  Neue Passwörter brauchen jetzt ${n} Zeichen, nicht ${before}.
+
+${since} Changed outside the platform.
+  ${since} Geändert wurde es außerhalb der Plattform.
+
+The sign-in rules were changed outside the platform.
+  Die Regeln zur Anmeldung wurden außerhalb der Plattform geändert.
+
+${since} Two-factor sign-in is required, and new passwords need ${n} characters, not ${before}.
+  ${since} Die Zwei-Faktor-Anmeldung ist Pflicht, und neue Passwörter brauchen ${n} Zeichen, nicht ${before}.
+
+${since} Two-factor sign-in is off, and new passwords need ${n} characters, not ${before}.
+  ${since} Die Zwei-Faktor-Anmeldung ist aus, und neue Passwörter brauchen ${n} Zeichen, nicht ${before}.
+
+Two-factor sign-in was made required outside the platform.
+  Die Zwei-Faktor-Anmeldung wurde außerhalb der Plattform zur Pflicht gemacht.
+
+Two-factor sign-in was turned off outside the platform.
+  Die Zwei-Faktor-Anmeldung wurde außerhalb der Plattform ausgeschaltet.
+
+${since} A stolen password is enough to get in.
+  ${since} Ein gestohlenes Passwort reicht, um hineinzukommen.
+
+Turn it back on
+  Wieder einschalten
+
+Two-factor sign-in is required again.
+  Die Zwei-Faktor-Anmeldung ist wieder Pflicht.

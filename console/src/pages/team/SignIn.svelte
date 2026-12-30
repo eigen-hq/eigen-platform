@@ -5,7 +5,7 @@
   // long a password has to be, the second is the switch for the second
   // factor; whoever has none yet stands before it.
   import { plural } from "../../lib/text";
-  import { api, must } from "../../lib/api/client";
+  import { changedSaid, readRules, setRules } from "../../lib/signinrule";
   import { logoKeys, mark } from "../../lib/logos";
   import { firstName, initials, nameOf, type App, type User } from "../../lib/team";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -20,6 +20,7 @@
 
   let { d, admin, people, apps }: { d: TeamData; admin: boolean; people: User[]; apps: App[] } = $props();
   const p = $derived(d.policy!);
+  const moved = $derived(changedSaid(p, d.users));
   const without = $derived(people.filter((u) => d.security?.noSecondFactor.includes(u.username)));
 
   let w = $state(0);
@@ -28,21 +29,39 @@
   let failed = $state<{ error: unknown; again: () => void } | null>(null);
   let said = $state("");
   const minLen = $derived(len ?? p.passwordMinLength);
-  async function save(change: { secondFactorRequired?: boolean; passwordMinLength?: number }) {
+  async function save(change: { secondFactorRequired?: boolean; passwordMinLength?: number }, kept = false) {
     if (busy) return;
     busy = true;
     failed = null;
     try {
       const before = p;
-      const now = must(await api.PUT("/v0/login-policy", { body: { ...before, ...change } }));
+      const now = await setRules({ ...before, ...change });
       d.policy = now;
       len = undefined;
-      said = change.passwordMinLength ? `From the next password on: ${now.passwordMinLength} characters.` : now.secondFactorRequired ? (without.length ? `${without.map(firstName).join(", ")} ${without.length === 1 ? "connects" : "connect"} a phone at the next sign-in.` : "Everyone has connected a phone already.") : "Up to each person now. Whoever signs in with a code from the phone keeps doing so.";
+      said = kept ? "It stays like this." : change.passwordMinLength ? `From the next password on: ${now.passwordMinLength} characters.` : now.secondFactorRequired ? (without.length ? `${without.map(firstName).join(", ")} ${without.length === 1 ? "connects" : "connect"} a phone at the next sign-in.` : "Everyone has connected a phone already.") : "Up to each person now. Whoever signs in with a code from the phone keeps doing so.";
     } catch (e) {
-      failed = { error: e, again: () => save(change) };
+      failed = { error: e, again: () => save(change, kept) };
     } finally {
       busy = false;
     }
+  }
+
+  /** Keeps what was changed outside, if it still is what this page says: somebody may have put it back meanwhile. */
+  async function keep() {
+    if (busy) return;
+    busy = true;
+    failed = null;
+    try {
+      const seen = p, now = await readRules();
+      d.policy = now;
+      if (now.changed?.at !== seen.changed?.at || now.secondFactorRequired !== seen.secondFactorRequired || now.passwordMinLength !== seen.passwordMinLength) return;
+    } catch (e) {
+      failed = { error: e, again: keep };
+      return;
+    } finally {
+      busy = false;
+    }
+    await save({}, true);
   }
 </script>
 
@@ -50,6 +69,9 @@
 
 <Section icon="login" title="Signing in" statement={p.secondFactorRequired ? "Two locks, then every app is open" : "One lock, then every app is open"} wide>
   {#if failed}<Failure error={failed.error} onretry={failed.again} />{/if}
+  {#if moved}
+    <Notice kind="care">{moved.say} {moved.why}{#if admin && moved.settable}{" "}<button type="button" class="lk" disabled={busy} onclick={keep}>Keep it like this</button>{/if}</Notice>
+  {/if}
   <ol aria-label="How people sign in" class:off={!p.secondFactorRequired} bind:clientWidth={w}>
     <li class="who">
       <span class="fs">{#each people.slice(0, 5) as u (u.username)}<i class="fa" title={nameOf(u)} data-i={initials(nameOf(u))}></i>{/each}{#if people.length > 5}<em>+{people.length - 5}</em>{/if}</span>

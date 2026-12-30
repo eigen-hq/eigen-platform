@@ -18,7 +18,7 @@ export type TeamData = {
   groups: Group[];
   apps: App[];
   security?: S["Security"];
-  policy?: S["LoginPolicy"];
+  policy?: S["LoginPolicyNow"];
   agents?: Agent[];
   requests?: S["Request"][];
   actions?: S["Action"][];

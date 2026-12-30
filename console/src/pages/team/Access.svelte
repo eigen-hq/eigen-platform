@@ -11,6 +11,7 @@
   import { prefs } from "../../lib/prefs.svelte";
   import { upToDate } from "../../lib/visit.svelte";
   import { appsOf, companyApps, firstName, guestsOf, initials, nameOf, ordered, reach, staffOf, ROLES, type App } from "../../lib/team";
+  import { changedSaid, setRules } from "../../lib/signinrule";
   import { plural } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
   import { dots } from "../../shell/dots.svelte";
@@ -92,7 +93,7 @@
   // An app to start the board with in hand, when a proposal says so.
   let lifted = $state<{ app: string; n: number }>();
   const setFactor = async (on: boolean) => {
-    must(await api.PUT("/v0/login-policy", { body: { ...d!.policy!, secondFactorRequired: on } }));
+    await setRules({ ...d!.policy!, secondFactorRequired: on });
     await load();
   };
   const offers = $derived.by((): (Offer | false | undefined)[] => {
@@ -101,8 +102,18 @@
     const gone = apps.find((a) => !a.open && !a.firstSignIn.pending && a.groups.length && !a.groups.some((g) => d!.groups.some((x) => x.name === g)));
     const admins = d.security?.admins ?? [];
     const loose = people.find((u) => u.active && u.username !== me.username && !d!.groups.some((g) => !g.platform && g.members.includes(u.username)));
+    const moved = changedSaid(d.policy, d.users);
     return [
-      !!d.policy && !d.policy.secondFactorRequired && bare.length > 0 && {
+      !!moved && {
+        ...moved,
+        run: async () => {
+          const was = d!.policy!.changed!.was, now = d!.policy!;
+          await setRules(was);
+          await load();
+          return { said: moved.said, undo: moved.settable ? async () => (await setRules(now), await load()) : undefined };
+        },
+      },
+      !moved && !!d.policy && !d.policy.secondFactorRequired && bare.length > 0 && {
         key: `factor-${bare.length}`,
         say: `${bare.length > 1 ? plural(bare.length, "person", "people") : bare[0]!.username === me.username ? "You" : firstName(bare[0]!)} can get in with a password alone.`,
         why: "Then one stolen password opens every app. A second lock is set up at the next sign-in.",

@@ -9,7 +9,7 @@ import (
 // left out (E-264).
 func TestAdminChangeOf(t *testing.T) {
 	names := map[string]string{"u1": "bob", "u2": "root"}
-	paths := map[string]string{"g1": "/cell-admins", "g2": "/finance"}
+	paths := map[string]string{"g1": "/cell-admins", "g2": "/finance", "g3": "/finance/cell-admins"}
 	ev := func(id, res, op, path, rep string) kevent {
 		e := kevent{ID: id, Time: 1764936000000, ResourceType: res, OperationType: op, ResourcePath: path, Representation: rep}
 		e.AuthDetails.UserID = "u2"
@@ -35,6 +35,8 @@ func TestAdminChangeOf(t *testing.T) {
 		{ev("13", "CLIENT", "CREATE", "clients/c2", ""), "", "", nil},
 		{ev("14", "CLIENT_ROLE_MAPPING", "CREATE", "groups/g2/role-mappings/clients/c1", `[{"name":"manage-users"}]`), RightsGranted, "", []string{"manage-users"}},
 		{ev("15", "GROUP_MEMBERSHIP", "CREATE", "groups/g2", ""), "", "", nil},
+		// A token names a group without where it is: this one makes an admin too.
+		{ev("16", "GROUP_MEMBERSHIP", "CREATE", "users/u1/groups/g3", ""), AdminJoined, "bob", nil},
 	} {
 		ch, ok := adminChangeOf(tc.e, names, paths)
 		if ok != (tc.kind != "") || ok && (ch.Kind != tc.kind || ch.User != tc.user || ch.By != "root" || ch.ID != tc.e.ID || !slices.Equal(ch.Roles, tc.roles)) ||

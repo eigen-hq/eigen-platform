@@ -4733,11 +4733,14 @@ paths:
       x-asked: is a second factor required; how long must passwords be
       description: |
         How people sign in: whether everyone needs a second factor, and how
-        many characters a new password needs, read from the identity.
+        many characters a new password needs, read from the identity. When
+        somebody changed them past the platform, `changed` says since when, who
+        it was and what they were. setLoginPolicy with `was` puts them back;
+        with what is there now it keeps them as they are.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
-        "200": {description: The login policy., content: {application/json: {schema: {$ref: "#/components/schemas/LoginPolicy"}}}}
+        "200": {description: The login policy., content: {application/json: {schema: {$ref: "#/components/schemas/LoginPolicyNow"}}}}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
     put:
@@ -16779,6 +16782,22 @@ components:
       properties:
         secondFactorRequired: {type: boolean, description: Whether everyone signs in with a second factor.}
         passwordMinLength: {type: integer, minimum: 8, maximum: 128, description: Characters a new password needs at least.}
+    LoginPolicyNow:
+      type: object
+      additionalProperties: false
+      required: [secondFactorRequired, passwordMinLength]
+      properties:
+        secondFactorRequired: {type: boolean, description: Whether everyone signs in with a second factor.}
+        passwordMinLength: {type: integer, description: Characters a new password needs at least.}
+        changed:
+          type: object
+          additionalProperties: false
+          required: [at, by, was]
+          description: Only while the rules are not the ones set last through the platform.
+          properties:
+            at: {type: string, format: date-time, description: Since when.}
+            by: {type: string, description: "The username, or who it was as far as the identity knows."}
+            was: {$ref: "#/components/schemas/LoginPolicy"}
     Removed:
       type: object
       additionalProperties: false

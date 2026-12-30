@@ -36,7 +36,7 @@ export type Behind = { app: string; title: string; from: string; to: string; aut
 export type Parts = {
   security?: S["Security"];
   users?: S["User"][];
-  policy?: S["LoginPolicy"];
+  policy?: S["LoginPolicyNow"];
   protection?: S["Protection"];
   sensor?: { machines: number; watched: number; alerts: Alert[] };
   quarantine?: S["Quarantine"];
@@ -81,16 +81,17 @@ export function layers(p: Parts): Layer[] {
     // Whoever was only invited connects a phone on the way in: no gap, and nothing to do.
     const invited = required ? people.filter((u) => !u.lastLogin && p.security!.noSecondFactor.includes(u.username)).length : 0;
     const who = names(missing.map((n) => first(p.users, n)));
+    const off = !!p.policy?.changed?.was.secondFactorRequired && !required;
     out.push({
       key: "second",
       icon: "key",
       label: "Two-factor sign-in",
-      note: missing.length ? `missing for ${who}${required ? ", asked at their next sign-in" : ""}` : invited ? `everyone who came in signs in with password and phone; ${invited === 1 ? "one more connects theirs" : `${invited} more connect theirs`} at the first sign-in` : "everyone signs in with password and phone",
+      note: off ? "turned off outside the platform" : missing.length ? `missing for ${who}${required ? ", asked at their next sign-in" : ""}` : invited ? `everyone who came in signs in with password and phone; ${invited === 1 ? "one more connects theirs" : `${invited} more connect theirs`} at the first sign-in` : "everyone signs in with password and phone",
       value: `${people.length - invited - missing.length} of ${people.length - invited}`,
-      done: !missing.length,
+      done: !missing.length && !off,
       mine: !!missing.length && !!required,
-      tone: missing.length ? "warn" : "ok",
-      gap: `${who} ${missing.length === 1 ? "signs" : "sign"} in with a password alone.`,
+      tone: missing.length || off ? "warn" : "ok",
+      gap: off ? "Two-factor sign-in was turned off outside the platform." : `${who} ${missing.length === 1 ? "signs" : "sign"} in with a password alone.`,
     });
   }
   if (p.protection) {

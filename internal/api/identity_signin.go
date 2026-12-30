@@ -259,7 +259,7 @@ func (s *Server) getLoginPolicy(w http.ResponseWriter, r *http.Request, _ *Calle
 	if err != nil {
 		return identityError(err)
 	}
-	writeJSON(w, http.StatusOK, p)
+	writeJSON(w, http.StatusOK, s.foundChanged(r.Context(), p))
 	return nil
 }
 

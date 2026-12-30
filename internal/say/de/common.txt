@@ -1112,6 +1112,9 @@ agent
 agents
   Agenten
 
+an admin of the identity
+  ein Admin der Anmeldung
+
 any
   =
 
@@ -1184,6 +1187,9 @@ have
 
 high
   =
+
+in the identity's own admin console
+  direkt in der Verwaltung der Anmeldung
 
 initialize
   =
@@ -1327,6 +1333,12 @@ settings
 since {@~at}
   seit dem {at}
 
+somebody with the platform's own key
+  jemand mit dem Schlüssel der Plattform
+
+someone
+  jemand
+
 start
   =
 
@@ -1377,6 +1389,9 @@ the database
 
 the first one is being made
   sie wird gerade geholt
+
+the identity does not say by whom
+  von wem, sagt der Identitätsdienst nicht
 
 the internet
   das Internet

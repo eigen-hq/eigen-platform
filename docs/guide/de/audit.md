@@ -1,7 +1,7 @@
 ---
 title: "Das Aktivitätsprotokoll lesen"
 summary: "Sieh, wer wann was auf der Plattform geändert hat, finde, was nicht geklappt oder die Sicherheit berührt hat, und exportiere es."
-english: d07c28a6ada5
+english: f2050f94f670
 ---
 
 Das Aktivitätsprotokoll beantwortet: Wer war das, und wann? Es hält jede Änderung auf der Plattform fest, durch Personen, Skripte, Agenten und die Plattform selbst. In der Console kann es niemand bearbeiten.
@@ -45,7 +45,7 @@ Klicke auf **Als Tabelle exportieren**. Das lädt den Zeitraum mit deinen Filter
 
 ## Auf ein Sicherheitsereignis reagieren
 
-Eine Aktion mit dem Zeichen **Sicherheit** betrifft, wer hineinkommt, etwa ein neuer Admin oder ein zurückgesetzter zweiter Faktor. Die Plattform schickt sie auch per Mail an die anderen Admins und an die betroffene Person. Siehst du eine, die du nicht erwartet hast:
+Eine Aktion mit dem Zeichen **Sicherheit** betrifft, wer hineinkommt, etwa ein neuer Admin, ein zurückgesetzter zweiter Faktor oder Regeln zur Anmeldung, die jemand außerhalb der Plattform geändert hat. Die Plattform schickt sie auch per Mail an die anderen Admins und an die betroffene Person. Siehst du eine, die du nicht erwartet hast:
 
 1. Lies, wer es war, und die Einzelheiten.
 2. Sperre das Konto oder melde es überall ab (Anleitung: Eine Person entfernen oder wiederherstellen).
@@ -66,6 +66,6 @@ Eine Aktion mit dem Zeichen **Sicherheit** betrifft, wer hineinkommt, etwa ein n
 - Wie lange es bleibt: dieses Jahr und die drei davor, ebenso die Änderungen mit Plan und Prüfungen. Ein Gespräch mit den Agenten wird ein Jahr nach dem letzten Wort gelöscht (Anleitung: Welche Daten über Personen gespeichert sind und wie lange).
 - Ein Aufruf durch den eigenen Assistenten einer Person sagt in den Einzelheiten „via assistant“. Aufrufe des Supports sagen „support (...)“, mit der Stufe und wer es erlaubt hat. Öffne eine Zeile für die genaue Zeit.
 - **Ältere zeigen** liest je 200 Zeilen. Die CSV hat die Spalten id, started, ended, actor kind, actor, action, targets, task, outcome, detail.
-- Das Zeichen **Sicherheit** gibt es nur für Aktionen, die geklappt haben: ein zurückgesetzter zweiter Faktor, ein neuer Admin oder geänderte Mitglieder der Admin-Gruppe. In der Verwaltung des Identitätsdienstes: Rechte zu seiner Verwaltung gegeben oder entzogen, Zugangsdaten entfernt, ein Passwort gesetzt oder als jemand anderes angemeldet. Und wenn die Aufzeichnung des Identitätsdienstes aus war und wieder eingeschaltet wurde.
+- Das Zeichen **Sicherheit** gibt es nur für Aktionen, die geklappt haben: ein zurückgesetzter zweiter Faktor, ein neuer Admin oder geänderte Mitglieder der Admin-Gruppe. In der Verwaltung des Identitätsdienstes: Rechte zu seiner Verwaltung gegeben oder entzogen, Zugangsdaten entfernt, ein Passwort gesetzt oder als jemand anderes angemeldet. Außerdem: jemand wurde mit dem Schlüssel der Plattform zum Admin gemacht, oder die Regeln zur Anmeldung wurden außerhalb der Plattform geändert (Anleitung: Regeln für die Anmeldung festlegen). Und wenn die Aufzeichnung des Identitätsdienstes aus war und wieder eingeschaltet wurde.
 - Jedes Sicherheitsereignis geht einmal, innerhalb einer Stunde, per Mail an die aktiven Admins mit Mailadresse und an die Warnkanäle (Anleitung: Warnungen per Mail oder Chat bekommen). Die Mail nennt mit Namen, wer es wann tat, was und bei wem. Hat ein Agent einen Admin hinzugefügt, steht das im Betreff. Wer es selbst war, bekommt keine, ein neuer Admin auch nicht. Wessen zweiter Faktor zurückgesetzt, wessen Passwort gesetzt wurde oder wer kein Admin mehr ist, liest es in der Du-Form und mit der Person, die man fragen kann, auch ohne Admin zu sein. Die Mail ist selbst eine Zeile, die sagt, an wen sie ging. Ist der Mailserver oder ein Kanal gerade nicht da, kommt die Nachricht später, und die Zeile sagt es. Gibt es beides nicht, versucht es die Plattform, bis das Ereignis eine Stunde alt ist.
 - Die API dahinter ist `listActions`. Mit `since`, `until`, `before` und `limit` (1 bis 1000) blätterst du darin, und `task` zeigt, was eine Aufgabe eines Agenten getan hat. `undoAction` macht einen Eintrag rückgängig, dessen `undo` auf `open` steht, und mit ihm jeden anderen mit gleichem `task` und `run`. Ein rückgängig gemachter sagt es und durch welchen Eintrag. Ein neues Konto, das niemand genutzt hat, wird sofort endgültig gelöscht, sein Anmeldename ist also wieder frei. Der Assistent eines Admins oder Auditors liest es für die Person, ein Agent, den sie fragt, auch.
