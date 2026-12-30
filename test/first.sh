@@ -59,7 +59,9 @@ began=$SECONDS
 types install en_US.UTF-8 "  > " $'my company\r' "This is not a domain" $'https://Cell.test/\r' || fail "the cell did not install"
 echo "ready after $(((SECONDS - began) / 60)) minutes and $(((SECONDS - began) % 60)) seconds"
 shows "Your cell is ready"
-echo "it runs $(cat /opt/cell/VERSION)"
+runs=$(cat /opt/cell/VERSION)
+echo "it runs $runs"
+[ "${PUBLISHED:-}" != true ] || [ "$runs" != v99.0.0 ] || fail "this is not the published release"
 [ "$(grep -c '^  ✓ ' <<<"$screen")" -le 9 ] || fail "more steps than somebody follows"
 link=$(grep -oE "https://console\.$domain/welcome#[A-Za-z0-9_-]+" <<<"$screen") || fail "no link to the first account"
 [ "$(wc -l <<<"$link")" = 1 ] || fail "more than one link"
