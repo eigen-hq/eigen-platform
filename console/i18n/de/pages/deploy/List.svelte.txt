@@ -4,6 +4,9 @@ Needs a name
 Waits for memory
   Wartet auf Arbeitsspeicher
 
+Waits for an AI
+  Wartet auf eine KI
+
 Asks to reach out
   Will nach außen
 

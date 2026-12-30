@@ -119,7 +119,7 @@
       const worst = (a: Dot, b: Dot) => (RANK.indexOf(a) >= RANK.indexOf(b) ? a : b);
       const next: Record<string, Dot> = {
         "/apps": down ? "bad" : busy.some((x) => x.app) ? "warn" : undefined,
-        "/ai": waits("question", "proposal", "right", "todo", "budget") ? "wait" : busy.length ? "warn" : undefined,
+        "/ai": waits("question", "proposal", "right", "todo", "budget", "ai") ? "wait" : busy.length ? "warn" : undefined,
         "/team": waits("request") ? "wait" : undefined,
         "/backups": g.data?.some((x) => (x.state === "failed" || x.state === "none") && !x.running) ? "wait" : undefined,
         "/security": waits("alert", "attack", "breach") ? "bad" : undefined,

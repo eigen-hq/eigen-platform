@@ -941,6 +941,11 @@ spec:
                   - text
                   type: object
                 type: array
+              awaitsAI:
+                description: |-
+                  AwaitsAI says that its next step is an agent's and the cell has no AI
+                  yet (E-1870): it goes on by itself once there is one.
+                type: boolean
               awaitsImage:
                 description: |-
                   AwaitsImage is the image, repository:tag, that a run of what the app

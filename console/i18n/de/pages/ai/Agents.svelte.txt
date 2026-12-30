@@ -4,6 +4,9 @@
 Asks you ${asks.length} things
   Hat ${asks.length} Fragen an dich
 
+Waits for an AI
+  Wartet auf eine KI
+
 At work on ${plural(now.filter((x) => !x.waits).length, "task")}
   Arbeitet an ${plural(now.filter((x) => !x.waits).length, "Aufgabe", "Aufgaben")}
 
@@ -22,6 +25,12 @@ An agent waits for you.
 ${Word(waiting.length)} things wait for you.
   ${Word(waiting.length)} Sachen warten auf dich.
 
+Your team waits for an AI.
+  Dein Team wartet auf eine KI.
+
+It starts as soon as you connect one.
+  Sobald du eine verbindest, fängt es an.
+
 It goes on by itself where it was: ${brief(line(working[0], title(working[0].app)))}${rest(working.length)}.
   Es geht von selbst dort weiter, wo es war: ${brief(line(working[0], title(working[0].app)))}${rest(working.length)}.
 
@@ -30,12 +39,6 @@ ${cap(agentName(working[0]!) ?? "An agent")} is at work.
 
 Your team is at work.
   Deine Agenten arbeiten.
-
-Your team waits for a model.
-  Deine Agenten warten auf ein Modell.
-
-It starts as soon as you give it an AI model.
-  Sie fangen an, sobald du ihnen ein KI-Modell gibst.
 
 Your team is free.
   Deine Agenten haben gerade Zeit.
@@ -49,8 +52,8 @@ I need an AI model to think with.
 Take a provider you have a key for, or run one in your own cell.
   Nimm einen Anbieter, für den du einen Schlüssel hast, oder lass ein eigenes Modell hier laufen.
 
-Give me one
-  Modell verbinden
+Connect an AI
+  KI verbinden
 
 ${cap(p.a.name)} rests, and ${plural(p.now.length, "task")} ${p.now.length === 1 ? "waits" : "wait"} for it.
   ${cap(p.a.name)} pausiert, und ${p.now.length === 1 ? "eine Aufgabe wartet" : `${p.now.length} Aufgaben warten`} auf ihn.

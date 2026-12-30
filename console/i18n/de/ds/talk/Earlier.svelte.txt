@@ -1,3 +1,6 @@
+Waits for an AI
+  Wartet auf eine KI
+
 At work on it
   Arbeitet daran
 

@@ -229,18 +229,6 @@ deleting the conversation
 Deleting it …
   Ich lösche es …
 
-I can help here as soon as I have an AI model to think with.
-  Ich kann hier helfen, sobald ich ein KI-Modell zum Denken habe.
-
-Your own assistant does my work here. Ask it in its own window: it sees everything I would.
-  Dein eigener Assistent macht hier meine Arbeit. Frag ihn in seinem eigenen Fenster: Er sieht alles, was ich sehen würde.
-
-The assistant of ${ask.duty} does my work here. To ask me on this page too, I need an AI of my own.
-  Der Assistent von ${ask.duty} macht hier meine Arbeit. Damit du mich auch auf dieser Seite fragen kannst, brauche ich eine eigene KI.
-
-Give me one
-  Modell verbinden
-
 What you may want next
   Was du als Nächstes fragen kannst
 

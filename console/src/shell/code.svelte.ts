@@ -63,3 +63,6 @@ export async function renew(): Promise<boolean> {
 
 /** What draws a conversation, beside every box to ask in. */
 export const TALK = new Code(() => import("../ds/talk/drawn"));
+
+/** The form that connects the cell's first AI, wherever one is needed (E-1870). */
+export const CONNECT = new Code(() => import("../pages/ai/Connect.svelte"));
