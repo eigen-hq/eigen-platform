@@ -71,7 +71,7 @@ The message names the service and the reason. Run the command again; it waits as
 <details>
 <summary>"IPv6 is switched off"</summary>
 
-Switch it on as the message says, or install without it:
+Switch it on as the message says. Or install without it, which cannot be changed later:
 
 ```bash
 curl -fsSL https://get.eigen-platform.com | CELL_IPV6=0 bash
@@ -96,6 +96,34 @@ The account `admin` is the way back in. This shows its one-time password on the 
 ```bash
 sudo k3s kubectl -n cell-system get secret identity-admin -o jsonpath='{.data.password}' | base64 -d
 ```
+
+Sign in as `admin`, then [help your own account](../guide/account-help.md).
+
+</details>
+
+## The server is lost
+
+With the emergency sheet: [do what it says](../guide/lost-cell.md).
+
+<details>
+<summary>There is no emergency sheet</summary>
+
+You need the backup key and the login of your cloud storage (S3). Without the key nobody can read the backups. On the new, empty server, with your values:
+
+```bash
+(umask 077; cat > /root/cell.env) <<'END'
+CELL_DOMAIN=cell.example.com
+CELL_BACKUP_PASSWORD=<backup key>
+CELL_BACKUP_S3_ENDPOINT=https://s3.example.com
+CELL_BACKUP_S3_REGION=eu-1
+CELL_BACKUP_S3_BUCKET=<bucket>
+CELL_BACKUP_S3_ACCESS_KEY=<access key>
+CELL_BACKUP_S3_SECRET_KEY=<secret key>
+END
+curl -fsSL https://get.eigen-platform.com | CELL_SETTINGS_FILE=/root/cell.env bash
+```
+
+People and settings are back when it ends. [Then bring in the apps](../guide/lost-cell.md).
 
 </details>
 

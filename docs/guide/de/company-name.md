@@ -1,14 +1,14 @@
 ---
 title: "Den Firmennamen festlegen"
 summary: "Leg den Namen deiner Firma einmal fest, und Apps, die ihn zeigen, benennen euren gemeinsamen Bereich, eure Organisation oder ihren Titel danach."
-english: 022ba4d0bb55
+english: 7c130bea9e46
 ---
 
 Manche Apps benennen etwas nach der Firma: einen gemeinsamen Bereich, eine Organisation, den Titel einer Website. Sie nehmen den Namen, den du hier festlegst. Ohne ihn rät jede App, oft anhand einer Mailadresse, oder sie nimmt ihren eigenen Namen.
 
 Bevor du anfängst: Du brauchst die Rolle Admin. Auditoren können den Namen lesen.
 
-1. Öffne Team, `https://console.{{domain}}/team`.
+1. Öffne **Team und Zugriff**, `https://console.{{domain}}/team`.
 2. Klicke auf **Deine Firma** und dann auf das Schild mit dem Namen.
 3. Gib den Namen so ein, wie man euch kennt, zum Beispiel `Mueller Bau GmbH`, und klicke auf **Speichern**.
 

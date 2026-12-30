@@ -87,12 +87,18 @@ export function brief(item: Inline[], least: number): { now: Inline[]; more: Inl
   return count(more) < 12 ? null : { now: said.slice(0, keep).flat(), more };
 }
 
+/** An address of the public docs, which opens beside the console. */
+export const docsPage = (v: string) => /^https:\/\/[^/\s]+\/docs\/\S+$/.test(v);
+
 /** A part's blocks up to its result, and the paragraphs after it when they are long: for whoever wants more than the task. */
 export function untilResult(blocks: GuideBlock[]): { now: GuideBlock[]; more: GuideBlock[] } {
   const at = blocks.findIndex((b) => b.t === "callout" && b.kind === "result") + 1;
-  const more = at ? blocks.slice(at) : [];
+  // A warning is never behind a fold.
+  const warns = (b: GuideBlock) => b.t === "callout" && b.kind === "warning";
+  const after = at ? blocks.slice(at) : [];
+  const more = after.filter((b) => !warns(b));
   const n = more.reduce((n, b) => n + ("parts" in b ? count(b.parts) : 0), 0);
-  return n > 45 && more.every((b) => b.t !== "ol") ? { now: blocks.slice(0, at), more } : { now: blocks, more: [] };
+  return n > 45 && more.every((b) => b.t !== "ol") ? { now: [...blocks.slice(0, at), ...after.filter(warns)], more } : { now: blocks, more: [] };
 }
 
 /** An item of "If it does not work": the symptom before the first ": ", and what to do after it. */
