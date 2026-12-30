@@ -19,6 +19,7 @@ const LANGS = {
     head: "Eigen runs a company's apps, sign-in, mail, backups and updates on its own server, looked after by AI agents. Free and open source.",
     ai: [
       "Installing Eigen on a server for someone? Follow [skill.md](%/skill.md).",
+      "Moving it to another server, or ending it? Follow [move-or-leave.md](%/guide/move-or-leave.md), not skill.md.",
       "Every page is also Markdown: put `.md` behind its address.",
       "Pages use `cell.example.com` and `203.0.113.10` as examples. Replace them with the person's domain and server.",
       "Eigen is already running? Work through its MCP server, `https://mcp.<domain>/mcp`, not over SSH.",
@@ -32,6 +33,7 @@ const LANGS = {
     head: "Eigen betreibt Apps, Anmeldung, Mail, Backups und Updates einer Firma auf ihrem eigenen Server, betreut von KI-Agenten. Kostenlos und Open Source.",
     ai: [
       "Du installierst Eigen für jemanden? Folge [skill.md](%/skill.md) (Englisch).",
+      "Du ziehst es auf einen anderen Server um oder beendest es? Folge [move-or-leave.md](%/de/guide/move-or-leave.md), nicht skill.md.",
       "Jede Seite gibt es auch als Markdown: Häng `.md` an ihre Adresse.",
       "Die Seiten nutzen `cloud.example.com` und `203.0.113.10` als Beispiele. Setze Domain und Server der Person ein.",
       "Eigen läuft schon? Arbeite über den MCP-Server, `https://mcp.<Domain>/mcp`, nicht über SSH.",
@@ -104,7 +106,7 @@ function linked(page, pages, lang, to) {
       return `](${to(known.path)}${lang !== "en" && kind !== page.path.split("/")[0] && page.path.startsWith("reference/") ? "" : hash})`;
     });
     // Another page of the guide by its title: the longest one that fits.
-    for (const p of titles) s = s.replaceAll(L.mark + p.title, `[${p.title}](${to(p.path)})`);
+    for (const p of titles) s = s.replaceAll(`[${L.mark}${p.title}]`, `[${p.title}]`).replaceAll(L.mark + p.title, `[${p.title}](${to(p.path)})`);
     return s;
   });
 }

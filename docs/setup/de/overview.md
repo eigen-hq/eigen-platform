@@ -6,8 +6,8 @@ summary: "Vom leeren Server bis zur ersten App: was du brauchst, in welcher Reih
 Du brauchst einen Server, eine Domain und einen Befehl. Der Befehl läuft etwa 5 Minuten, alles drum herum dauert etwa eine halbe Stunde.
 
 1. [Server vorbereiten](server.md): Größe, Ubuntu, Firewall. 15 Minuten.
-2. [Mail vorbereiten](mail.md), nur wenn Eigen eure Postfächer hosten soll. 5 Minuten, aber manche Anbieter brauchen Tage, bis sie den Port für Mail öffnen. Fang damit früh an.
-3. [Domain verbinden](domain.md): ein DNS-Eintrag. 5 Minuten.
+2. [Domain verbinden](domain.md): ein DNS-Eintrag. 5 Minuten.
+3. [Mail vorbereiten](mail.md), nur wenn Eigen eure Postfächer hosten soll. 5 Minuten, aber manche Anbieter brauchen Tage, bis sie den Port für Mail öffnen. Fang damit früh an.
 4. [Installieren](install.md): ein Befehl. 5 Minuten.
 5. [Einrichten](first-day.md): dein Konto, Apps, Backups. 15 Minuten.
 
@@ -26,4 +26,4 @@ Du kannst es auch [deine KI machen lassen](with-ai.md) oder [erst ausprobieren](
 
 ## Was es kostet
 
-Eigen selbst ist kostenlos und Open Source. Du bezahlst den Server, die Domain und den Speicher für Backups, jeweils beim Anbieter deiner Wahl.
+Eigen selbst ist kostenlos und Open Source. Du bezahlst den Server, die Domain und den Speicher für Backups, jeweils beim Anbieter deiner Wahl. Nutzt du die Agenten, kommt das KI-Modell nach Verbrauch dazu, höchstens 50 $ im Monat, wenn du nichts anderes einstellst.

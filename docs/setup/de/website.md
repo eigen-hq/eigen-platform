@@ -3,7 +3,7 @@ title: "Website und Mail behalten"
 summary: "Welche DNS-Einträge bleiben, wenn Eigen unter der Domain läuft, die auch Website und Mail nutzen."
 ---
 
-Du nimmst einen Teil deiner Domain, etwa `cloud.example.com`? Dann betrifft dich hier nichts: Website und Mail bleiben, wie sie sind.
+Du nimmst einen Teil deiner Domain, etwa `cloud.example.com`? Dann bleiben Website und Mail, wie sie sind. Eins betrifft dich später: Ziehen eure Mailadressen zu Eigen, lies [Zwei Server verschicken Mail](#zwei-server-verschicken-mail).
 
 Bei der ganzen Domain führt `*.example.com` zu Eigen, und damit jeder Name ohne eigenen Eintrag. Geh deine DNS-Einstellungen durch, bevor du den Stern anlegst:
 

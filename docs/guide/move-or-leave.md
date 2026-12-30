@@ -48,7 +48,7 @@ Something came up? Press **Stay here after all**: the apps open again and mail c
 
 ## Step 4: Change your DNS entries
 
-The plan and the page list each entry with what it says now. At your DNS provider, put the new server's address in its place. A name from the naming service moves by itself.
+The plan and the page list each entry with what it says now. At your DNS provider, put the new server's address in its place. Is there an AAAA record too? Set it to the new server's IPv6 address, or delete it: an old one stops the certificates. A name from the naming service moves by itself.
 
 ## Step 5: Start the new server
 
@@ -58,7 +58,13 @@ The plan and the page list each entry with what it says now. At your DNS provide
 
 ## Step 6: Delete the old server
 
-Take a few days, and look first: you and one colleague can sign in, each app shows what you last worked on, a mail arrives and one gets out, and Backups says that everything is backed up. Then run `sudo cell-remove --purge` on the old server and cancel it at your provider. It ends with its proof that nothing of the cell is left there. The backups stay.
+Take a week, and look first: you and one colleague can sign in, each app shows what you last worked on, a mail arrives and one gets out, and Backups says that everything is backed up. The old server stands still meanwhile and keeps everything.
+
+1. Sign in to the old server and type `hostname -I`. If the new server's address stands there, stop: you are on the wrong one.
+2. Run `sudo cell-remove --purge`. It ends with its proof that nothing of the cell is left there.
+3. Cancel the old server at its provider. Until then you keep paying.
+
+Warning: never choose to delete the backups too. The new server goes on with them.
 
 ## Stay after all
 
@@ -152,6 +158,7 @@ Warning: with `--purge` the whole cell ends for good, and the data on its machin
 
 - With an export, passwords and second factors never leave a cell: on the new cell each person sets new ones from an invite, and apps know everyone as before.
 - Mail from outside waits at the sender's mail server from the last step of the move or the final export on, which tries again for a few days, some for only one, and arrives once the address leads to the new cell. With an export, your people's mail apps still send and read on the old cell; what they send then goes out, but its copy stays there. After a day of waiting, the health check mails the admins, so nobody forgets it.
+- For an assistant: steps 5 and 6 run over SSH, the others in the console or over the cell's MCP tools (`startMoveOut`, `moveOutPlan`), which need a new sign-in on the new server. Only the person downloads the page and enters its code. Being asked to move and shut down the old server is not yet the yes to delete it: say what goes for good, wait the week, and ask again.
 - Let's Encrypt gives the same names at most 5 certificates in a week. A move needs one of them, so try it out under another address.
 - In its first week a new cell also answers "try again later" for addresses it does not have, instead of sending such mail back: its people may still be on their way. After that week, mail to an unknown address goes back to its sender as usual.
 - The host's support account never moves with the cell.

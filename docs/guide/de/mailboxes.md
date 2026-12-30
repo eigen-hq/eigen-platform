@@ -1,12 +1,12 @@
 ---
 title: "Postfächer einrichten"
 summary: "Gib einer Person ihr eigenes Postfach, teile eine Adresse wie contact@ mit mehreren, verbinde Mailprogramme mit einem Passwort je Gerät, und erfahre, was beim Ausscheiden passiert."
-english: 47687f71fecd
+english: 05274eacb607
 ---
 
 Ein Postfach ist der eigene Posteingang einer Person auf der Plattform, unter `username@{{domain}}`, oder auf der Domain deiner Firma, sobald ihr damit umgezogen seid (Anleitung: Deine eigene Mail-Domain nutzen). Gelesen wird es in jedem Mailprogramm: Apple Mail, Outlook, Thunderbird oder dem auf dem Handy.
 
-Bevor du anfängst: Du brauchst die Rolle Admin und den eigenen Mailserver der Plattform (Anleitung: Den Mailversand einrichten). Öffne außerdem einmal die eingehenden TCP-Ports 25, 465 und 993 in der Firewall deines Hosters und des Servers selbst und setze den MX-Eintrag `{{domain}} MX 10 mail.{{domain}}`. Hostet jemand die Plattform für dich, sind die Ports schon offen. Eine Plattform hinter NAT, ohne eigene öffentliche Adresse, hat keine Postfächer.
+Bevor du anfängst: Du brauchst die Rolle Admin und den eigenen Mailserver der Plattform (Anleitung: Den Mailversand einrichten). Öffne außerdem einmal die eingehenden TCP-Ports 25, 465 und 993 in der Firewall deines Hosters und des Servers selbst und setze für Adressen auf `@{{domain}}` den MX-Eintrag `{{domain}} MX 10 mail.{{domain}}`. Die eigene Domain der Firma kommt später (Anleitung: Deine eigene Mail-Domain nutzen). Hostet jemand die Plattform für dich, sind die Ports schon offen. Eine Plattform hinter NAT, ohne eigene öffentliche Adresse, hat keine Postfächer.
 
 ## Ein Postfach erstellen
 
@@ -77,7 +77,7 @@ Achtung: Ein Postfach zu entfernen, löscht jede Mail darin endgültig, und Mail
 ## Gut zu wissen
 
 - Mail an `postmaster@{{domain}}` und `abuse@{{domain}}` erreicht die Postfächer der Admins. Die Zeile **postmaster@ und abuse@** unter **Postfächer** sagt, wie viele es sind. Hat kein Admin eines, sagt sie, dass die Mail niemanden erreicht und abgelehnt wird: Gib einem Admin ein Postfach.
-- Alle Postfächer werden jede Nacht ins Backup-Ziel gesichert, ohne eines gibt es kein Backup der Mails. Wiederhergestellt werden immer alle, nie eines: Wähle unter **Backup der Mails** die Nacht und klicke auf **Wiederherstellen**. Das wartet auf eine Genehmigung, weil Mails nach dieser Nacht verloren gehen.
+- Alle Postfächer werden jede Nacht ins Backup-Ziel gesichert, ohne eines gibt es kein Backup der Mails. Wiederhergestellt werden immer alle, nie eines: Wähle unter **Backup der Mails** die Nacht und klicke auf **Wiederherstellen**. Der Klick startet es sofort, und Mails nach dieser Nacht gehen verloren.
 
 ## Wenn es nicht klappt
 

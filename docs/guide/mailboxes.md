@@ -9,7 +9,7 @@ page: /mail
 
 A mailbox is a person's own inbox on the cell, at `username@{{domain}}`, or at your company's domain once you moved mail there (Guide: Use your own mail domain). People read it in any mail app: Apple Mail, Outlook, Thunderbird, a phone's mail app.
 
-Before you start: you need an admin role and the cell's own mail server (Guide: Set up the cell's mail). Once, also open inbound TCP ports 25, 465 and 993 in your provider's firewall and the server's own, and set the MX record `{{domain}} MX 10 mail.{{domain}}`; when somebody hosts the cell for you, they have opened the ports already. A cell behind NAT, without a public address of its own, has no mailboxes.
+Before you start: you need an admin role and the cell's own mail server (Guide: Set up the cell's mail). Once, also open inbound TCP ports 25, 465 and 993 in your provider's firewall and the server's own, and set the MX record `{{domain}} MX 10 mail.{{domain}}` for addresses at `@{{domain}}`; your company's own domain comes later (Guide: Use your own mail domain). When somebody hosts the cell for you, they have opened the ports already. A cell behind NAT, without a public address of its own, has no mailboxes.
 
 ## Make a mailbox
 
@@ -80,7 +80,7 @@ Warning: removing a mailbox deletes every mail in it for good, and mail to it bo
 ## Good to know
 
 - Mail to `postmaster@{{domain}}` and `abuse@{{domain}}` reaches the admins' mailboxes. The row **postmaster@ and abuse@** under **Mailboxes** says how many admins it reaches. When no admin has a mailbox, it says the mail reaches nobody and is refused: give an admin one.
-- All mailboxes are backed up every night to the backup target; without one, mail is not backed up. A restore restores all of them, not one: under **Mail backup** pick the night and press **Restore**. It waits for an approval, since mail that came after that night is lost.
+- All mailboxes are backed up every night to the backup target; without one, mail is not backed up. A restore restores all of them, not one: under **Mail backup** pick the night and press **Restore**. The click starts it at once, and mail that came after that night is lost.
 
 ## If it does not work
 
