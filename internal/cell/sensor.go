@@ -91,12 +91,12 @@ var sensorRules = map[string]SensorRule{
 	"miner": {
 		Short: "mined a cryptocurrency",
 		Did:   "It ran a program that mines a cryptocurrency.",
-		Why:   "Mining burns the company's machines to earn money for someone else. No app does it for its work; it is what attackers do first with an app they took over.",
+		Why:   "No app mines for its work. Attackers do it with an app they took over, on the company's machines.",
 	},
 	"reverse-shell": {
 		Short: "handed a command line to a connection",
 		Did:   "It started a command line whose input and output go over a network connection.",
-		Why:   "Whoever is at the other end can run any command in the app, read what it holds and reach on from there. Software does not do this for its work; attackers do.",
+		Why:   "Whoever is at the other end can run anything in the app and read what it holds. Software does not do this for its work.",
 	},
 	"secrets": {
 		Short: "read the system's password file",
@@ -106,12 +106,12 @@ var sensorRules = map[string]SensorRule{
 	"shell": {
 		Short: "started a command line",
 		Did:   "Its own program started a command line (a shell).",
-		Why:   "Many apps do this for their work, such as to convert a file. Someone who found a hole in the app does it too, to run commands of their own.",
+		Why:   "Many apps do this for their work, such as to convert a file. Someone who found a hole in the app does it too.",
 	},
 	"fan-out": {
 		Short: "reached very many servers on the internet",
 		Did:   "In one minute it opened connections to more servers on the internet than the cell allows an app.",
-		Why:   "An app talks to a few known services. Reaching thousands of addresses is what a taken-over app does when it scans the internet or joins a flood against someone else.",
+		Why:   "An app talks to a few known services. One that was taken over reaches thousands, to look for holes or to attack someone else.",
 	},
 	"new-program": {
 		Short: "ran a program it did not bring",

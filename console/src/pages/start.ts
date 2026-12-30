@@ -228,17 +228,25 @@ export function tiles(d: Data, markOf: MarkOf): TileModel[] {
 /** Something that waits for a person and is answered on its own page. */
 export type Wait = { key: string; /** The apps it is about, where an alert may tell of the same. */ apps?: string[]; lead: Lead; head: string; question: string; sub: string; href: string; go: string; /** It stops the company soon, or lets something in. */ soon?: boolean };
 
-/** What waits for you and is no item of the inbox: an app cut off, own
+/** What waits for you and is no item of the inbox: an app cut off (told names those whose alert says so already), own
  * changes that do not fit, an AI provider that refuses, the malware scanner, the next step of the setup. Each is answered on its page. */
-export function waits(d: Data, admin: boolean): Wait[] {
+export function waits(d: Data, admin: boolean, told: string[] = []): Wait[] {
   const t = calls(d.apps).full;
   // Several are one thing to do: they are answered on the same page.
-  const off = admin ? d.apps.filter((a) => a.cutOff).map((a) => t(a.name)) : [];
+  const cut = admin ? d.apps.filter((a) => a.cutOff) : [], bad = cut.filter((a) => a.badPackage), off = bad.map((a) => t(a.name));
+  // Cut off for something else, such as what the sensor saw it do: its alert says what, so without one only that it is.
+  const shut = cut.filter((a) => !a.badPackage && !told.includes(a.name)), shutNames = shut.map((a) => t(a.name));
   const cutOff: Wait[] = off.length ? [{
-    key: `cut/${off.join("+")}`, apps: d.apps.filter((a) => a.cutOff).map((a) => a.name), lead: { icon: "shield" }, head: "Disconnected from the network",
+    key: `cut/${off.join("+")}`, apps: bad.map((a) => a.name), lead: { icon: "shield" }, head: "Disconnected from the network",
     question: off.length === 1 ? `${off[0]} brought a malicious package.` : off.length > 3 ? `${off.length} apps brought malicious packages.` : `${names(off)} brought malicious packages.`,
     sub: off.length === 1 ? "It runs, but reaches nothing until the package is gone." : "They run, but reach nothing until the packages are gone.", href: "/malware", go: "See what to do",
   }] : [];
+  if (shut.length) cutOff.push({
+    key: `cut/net/${shutNames.join("+")}`, lead: { icon: "shield" }, head: "Disconnected from the network",
+    question: shut.length === 1 ? `${shutNames[0]} is disconnected from the network.` : shut.length > 3 ? `${shut.length} apps are disconnected from the network.` : `${names(shutNames)} are disconnected from the network.`,
+    sub: shut.length === 1 ? "It runs, but reaches nothing until you decide how it comes back." : "They run, but reach nothing until you decide how they come back.",
+    href: shut.length === 1 ? `/apps/${encodeURIComponent(shut[0]!.name)}` : "/malware", go: "See what to do",
+  });
   // An AI provider that refuses (E-1055): the agents' work waits for it, and none of them can end that.
   const refuses = admin ? (d.findings?.all ?? []).filter((f) => f.id.startsWith("models/")).map((f): Wait => ({
     key: f.id, lead: { icon: "ai" }, head: "The model of your agents", question: what(f), sub: (f.detail ?? "").split(/ (?:What to do|Das hilft):/)[0]!, href: "/ai", go: "See what to do", soon: true,
@@ -324,10 +332,11 @@ export function together(cards: Card[], alone: (k: Card) => boolean = () => fals
 }
 
 /** The answer a row of the list gives with one press: the one we recommend, and only where its headline says all of it.
- * What a yes takes for good, sends, opens or carries out in several steps is read first, so the row opens instead. */
+ * What a yes takes for good, sends, opens or carries out in several steps is read first, so the row opens instead.
+ * So is whatever an app asks: only the app knows whether its answer goes out to somebody. */
 export function atOnce(i: Item, answers: Item["actions"], update: boolean): Item["actions"][number] | undefined {
   if (i.means || i.text || i.with?.length || i.does?.length) return;
-  const yes = { change: update ? "yes" : "", proposal: "yes", alert: "malicious", app: answers[0]?.answer }[i.kind as string];
+  const yes = { change: update ? "yes" : "", proposal: "yes", alert: "malicious" }[i.kind as string];
   return yes ? answers.find((a) => a.answer === yes) : undefined;
 }
 

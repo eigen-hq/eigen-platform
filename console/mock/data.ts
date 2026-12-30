@@ -2551,12 +2551,12 @@ export function cell(now: number, domain: string): Cell {
     name, app: a, title, rule, text: sensorText[rule], program: "/bin/sh", sandboxed: false, count: 1, firstAt: at(ago), lastAt: at(ago), state: "sorting", task: name, ...more,
   });
   const sensorText: Record<S["SensorRule"], S["Alert"]["text"]> = {
-    miner: { short: "mined a cryptocurrency", did: "The app ran a cryptocurrency miner, or a program with a mining pool's address in its command line.", why: "No app mines for its work: someone who got into it uses the cell's machines for their own profit." },
-    "reverse-shell": { short: "handed a command line to a connection", did: "The app started a command line whose input and output go to a network connection.", why: "That is how someone outside takes over an app: a command line reached from outside lets them run anything in it." },
-    secrets: { short: "read the system's password file", did: "A program in the app read the file of the system's password hashes.", why: "No app reads it for its work: someone who got in looks for passwords to reach further." },
-    shell: { short: "started a command line", did: "The app started a command line.", why: "Many apps start one for their work, and someone who got into an app does too. Ops sorts it out first." },
-    "fan-out": { short: "reached very many servers at once", did: "The app reached more servers on the internet within a minute than the cell allows.", why: "An app at its work talks to a handful. So many at once are a scan or an attack on others, which someone who got into it runs from here." },
-    "new-program": { short: "ran a program it did not bring", did: "The app ran a program that is not part of what it was installed with: one written while it ran.", why: "Some apps download plugins, and someone who got into an app brings their tools the same way. Ops sorts it out first." },
+    miner: { short: "mined a cryptocurrency", did: "It ran a program that mines a cryptocurrency.", why: "No app mines for its work. Attackers do it with an app they took over, on the company's machines." },
+    "reverse-shell": { short: "handed a command line to a connection", did: "It started a command line whose input and output go over a network connection.", why: "Whoever is at the other end can run anything in the app and read what it holds. Software does not do this for its work." },
+    secrets: { short: "read the system's password file", did: "It read the file that holds the system's passwords.", why: "An app never needs it. Programs that steal passwords look there first." },
+    shell: { short: "started a command line", did: "Its own program started a command line (a shell).", why: "Many apps do this for their work, such as to convert a file. Someone who found a hole in the app does it too." },
+    "fan-out": { short: "reached very many servers on the internet", did: "In one minute it opened connections to more servers on the internet than the cell allows an app.", why: "An app talks to a few known services. One that was taken over reaches thousands, to look for holes or to attack someone else." },
+    "new-program": { short: "ran a program it did not bring", did: "It ran a program that was not part of the app when it was installed.", why: "Apps run what they brought. A program added while the app runs is often one an attacker downloaded." },
   };
   const sensor: S["Sensor"] = {
     machines: 0,

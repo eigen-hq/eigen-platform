@@ -446,7 +446,7 @@ paths:
           Every app of the company with its state, for those who run the IT.
           listMyApps has the ones the person can open.
       x-brief:
-        keep: [name, title, usedFor, version, runningVersion, phase, trouble, paused, cutOff, url, owner, copyOf, expiresAt, groups, reach, open, guests, sealed, lastBackup.at, purpose.capabilities.title, purpose.gaps, catalog.version, catalog.newer, without]
+        keep: [name, title, usedFor, version, runningVersion, phase, trouble, paused, cutOff, badPackage, url, owner, copyOf, expiresAt, groups, reach, open, guests, sealed, lastBackup.at, purpose.capabilities.title, purpose.gaps, catalog.version, catalog.newer, without]
         whole: getApp
       x-agent: true
       description: "The cell's apps with phase and conditions. Files in an app's `spec` come without their `content`: getApp has it."
@@ -14062,6 +14062,7 @@ components:
           items: {$ref: "#/components/schemas/AppToolsUse"}
           description: "The other apps that use its tools for the person signed in to them, and for whom (E-529)."
         cutOff: {type: boolean, description: "Cut off from the network: nobody reaches it and it sends nothing out, until an admin puts it back. For a package known as malicious (malware says which, E-463), for what the sensor saw it do (listAlerts, E-516), or by an admin's decision."}
+        badPackage: {type: boolean, description: "It brings a package known as malicious that no admin let through. Left out otherwise, and for who is no admin: an app that is cut off without it has another cause (listAlerts)."}
         malware: {$ref: "#/components/schemas/MalwareCheck"}
         vulnerabilities: {$ref: "#/components/schemas/VulnCheck"}
         purpose: {$ref: "#/components/schemas/AppPurpose"}

@@ -1,7 +1,7 @@
 // Unit checks of the Start page's tiles (E-552), run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { appBadge } from "../src/lib/home.ts";
+import { appBadge, hero } from "../src/lib/home.ts";
 import { nights } from "../src/lib/nights.ts";
 import { atOnce, calmly, downs, inOrder, lasted, sinceWhen, tiles, together, waits, wishes, type Data } from "../src/pages/start.ts";
 
@@ -94,10 +94,16 @@ test("without a place for backups the tile says so, whatever failed for want of 
 });
 
 test("what waits leads with what is most urgent, and an admin's alone stays an admin's", () => {
-  const cut = app("wiki", "Ready", true, { cutOff: true });
+  const cut = app("wiki", "Ready", true, { cutOff: true, badPackage: true });
   const misfit = app("crm", "Ready", true, { adapted: { state: "collides", line: "A new version came." } });
   const d: Data = { apps: [cut, misfit], changes: [] };
   assert.deepEqual(waits(d, true).map((w) => w.key), ["cut/wiki", "misfit/crm"]);
+  // Only what brings a bad package is said to: one cut off for what it did has its alert, and without one only that it is off.
+  const both: Data = { apps: [cut, app("huddle", "Ready", true, { cutOff: true })], changes: [] };
+  assert.deepEqual(waits(both, true, ["huddle"]).map((w) => w.question), ["wiki brought a malicious package."]);
+  assert.deepEqual(waits(both, true).map((w) => w.question), ["wiki brought a malicious package.", "huddle is disconnected from the network."]);
+  assert.match(hero([both.apps[1]!], [], (n) => n).lines[1], /^Nobody gets in/);
+  assert.match(hero([cut], [], (n) => n).lines[1], /malicious package/);
   // Bringing a cut-off app back is an admin's.
   assert.deepEqual(waits(d, false).map((w) => w.key), ["misfit/crm"]);
   assert.equal(waits(d, true).find((w) => w.key === "misfit/crm")!.href, "/apps/crm#changes");
@@ -122,7 +128,7 @@ test("the list has one row for what belongs together, and one press only where i
 
   const answers = [{ answer: "yes" }, { answer: "no" }, { answer: "malicious" }] as never;
   const i = (kind: string, more = {}) => ({ kind, ...more }) as never;
-  assert.deepEqual([atOnce(i("change"), answers, true)?.answer, atOnce(i("change"), answers, false), atOnce(i("alert"), answers, false)?.answer, atOnce(i("question"), answers, false)], ["yes", undefined, "malicious", undefined]);
+  assert.deepEqual([atOnce(i("change"), answers, true)?.answer, atOnce(i("change"), answers, false), atOnce(i("alert"), answers, false)?.answer, atOnce(i("question"), answers, false), atOnce(i("app"), answers, false)], ["yes", undefined, "malicious", undefined, undefined]);
   // What takes something for good, sends a text or runs several steps is read first.
   for (const more of [{ means: "Its data goes for good." }, { text: "Dear Ms Berger" }, { with: [{}] }, { does: [{}] }]) assert.equal(atOnce(i("proposal", more), answers, false), undefined);
 });

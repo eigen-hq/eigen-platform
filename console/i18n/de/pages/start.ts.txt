@@ -205,6 +205,21 @@ They run, but reach nothing until the packages are gone.
 See what to do
   Lösung ansehen
 
+${shutNames[0]} is disconnected from the network.
+  ${shutNames[0]} ist vom Netz getrennt.
+
+${shut.length} apps are disconnected from the network.
+  ${shut.length} Apps sind vom Netz getrennt.
+
+${names(shutNames)} are disconnected from the network.
+  ${names(shutNames)} sind vom Netz getrennt.
+
+It runs, but reaches nothing until you decide how it comes back.
+  Sie läuft, erreicht aber nichts, bis du entscheidest, wie sie zurückkommt.
+
+They run, but reach nothing until you decide how they come back.
+  Sie laufen, erreichen aber nichts, bis du entscheidest, wie sie zurückkommen.
+
 The model of your agents
   Das Modell deiner Agenten
 
