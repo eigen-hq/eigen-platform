@@ -98,7 +98,7 @@ func TestGuide(t *testing.T) {
 	// admin and a person without a role. The test's index ranks nothing,
 	// so it reads as many as the API answers.
 	for _, token := range []string{"agent", "admin", "none"} {
-		for q, want := range map[string]string{"guide+claude+code": "assistant", "guide+invite": "people", "guide+restore+yesterday": "restore", "guide+machine": "machines"} {
+		for q, want := range map[string]string{"guide+claude+code": "assistant", "guide+invite": "people", "guide+restore+yesterday": "restore", "guide+add+machine": "machines"} {
 			code, body := h.do("GET", "/v0/context?limit=20&q="+q, token, nil)
 			found := false
 			for _, e := range body.([]any) {

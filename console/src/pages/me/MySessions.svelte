@@ -50,10 +50,10 @@
     }, load);
 
   const PHONES = ["iPhone", "iPad", "Android"];
-  const name = (s: S) => ({ Windows: "Windows computer", Linux: "Linux computer", Android: "Android phone" })[s.system ?? ""] ?? s.system ?? "A device I do not know";
-  const on = (s: S) => (s.system ? `the ${name(s)}` : "that device");
+  const name = (s: S) => ({ Windows: "Windows computer", Linux: "Linux computer", Android: "Android phone" })[s.system ?? ""] ?? s.system ?? (s.terminal ? "Terminal" : "A device I do not know");
+  const on = (s: S) => (s.terminal && !s.system ? "the terminal" : s.system ? `the ${name(s)}` : "that device");
   const icon = (s: S): IconName => (PHONES.includes(s.system ?? "") ? "phone" : "login");
-  const note = (s: S) => [s.browser, s.here ? "you are here now" : `last used ${ago(s.lastSeen)}`, s.stays ? "stays signed in" : ""].filter(Boolean).join(" · ");
+  const note = (s: S) => [s.terminal && s.system ? "Terminal" : s.browser, s.here ? "you are here now" : `last used ${ago(s.lastSeen)}`, s.stays ? "stays signed in" : ""].filter(Boolean).join(" · ");
 </script>
 
 <Section

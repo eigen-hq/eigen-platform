@@ -688,6 +688,9 @@ Support
 Switch it on under Your assistant.
   Schalte ihn unter „Dein Assistent“ ein.
 
+Take one of those.
+  Nimm einen davon.
+
 Take some out.
   Entferne einige.
 

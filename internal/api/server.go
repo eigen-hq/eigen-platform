@@ -290,6 +290,9 @@ type Server struct {
 	// Catalog holds <app>/manifest.yaml files.
 	Catalog fs.FS
 	OpenAPI []byte
+	// CommandDir holds the command for the terminal, one file per system
+	// ("darwin-arm64"); empty: this cell hands out none (E-1890).
+	CommandDir string
 	// Login describes the identity login of first-party clients
 	// (GET /v0/login); Console, if set, is served on its own host.
 	Login   *Login
@@ -395,6 +398,8 @@ type Server struct {
 	apiDocs    apiDocs
 	requests   requestWork
 	devices    deviceWork
+	// commandSums are the checksums of what CommandDir holds.
+	commandSums sync.Map
 	// toolOffers keeps what each app offers each person's AI (E-1204).
 	toolOffers offerCache
 	// waits keeps what each app said waits for each person (E-1210).

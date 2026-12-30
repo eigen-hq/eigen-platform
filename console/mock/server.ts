@@ -8,6 +8,8 @@
 // task or a reply are played, in memory.
 // Every other write says so.
 import { german } from "./german.ts";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { isIPv6 } from "node:net";
 import type { Plugin } from "vite";
@@ -230,9 +232,10 @@ const mineOver = new Set<string>();
 function mySessions(): S["MySession"][] {
   const at = (h: number) => new Date(Date.now() - h * 36e5).toISOString();
   const all: S["MySession"][] = [
-    { id: "here", here: true, browser: "Firefox", system: "Linux", address: "203.0.113.24", started: at(3), lastSeen: at(0), stays: false, console: true, start: false, apps: ["nextcloud"] },
-    { id: "phone", here: false, browser: "Safari", system: "iPhone", address: "198.51.100.7", started: at(200), lastSeen: at(2), stays: true, console: false, start: true, apps: [] },
-    { id: "other", here: false, address: "192.0.2.80", started: at(30), lastSeen: at(28), stays: false, console: false, start: false, apps: ["nextcloud"] },
+    { id: "here", here: true, browser: "Firefox", system: "Linux", address: "203.0.113.24", started: at(3), lastSeen: at(0), stays: false, console: true, start: false, terminal: false, apps: ["nextcloud"] },
+    { id: "phone", here: false, browser: "Safari", system: "iPhone", address: "198.51.100.7", started: at(200), lastSeen: at(2), stays: true, console: false, start: true, terminal: false, apps: [] },
+    { id: "terminal", here: false, address: "203.0.113.24", started: at(50), lastSeen: at(1), stays: false, console: false, start: false, terminal: true, apps: [] },
+    { id: "other", here: false, address: "192.0.2.80", started: at(30), lastSeen: at(28), stays: false, console: false, start: false, terminal: false, apps: ["nextcloud"] },
   ];
   return all.filter((s) => !mineOver.has(s.id));
 }
@@ -2035,8 +2038,8 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       if (!u.active || u.machine || !u.lastLogin || signedOut.has(u.username)) return [];
       const t = Date.parse(u.lastLogin), apps = c.apps.filter((a) => a.phase === "Ready").map((a) => a.name);
       const at = (ms: number) => new Date(ms).toISOString();
-      const laptop = { browser: "Chrome", system: "Windows", address: "203.0.113.24", started: at(t - 3 * 36e5), lastSeen: at(t), stays: false, console: true, start: false, apps: apps.slice(0, 2) };
-      return u.username.length % 2 ? [laptop, { address: "198.51.100.7", started: at(t - 5 * 36e5), lastSeen: at(t - 2 * 36e5), stays: true, console: false, start: true, apps: apps.slice(2, 3) }] : [laptop];
+      const laptop = { browser: "Chrome", system: "Windows", address: "203.0.113.24", started: at(t - 3 * 36e5), lastSeen: at(t), stays: false, console: true, start: false, terminal: false, apps: apps.slice(0, 2) };
+      return u.username.length % 2 ? [laptop, { address: "198.51.100.7", started: at(t - 5 * 36e5), lastSeen: at(t - 2 * 36e5), stays: true, console: false, start: true, terminal: false, apps: apps.slice(2, 3) }] : [laptop];
     }
     case "DELETE users/:name/sessions":
       if (b === me.username) throw new Refused(400, "not on yourself");
@@ -3469,6 +3472,8 @@ const SLOW: Record<string, number> = {
 };
 const slowness = (path: string) => SLOW[path.split("/")[2] ?? ""] ?? 40;
 
+let contract = "";
+
 // The path as sent: URL parsing would resolve %2e segments the API refuses.
 export const rawPath = (url = "/") => url.split(/[?#]/)[0];
 
@@ -3480,6 +3485,11 @@ export function mock(): Plugin {
       server.middlewares.use(async (req, res, next) => {
         const url = new URL(req.url ?? "/", "http://mock");
         const path = rawPath(req.url);
+        // What the command for the terminal reads (E-1890).
+        if (path === "/openapi.json") {
+          res.writeHead(200, { "Content-Type": "application/json", ETag: '"mock"' });
+          return res.end((contract ||= JSON.stringify(createRequire(import.meta.url)("js-yaml").load(readFileSync(new URL("../../api/openapi.yaml", import.meta.url), "utf8")))));
+        }
         if (!path.startsWith("/v0/")) return next();
         // The cell's domain is the one the console was opened on, as on a real cell.
         if (!state) {
