@@ -1,0 +1,152 @@
+# Eigen
+
+> Eigen betreibt Apps, Anmeldung, Mail, Backups und Updates einer Firma auf ihrem eigenen Server, betreut von KI-Agenten. Kostenlos und Open Source.
+
+- Du installierst Eigen für jemanden? Folge [skill.md](https://get.eigen-platform.com/docs/skill.md) (Englisch).
+- Jede Seite gibt es auch als Markdown: Häng `.md` an ihre Adresse.
+- Die Seiten nutzen `cloud.example.com` und `203.0.113.10` als Beispiele. Setze Domain und Server der Person ein.
+- Eigen läuft schon? Arbeite über den MCP-Server, `https://mcp.<Domain>/mcp`, nicht über SSH.
+- Die Seiten beschreiben das neueste Release. Rate keine Befehle oder Einstellungen, die hier nicht stehen.
+
+## Installieren
+
+- [Eigen auf dem eigenen Server](https://get.eigen-platform.com/docs/de/setup/overview.md): Vom leeren Server bis zur ersten App: was du brauchst, in welcher Reihenfolge und wie lange es dauert.
+- [Server vorbereiten](https://get.eigen-platform.com/docs/de/setup/server.md): Größe wählen, Ubuntu installieren, einmal anmelden und die Ports öffnen.
+- [Mail vorbereiten](https://get.eigen-platform.com/docs/de/setup/mail.md): Reverse DNS und Port 25: was das ist, ob du es brauchst und wo du es bei deinem Anbieter findest.
+- [Domain verbinden](https://get.eigen-platform.com/docs/de/setup/domain.md): Ein DNS-Eintrag führt die Console und jede App zu deinem Server.
+- [Installieren](https://get.eigen-platform.com/docs/de/setup/install.md): Ein Befehl, eine Frage, etwa 5 Minuten.
+- [Einrichten](https://get.eigen-platform.com/docs/de/setup/first-day.md): Dein Konto, deine Apps, Backups und Mail. Danach läuft es von selbst.
+- [Wenn die Installation stehen bleibt](https://get.eigen-platform.com/docs/de/setup/trouble.md): Was jede Meldung bedeutet und was du tust.
+- [Deine KI machen lassen](https://get.eigen-platform.com/docs/de/setup/with-ai.md): Gib Claude Code, Codex oder einem anderen Assistenten einen Prompt. Er bereitet vor, installiert und prüft, du entscheidest.
+
+## Loslegen
+
+- [Die Plattform einrichten](https://get.eigen-platform.com/docs/de/guide/start.md): Sag, was deine Firma macht. Die Plattform richtet sich danach ein und fragt nur, was sie nicht selbst herausfindet. Die Anleitung hakt jeden Schritt ab, der hier erledigt ist.
+- [Überblick über die Console](https://get.eigen-platform.com/docs/de/guide/tour.md): Wofür jede Seite der Console da ist, wo du die Anleitung und deine Einstellungen findest und wo du die Agenten fragst.
+- [Von Microsoft 365 oder Google Workspace umziehen](https://get.eigen-platform.com/docs/de/guide/move-your-company.md): Alle kommen mit, samt Mails, Kalendern, Kontakten und Dateien. Die Plattform kopiert, während alle weiterarbeiten, und du sagst, wann gewechselt wird.
+- [Den Zugang für den Umzug von Hand erstellen](https://get.eigen-platform.com/docs/de/guide/move-access-by-hand.md): Wenn eure Regeln weder den Code noch den Befehl erlauben: eine Registrierung bei Microsoft oder ein Schlüssel bei Google, erstellt von eurer IT.
+- [Deinen Assistenten auf der Plattform einschalten](https://get.eigen-platform.com/docs/de/guide/own-assistant.md): Dein eigener KI-Assistent: Er bereitet jeden Morgen deinen Tag vor, entwirft deine Antworten, macht dich fit für Termine und erledigt, worum du ihn bittest, in deinen Apps und mit deinen Rechten.
+- [Deinen eigenen Assistenten verbinden](https://get.eigen-platform.com/docs/de/guide/assistant.md): Der KI-Assistent, den du schon nutzt, ob als Chat-App, im Code-Editor oder im Terminal, arbeitet mit der Plattform in deinem Namen und mit deinen Rechten.
+- [Gmail, Notion und deine anderen Tools verbinden](https://get.eigen-platform.com/docs/de/guide/own-tools.md): Dein Assistent arbeitet auch in den Tools, die du außerhalb der Plattform nutzt: Gmail, Google Calendar, Slack, Notion, Jira, Todoist und rund fünfzig weitere.
+- [Den Firmennamen festlegen](https://get.eigen-platform.com/docs/de/guide/company-name.md): Leg den Namen deiner Firma einmal fest, und Apps, die ihn zeigen, benennen euren gemeinsamen Bereich, eure Organisation oder ihren Titel danach.
+- [Das Aussehen der Console ändern](https://get.eigen-platform.com/docs/de/guide/appearance.md): Hell oder dunkel, wie lebendig, ein fertiger Stil oder dein eigener, und wie du einen Stil in einen anderen Browser mitnimmst.
+- [Deine Sprache wählen](https://get.eigen-platform.com/docs/de/guide/language.md): Console, Anmeldeseite, Mails und Agenten sprechen Deutsch oder Englisch, mit jeder Person in ihrer Sprache.
+
+## So funktioniert es
+
+- [Was die Plattform ist](https://get.eigen-platform.com/docs/de/guide/cell.md): Der eigene Ort deiner Firma für ihre Apps: was dazugehört, wer dort arbeitet und was die Plattform für dich übernimmt.
+- [Wer was darf](https://get.eigen-platform.com/docs/de/guide/roles.md): Was Admin, Manager, Auditor, Betrachter und eine Person ohne Rolle sehen und tun dürfen, und wie du jemandem eine Rolle gibst.
+- [Wie Änderungen ablaufen](https://get.eigen-platform.com/docs/de/guide/how-changes.md): Jede Änderung läuft auf demselben sicheren Weg. Was sich rückgängig machen lässt und worum du bittest, passiert von selbst. Was trotzdem auf dich wartet und warum.
+- [Wie Backups deine Daten schützen](https://get.eigen-platform.com/docs/de/guide/how-backups.md): Was die Plattform kopiert, wie oft, wohin die Kopien gehen, wie lange sie bleiben und welcher Schlüssel sie schützt.
+- [Wie die Anmeldung funktioniert](https://get.eigen-platform.com/docs/de/guide/sign-in.md): Ein Konto für die Console, die Apps und andere Dienste: die Anmeldeseite, der Code vom Handy, wie lange eine Anmeldung gilt und wie du auf deinem eigenen Gerät angemeldet bleibst.
+- [Grenzen, die die Plattform schützen](https://get.eigen-platform.com/docs/de/guide/limits.md): Wie oft Personen, Agenten und Assistenten etwas tun dürfen und was darüber hinaus passiert.
+- [Wie sich die Plattform schützt](https://get.eigen-platform.com/docs/de/guide/protection.md): Was die Plattform von selbst gegen Angriffe aus dem Internet und gegen Spam oder Überlastung von innen tut, und was du entscheidest.
+
+## Team und Anmeldung
+
+- [Eine Person hinzufügen](https://get.eigen-platform.com/docs/de/guide/people.md): Füge jemanden hinzu und schick eine Einladung. Die Person wählt damit ihr Passwort und öffnet die Apps ihrer Gruppen.
+- [Helfen, wenn die Anmeldung nicht klappt](https://get.eigen-platform.com/docs/de/guide/account-help.md): Bei einem vergessenen Passwort hilft man sich selbst. Was du bei einem verlorenen Handy, einem gestohlenen Passwort oder einem gesperrten Konto tust.
+- [Jemanden von außen einladen](https://get.eigen-platform.com/docs/de/guide/guests.md): Gib Steuerberatung, Freelancern, einer Agentur oder Kunden die ein, zwei Apps, die sie brauchen, so lange sie sie brauchen, und sonst nichts von der Firma.
+- [Eine Person entfernen oder wiederherstellen](https://get.eigen-platform.com/docs/de/guide/remove-person.md): Sperre jemanden am letzten Tag aus, sofort oder zu einem festen Termin, lösche das Konto später oder stelle es wieder her.
+- [Dem Team die Startseite zeigen](https://get.eigen-platform.com/docs/de/guide/start-page.md): Alle, die hier arbeiten, haben eine Seite für ihren Tag: ihre Apps, eine Zeile, die findet, antwortet und erledigt, und ihren Computer. Was darauf steht und was du ändern kannst.
+- [Personen in Gruppen ordnen](https://get.eigen-platform.com/docs/de/guide/groups.md): Ordne Personen in Gruppen, Abteilungen und Teams und entscheide darüber, wer welche Apps bekommt.
+- [Regeln für die Anmeldung festlegen](https://get.eigen-platform.com/docs/de/guide/sign-in-rules.md): Entscheide, ob alle einen Code vom Handy brauchen und wie lang Passwörter sein müssen, und sieh, wer die Regeln noch nicht erfüllt.
+- [Mit dem Firmenkonto bei anderen Diensten anmelden](https://get.eigen-platform.com/docs/de/guide/sso.md): Lass Personen sich bei einem Dienst außerhalb der Plattform, etwa einem CRM oder einem Chat, mit ihrem Firmenkonto anmelden.
+- [Support von außen Zugriff geben](https://get.eigen-platform.com/docs/de/guide/support.md): Lass die Person, die deine Firma von außen betreut, für ein paar Stunden auf die Plattform sehen oder eine App reparieren, ohne ihr dauerhaft ein Passwort zu geben.
+- [Das Aktivitätsprotokoll lesen](https://get.eigen-platform.com/docs/de/guide/audit.md): Sieh, wer wann was auf der Plattform geändert hat, finde, was nicht geklappt oder die Sicherheit berührt hat, und exportiere es.
+- [Sehen, wer hereinkommt und was hinausgeht](https://get.eigen-platform.com/docs/de/guide/in-and-out.md): Wer jede App öffnen kann und wer es getan hat, was deine Apps und Agenten an KI-Anbieter senden und wohin sich Apps im Internet verbinden, in einem Bild.
+- [Sehen, ob du geschützt bist](https://get.eigen-platform.com/docs/de/guide/security.md): Eine Seite beantwortet, ob die Plattform geschützt ist: ihre Schutzschichten, was auf eine Entscheidung wartet, die Anmeldungen des Monats und wer alles ändern kann.
+- [Die Computer im Team verwalten](https://get.eigen-platform.com/docs/de/guide/devices.md): Alle fügen ihren Computer mit einer einzigen Datei hinzu. Geräte zeigt dann, ob jeder sicher ist, installiert die Apps und Einstellungen der Firma und sperrt einen, der verloren ist oder dessen Person gegangen ist.
+- [Nachweise für eine Prüfung bereitstellen](https://get.eigen-platform.com/docs/de/guide/evidence.md): Lade in einer Datei herunter, wie Änderungen, Zugriffe, Backups und Updates in einem Zeitraum geregelt waren und was ausfiel, und behebe zuerst, was dabei noch offen ist.
+- [Welche Daten über Personen gespeichert sind und wie lange](https://get.eigen-platform.com/docs/de/guide/data-protection.md): Was die Plattform über Personen speichert und wann es von selbst gelöscht wird, wie alle ihre eigenen Daten mitnehmen und wie du ein Gespräch mit den Agenten früher löschst: deine Antwort auf Fragen zum Datenschutz (DSGVO).
+
+## Apps
+
+- [Eine App installieren](https://get.eigen-platform.com/docs/de/guide/apps.md): Installiere eine App aus dem Katalog mit einem Klick, oder bitte einen Agenten, eine zu finden und zu installieren.
+- [Eine App entfernen](https://get.eigen-platform.com/docs/de/guide/remove-app.md): Entferne eine App von der Plattform und entscheide, ob ihre Daten bleiben.
+- [Eine eigene App installieren](https://get.eigen-platform.com/docs/de/guide/own-apps.md): Betreibe eine App, die nicht im Katalog steht, aus einem Repository, einem Image, einem Archiv, einer Compose-Datei oder einem Manifest.
+- [Eine App nur für dich nutzen](https://get.eigen-platform.com/docs/de/guide/personal-apps.md): Betreibe eine App, die nur du nutzt, ohne Genehmigung, und mach sie zur App der Firma, sobald auch andere sie brauchen.
+- [Festlegen, wer eine App öffnen darf](https://get.eigen-platform.com/docs/de/guide/access.md): Begrenze eine App auf Gruppen, Abteilungen oder einzelne Personen, öffne sie wieder für alle, die hier arbeiten, oder wähle, von wo sie sich öffnet: für alle, nur für Angemeldete oder nur aus deinem Firmennetz.
+- [Eine App unter deiner eigenen Domain](https://get.eigen-platform.com/docs/de/guide/app-domain.md): Öffne eine App unter Adressen deiner Firma, etwa wiki.example.com und shop.example.org, so vielen du willst, und zieh sie später um, ohne dass Links kaputtgehen.
+- [Festlegen, wer eine App erreicht und womit sie sich verbindet](https://get.eigen-platform.com/docs/de/guide/reach-rules.md): Regeln in deinen Worten: eine App nur aus euren Büros öffnen, den Server eines Partners an einen Port lassen, eine App auf die wenigen nötigen Dienste begrenzen, ein Land aussperren, einen Pfad nur für bestimmte Orte öffnen.
+- [Apps auf Handy und Computer nutzen](https://get.eigen-platform.com/docs/de/guide/phones.md): Finde die Apps des Herstellers für Handy und Computer, die Adresse, die man dort einträgt, und wie die Anmeldung mit dem Firmenkonto geht.
+- [Apps aktuell halten](https://get.eigen-platform.com/docs/de/guide/updates.md): Wähle, wann Apps und Plattform nachts aktualisiert werden, halte eine App auf ihrer Version, aktualisiere von Hand, stelle eine App auf ihr Repository um, übernimm neue Versionen deiner eigenen Apps und mach ein Update rückgängig.
+- [Eine App mit Problemen reparieren](https://get.eigen-platform.com/docs/de/guide/app-problems.md): Sieh, was mit einer App nicht stimmt, starte sie neu, lass den Agenten Ops den Grund finden, oder probiere eine Lösung an einer Kopie aus.
+- [Einen Port für eine App öffnen](https://get.eigen-platform.com/docs/de/guide/ports.md): Öffne einen Port für eine App, die mehr als das Web braucht, etwa Anrufe, einen Spieleserver oder einen Git-Client, und sieh, ob auch eine Firewall vor der Plattform angepasst werden muss.
+- [Einer App Zugriff auf ein Gerät im Büro geben](https://get.eigen-platform.com/docs/de/guide/office-devices.md): Lass eine App mit einem Drucker, einem NAS oder einem anderen Gerät im Büronetz sprechen, und mit nichts sonst dort.
+- [Von außen auf die Datenbank einer App zugreifen](https://get.eigen-platform.com/docs/de/guide/databases.md): Sieh, wie groß jede Datenbank ist und wie schnell sie wächst, gib einem Auswertungsprogramm, einem Laptop oder einem anderen Server einen eigenen Zugang, und betreibe eine Datenbank, die sich mehrere Apps teilen.
+- [Sehen, was eine App im Namen von Personen tut](https://get.eigen-platform.com/docs/de/guide/apps-for-people.md): Manche Apps handeln als die Person, die sie nutzt: ihre Tools über deren eigenen Assistenten und Anfragen an die Plattform für die angemeldete Person. Sieh dir beides an und grenze es ein.
+- [Was bei einem schädlichen Paket zu tun ist](https://get.eigen-platform.com/docs/de/guide/malware.md): Was du tust, wenn die Plattform eine neue App anhält oder eine laufende vom Netz trennt, weil sie ein als schädlich bekanntes Paket mitbringt.
+- [Bekannte Sicherheitslücken in deinen Apps schließen](https://get.eigen-platform.com/docs/de/guide/holes.md): Sieh, welche Apps bekannte Sicherheitslücken haben, wie ernst sie sind, und installiere das Update, das sie schließt.
+- [Schadsoftware aus Dateien und Mails fernhalten](https://get.eigen-platform.com/docs/de/guide/quarantine.md): Was die Plattform prüft, bevor jemand im Team eine Datei oder Mail bekommt, was in Quarantäne ist, und wie du einen Fehlalarm freigibst.
+- [Sehen, was deine Apps tun](https://get.eigen-platform.com/docs/de/guide/app-map.md): Finde heraus, welche Apps dasselbe tun, was weg kann, und ob ihr für etwas schon eine App habt.
+- [Wenn eine App etwas Verdächtiges getan hat](https://get.eigen-platform.com/docs/de/guide/sensor.md): Was passiert, wenn eine App schürft, jemandem von außen eine Kommandozeile gibt oder die Passwortdatei des Systems liest, und wie du entscheidest, wie sie zurückkommt.
+- [Eine App mit eigenen Änderungen betreiben](https://get.eigen-platform.com/docs/de/guide/changed-apps.md): Ändere in deiner eigenen Kopie des Quellcodes, was eine Open-Source-App kann, betreibe diese Kopie, und behalte deine Änderungen, wenn das Projekt eine neue Version herausbringt.
+- [Sehen, wie deine Apps zusammenhängen](https://get.eigen-platform.com/docs/de/guide/map.md): Ein Bild der ganzen Plattform: welche App auf welchem Server läuft, was sie braucht, was von außen hereinkommt, was mit einem Server ausfällt und wie viel über jede Linie ging.
+- [Eine App die Daten einer anderen nutzen lassen](https://get.eigen-platform.com/docs/de/guide/app-uses-app.md): Lass eine App in einer anderen lesen und schreiben, als die Person, die sie nutzt, und nur für die Gruppen, die du wählst: Die Rechnungs-App liest die Kunden im CRM, nur für den Vertrieb.
+- [Sehen, was eine App nutzt](https://get.eigen-platform.com/docs/de/guide/app-wiring.md): Finde heraus, welche Apps, Agenten und Assistenten eine App nutzen, was sie selbst nutzt, und was nicht mehr geht, wenn sie weg ist.
+- [Dateien oder Datenbank einer App direkt reparieren](https://get.eigen-platform.com/docs/de/guide/direct-access.md): Startet eine App nicht oder sind ihre Daten kaputt, lass Ops ihre Dateien und ihre Datenbank direkt lesen und reparieren, Schritt für Schritt und jeden mit deiner Genehmigung.
+- [Sehen, wer deine Website besucht](https://get.eigen-platform.com/docs/de/guide/analytics.md): Zähle, wie viele deine Website oder dein Produkt besuchen, woher sie kommen und was sie tun, mit Umami auf deiner Plattform.
+- [Mit den Business-Apps loslegen](https://get.eigen-platform.com/docs/de/guide/business-apps.md): Die ersten Schritte mit den Apps im Katalog für Projekte, Kunden, Rechnungen, Lager und Buchhaltung, Personal, Briefe und Belege, Unterschriften, Newsletter, Kundenservice, Passwörter und Design.
+- [Mit Eigen HR Personal verwalten](https://get.eigen-platform.com/docs/de/guide/staff.md): Personalakten, Urlaub, Krankmeldungen, Arbeitszeit, Schichtpläne, Verträge, Bewerbungen und Lohnabrechnungen: die ersten Schritte mit Eigen HR und was es dir abnimmt.
+- [Kunden mit Eigen Service antworten](https://get.eigen-platform.com/docs/de/guide/customer-service.md): Die KI beantwortet Mails und Fragen von Kunden, jede Angabe mit Quelle: die ersten Schritte mit Eigen Service, was es dir abnimmt und was immer bei dir bleibt.
+
+## Daten und Backups
+
+- [Den Speicherort für Backups festlegen](https://get.eigen-platform.com/docs/de/guide/backups.md): Wähle einen Ort außerhalb der Plattform für die Kopien deiner Apps, damit du ihre Daten wiederherstellen kannst.
+- [Prüfen, ob die Backups funktionieren](https://get.eigen-platform.com/docs/de/guide/backup-health.md): Sieh auf einen Blick, welche Apps ein brauchbares Backup haben, und was bei einer ohne zu tun ist.
+- [Jetzt sichern oder ein Backup behalten](https://get.eigen-platform.com/docs/de/guide/backup-now.md): Mach ein Backup, bevor du etwas Riskantes tust, und behalte eines länger als üblich.
+- [Daten aus einem Backup wiederherstellen](https://get.eigen-platform.com/docs/de/guide/restore.md): Setz die Daten einer App auf ein früheres Backup zurück, hol eine Datei oder einen Ordner wieder, eine Datenbank auf die Minute genau oder die Postfächer, oder sieh zuerst in ein Backup hinein.
+- [Alles mitnehmen oder zu einer anderen Plattform umziehen](https://get.eigen-platform.com/docs/de/guide/move-out.md): Exportiere alle Daten der Firma in offenen Formaten, bewahre eine Kopie auf, oder bring alles auf eine andere Plattform.
+- [Den Server wechseln oder ganz aufhören](https://get.eigen-platform.com/docs/de/guide/move-or-leave.md): Zuerst der Plan, dann jeder Schritt vom letzten Export bis zum Nachweis, dass auf den alten Servern nichts von der Plattform übrig ist.
+- [Die Plattform anhalten oder löschen](https://get.eigen-platform.com/docs/de/guide/end-the-cell.md): Halte die ganze Plattform an und behalte ihre Daten für später, leere den Server und behalte die Backups, oder lösche alles endgültig. Und wie sie zurückkommt.
+- [Eine verlorene Plattform wiederherstellen](https://get.eigen-platform.com/docs/de/guide/lost-cell.md): Der Server ist kaputt oder weg: Bring alle Personen, jede App und alle Daten auf einem neuen zurück, mit oder ohne Notfallblatt.
+
+## Server und Zustand
+
+- [Den Zustand der Plattform verstehen](https://get.eigen-platform.com/docs/de/guide/health.md): Lies die Seite Start von oben nach unten, und erfahre, was die Plattform prüft und wonach die Agenten gesehen haben.
+- [Warnungen per Mail oder Chat bekommen](https://get.eigen-platform.com/docs/de/guide/warnings.md): Leg fest, wer von Problemen erfährt und auf welchem Weg, und lass die Plattform von außen überwachen.
+- [Einen Server hinzufügen](https://get.eigen-platform.com/docs/de/guide/machines.md): Gib der Plattform mit einem weiteren Server mehr Platz, und sag, wo er steht.
+- [Wartung an einem Server planen](https://get.eigen-platform.com/docs/de/guide/planned-work.md): Sag der Plattform Bescheid, bevor du einen Server aktualisierst oder dein Hoster daran arbeitet, damit sie es nicht für einen Ausfall hält.
+- [Einen Server herausnehmen](https://get.eigen-platform.com/docs/de/guide/remove-machine.md): Nimm einen Server heraus, ohne Daten zu verlieren, oder sag der Plattform, dass einer endgültig weg ist.
+- [Festlegen, wo eine App läuft](https://get.eigen-platform.com/docs/de/guide/placement.md): Halte eine App an einem Ort oder auf Servern, denen du vertraust, verschiebe sie, oder behalte eine zweite Kopie ihrer Daten.
+- [DNS-Einträge von der Plattform setzen lassen](https://get.eigen-platform.com/docs/de/guide/dns-records.md): Gib der Plattform einmal einen Schlüssel für das DNS deiner Domain, dann setzt und pflegt sie die nötigen Einträge: ihre Adresse, die Domains deiner Apps und ihre Mail.
+- [Sehen, wie voll der Speicher ist](https://get.eigen-platform.com/docs/de/guide/storage.md): Sieh, was Platz braucht, was weg kann, wie lange der Platz reicht, und was die Plattform empfiehlt, wenn es eng wird.
+
+## Mail
+
+- [Den Mailversand einrichten](https://get.eigen-platform.com/docs/de/guide/mail.md): Wähle, wie die Plattform Einladungen und Warnungen verschickt, über ihren eigenen Mailserver oder einen anderen, und halte ihre Mails aus dem Spam.
+- [Deine eigene Mail-Domain nutzen](https://get.eigen-platform.com/docs/de/guide/mail-domain.md): Bring die Adressen in deinem Team auf die Domain deiner Firma, etwa anna@example.com, und lass Apps von dort senden.
+- [Postfächer einrichten](https://get.eigen-platform.com/docs/de/guide/mailboxes.md): Gib einer Person ihr eigenes Postfach, teile eine Adresse wie contact@ mit mehreren, verbinde Mailprogramme mit einem Passwort je Gerät, und erfahre, was beim Ausscheiden passiert.
+
+## KI-Modelle
+
+- [Die KI-Modelle auswählen](https://get.eigen-platform.com/docs/de/guide/models.md): Wähle den KI-Anbieter für Agenten und Apps, sein übliches und sein schnelles Modell, und erfahre, was er zu sehen bekommt.
+- [Offene Modelle auf der Plattform betreiben](https://get.eigen-platform.com/docs/de/guide/cell-models.md): Lass die Plattform ein offenes KI-Modell auf ihren eigenen Servern betreiben, damit nichts, was du es fragst, sie verlässt.
+- [Budgets für KI festlegen](https://get.eigen-platform.com/docs/de/guide/budget.md): Begrenze, was KI im Monat kostet: ein Budget für alles und, wenn du willst, darunter eines für einen Agenten, eine Abteilung, eine App, die eigenen Apps einer Person, einen Schlüssel für außen oder die Suche im Wissen.
+- [Andere Programme die Modelle der Plattform nutzen lassen](https://get.eigen-platform.com/docs/de/guide/model-keys.md): Erstelle einen Schlüssel, damit ein Editor, ein Skript oder ein anderes Programm außerhalb der Plattform ihre KI-Modelle nutzen kann.
+- [Festlegen, welche Modelle eine App nutzt](https://get.eigen-platform.com/docs/de/guide/app-models.md): Sieh, welche KI-Modelle eine App nutzt und was sie verbraucht hat, wechsle eines, ohne die App anzufassen, und erfahre, wohin ihr Diktat geht.
+- [Antworten der KI ansehen und bewerten](https://get.eigen-platform.com/docs/de/guide/ai-quality.md): Sieh jede Antwort der Agenten oder deiner eigenen KI Schritt für Schritt, bewerte sie und vergleiche Versionen, mit Langfuse auf deiner Plattform.
+- [Deinen Assistenten die Arbeit der Agenten machen lassen](https://get.eigen-platform.com/docs/de/guide/duty.md): Das KI-Abo, das du schon hast, reicht: Dein Assistent kommt regelmäßig vorbei und erledigt, was für die Agenten der Plattform wartet.
+
+## Agenten und Änderungen
+
+- [Die Agenten fragen](https://get.eigen-platform.com/docs/de/guide/agents.md): Frag die Agenten in deinen eigenen Worten, sieh ihnen bei der Arbeit zu, beantworte ihre Fragen, finde ein früheres Gespräch und stoppe eine Aufgabe.
+- [Entscheiden, was auf dich wartet](https://get.eigen-platform.com/docs/de/guide/changes.md): Genehmige oder lehne ab, was Agenten und Personen vorschlagen, genehmige ein Update mit einer anderen Version, lies, was sich diese Woche geändert hat, und mach ein Update oder eine Wiederherstellung rückgängig.
+- [Hilfe vom Agenten bekommen](https://get.eigen-platform.com/docs/de/guide/get-help.md): Alle, die hier arbeiten, fragen den Agenten in ihren eigenen Worten: Etwas geht nicht, etwas fehlt, etwas sieht seltsam aus. Er hilft oder holt Hilfe.
+- [Eine ganze Aufgabe abgeben](https://get.eigen-platform.com/docs/de/guide/whole-job.md): Jemand fängt an, wechselt oder geht, eine Abteilung entsteht, eine App öffnet sich für ein Team: Sag es in einem Satz, sieh, was geändert wurde, und nimm alles mit einem Klick zurück.
+- [Über Anfragen aus dem Team entscheiden](https://get.eigen-platform.com/docs/de/guide/requests.md): Das Team fragt nach einer App, nach Zugriff auf eine oder will die eigene teilen. Du sagst ja, nein oder fragst zurück. Ein Ja führt bis zur laufenden App.
+- [Festlegen, was die Agenten dürfen](https://get.eigen-platform.com/docs/de/guide/crew.md): Pausiere einen Agenten, lass ihn vorher fragen oder ändere sein Modell, seine Anweisungen, seine Aufgaben und seine Tools.
+- [Lesen, was sich die Agenten merken](https://get.eigen-platform.com/docs/de/guide/memory.md): Lies, ergänze, berichtige und vergiss die Notizen, die Agenten über Aufgaben hinweg behalten.
+- [Wissen mit Team und Agenten teilen](https://get.eigen-platform.com/docs/de/guide/knowledge.md): Sieh dich um, was die Firma weiß und was zusammengehört, teile Anleitungen, Richtlinien und Links, und wähle, wer was liest.
+- [Agenten im Web suchen lassen](https://get.eigen-platform.com/docs/de/guide/web-access.md): Agenten und Assistenten suchen im Web und lesen Seiten: was dabei die Plattform verlässt und wie du es ausschaltest.
+- [Agenten und Tools von außen verbinden](https://get.eigen-platform.com/docs/de/guide/outside.md): Lass die Agenten der Plattform Agenten anderer Systeme fragen und deren Tools aufrufen, und lass Agenten von außen die Plattform fragen.
+- [Agenten in deinen Apps arbeiten lassen](https://get.eigen-platform.com/docs/de/guide/work-in-apps.md): Bitte Ops oder deinen eigenen Assistenten, in einer App etwas zu erstellen, zu ändern oder zu löschen, in deinem Namen und mit deinen Rechten dort.
+- [Den Agenten sagen, wie du es magst](https://get.eigen-platform.com/docs/de/guide/agents-and-you.md): Stell ein, wie lang und technisch die Antworten der Agenten sind, wohin deine Mails gehen, wann die Plattform dich in Ruhe lässt, was dir zugesagt ist und was über dich notiert wird.
+- [Den Brief des Agenten lesen](https://get.eigen-platform.com/docs/de/guide/round.md): Einmal in der Woche sieht der Agent von selbst nach allem und schreibt dir, was er getan hat, was ansteht und was er empfiehlt.
+
+## Nachschlagen
+
+- [Die Adressen der Plattform](https://get.eigen-platform.com/docs/de/guide/addresses.md): Alle Adressen dieser Plattform zum Kopieren: Console, Anmeldung, dein Assistent, die API und der Mailserver.
+- [Begriffe auf der Plattform](https://get.eigen-platform.com/docs/de/guide/glossary.md): Die Begriffe aus der Console und dieser Anleitung, jeder in einem einfachen Satz.
+- [Installation im Detail](https://get.eigen-platform.com/docs/de/reference/installation.md): Installieren ohne Person, alle Ports und alle Einstellungen. Auf Englisch.

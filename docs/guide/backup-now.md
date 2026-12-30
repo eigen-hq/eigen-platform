@@ -1,0 +1,35 @@
+> Index of all pages: https://get.eigen-platform.com/docs/llms.txt
+
+# Back up now, or keep a backup
+
+Take a backup before something risky, and keep one past the usual time.
+
+Take a backup by hand before something risky: a big update, a move to another machine, a holiday. Keep one when you may want it back after the usual 30 days.
+
+## Back up now
+
+1. Open Backups, `https://console.cell.example.com/backups`, press **Every backup and setting** under **Copies**, and press **Back up now**.
+2. Untick the apps you do not need. All of them are ticked at first.
+3. Start it. The apps are copied one after the other and keep running.
+
+Result: the page shows one line per app, waiting, running, done or failed with why, for a day.
+
+Tip: on an app's own page, **Back up now** backs up only that app.
+
+## Keep a backup
+
+1. Under **History** in **Every backup and setting** on Backups, find the backup, for example the one from just before a risky update.
+2. Press **Keep**.
+
+Result: it shows under **Kept beyond the retention** with the tag **Kept**, and the cell does not delete it. When you no longer need it, press **Release**, and it is deleted with the app's next backups once it is older than the retention.
+
+## If it does not work
+
+- An app is skipped: it keeps no backups, such as a personal app or an app without data. The line says why.
+- A backup says that it has not started yet: the reason is beside it. It starts by itself once that is over; after 15 minutes it ends as failed.
+- **Keep** is missing on a backup: a backup on a former target, one that did not complete and one of a removed app cannot be kept.
+
+## Details
+
+- The cell marks a kept backup at once, and the target holds the same mark within minutes, so a cell that later replaces this one on the same target reads it. Until then, the page says the mark is not there yet.
+- An agent working on one app may back it up (`createBackup`, or `createBackups` for several), since a backup changes nothing. An agent may keep a backup (`keepBackup`), for example before it repairs an app; only an admin releases one (`releaseBackup`), because a release lets the cell delete data.

@@ -1,0 +1,152 @@
+# Eigen
+
+> Eigen runs a company's apps, sign-in, mail, backups and updates on its own server, looked after by AI agents. Free and open source.
+
+- Installing Eigen on a server for someone? Follow [skill.md](https://get.eigen-platform.com/docs/skill.md).
+- Every page is also Markdown: put `.md` behind its address.
+- Pages use `cell.example.com` and `203.0.113.10` as examples. Replace them with the person's domain and server.
+- Eigen is already running? Work through its MCP server, `https://mcp.<domain>/mcp`, not over SSH.
+- These pages describe the newest release. Do not guess commands or settings that are not here.
+
+## Install
+
+- [Run Eigen on your own server](https://get.eigen-platform.com/docs/setup/overview.md): From an empty server to your first app: what you need, in which order, and how long it takes.
+- [Get a server ready](https://get.eigen-platform.com/docs/setup/server.md): Pick a size, install Ubuntu, sign in once and open the ports.
+- [Prepare mail](https://get.eigen-platform.com/docs/setup/mail.md): Reverse DNS and port 25: what they are, whether you need them, and where to find them at your provider.
+- [Point your domain to it](https://get.eigen-platform.com/docs/setup/domain.md): One DNS record brings the console and every app to your server.
+- [Install](https://get.eigen-platform.com/docs/setup/install.md): One command, one question, about 5 minutes.
+- [Set it up](https://get.eigen-platform.com/docs/setup/first-day.md): Your account, your apps, backups and mail. Then it runs by itself.
+- [If the installation stops](https://get.eigen-platform.com/docs/setup/trouble.md): What each message means and what to do.
+- [Let your AI do it](https://get.eigen-platform.com/docs/setup/with-ai.md): Give Claude Code, Codex or another assistant one prompt. It prepares, installs and checks; you make the decisions.
+
+## Get started
+
+- [Set up your cell](https://get.eigen-platform.com/docs/guide/start.md): Say what your company does; the cell sets itself up around it and asks only for what it cannot find out. The guide ticks each step this cell has done.
+- [Find your way around the console](https://get.eigen-platform.com/docs/guide/tour.md): What each page of the console is for, where the guide and your settings are, and where to ask the agents.
+- [Bring your company over from Microsoft 365 or Google Workspace](https://get.eigen-platform.com/docs/guide/move-your-company.md): Everyone, with their mail, calendars, contacts and files. The cell copies while people go on working, and you say when they switch.
+- [Make the access for a move by hand](https://get.eigen-platform.com/docs/guide/move-access-by-hand.md): For companies whose rules allow neither the code nor the command: a registration at Microsoft or a key at Google, made by your IT.
+- [Turn on your assistant in the cell](https://get.eigen-platform.com/docs/guide/own-assistant.md): An AI assistant of your own: it prepares your day every morning, drafts your replies, gets you ready for meetings and does what you ask it, in your apps with your rights.
+- [Connect your own assistant](https://get.eigen-platform.com/docs/guide/assistant.md): The AI assistant you use, in a chat app, your code editor or a terminal, works with the cell in your name, with your rights.
+- [Connect Gmail, Notion and your other tools](https://get.eigen-platform.com/docs/guide/own-tools.md): Your assistant also works in the tools you use outside the cell: Gmail, Google Calendar, Slack, Notion, Jira, Todoist and some fifty more.
+- [Name your company](https://get.eigen-platform.com/docs/guide/company-name.md): Set the company's name once, and the apps that show it name your shared space, organization or title after it.
+- [Change how the console looks](https://get.eigen-platform.com/docs/guide/appearance.md): Light or dark, how lively, a ready look or one of your own, and taking a look to another browser.
+- [Choose your language](https://get.eigen-platform.com/docs/guide/language.md): The console, the sign-in page, mails and the agents speak German or English, each person's own.
+
+## How it works
+
+- [What your cell is](https://get.eigen-platform.com/docs/guide/cell.md): Your company's own place for its apps: what is in it, who works in it, and what the platform does for you.
+- [Who may do what](https://get.eigen-platform.com/docs/guide/roles.md): What an admin, a manager, an auditor, a viewer and a person without a role see and may do, and how to give someone a role.
+- [How changes happen](https://get.eigen-platform.com/docs/guide/how-changes.md): Every change runs the same safe way. What can be undone and what you asked for happens by itself: what still waits for you, and why.
+- [How backups keep your data safe](https://get.eigen-platform.com/docs/guide/how-backups.md): What the cell copies, how often, where the copies go, how long they stay, and the key that locks them.
+- [How people sign in](https://get.eigen-platform.com/docs/guide/sign-in.md): One account for the console, the apps and outside services: the sign-in page, the code from your phone, how long a sign-in lasts, and how to stay signed in on a device of your own.
+- [Limits that keep the cell safe](https://get.eigen-platform.com/docs/guide/limits.md): How often people, agents and assistants may do something, and what happens past a limit.
+- [How the cell protects itself](https://get.eigen-platform.com/docs/guide/protection.md): What the cell does on its own against attacks from the internet and against spam or floods from inside, and what you decide.
+
+## People and sign-in
+
+- [Add a person](https://get.eigen-platform.com/docs/guide/people.md): Add someone to the cell and send their invite, so they choose a password and open the apps of their groups.
+- [Help someone who cannot sign in](https://get.eigen-platform.com/docs/guide/account-help.md): Who forgot their password helps themselves; what you do for a lost phone, a stolen password or a locked account.
+- [Let someone in from outside](https://get.eigen-platform.com/docs/guide/guests.md): Give a tax adviser, freelancer, agency or customer the one or two apps they need, for as long as they need them, and nothing else of the company.
+- [Remove a person, or restore them](https://get.eigen-platform.com/docs/guide/remove-person.md): Lock someone out the day they leave, now or on a date you set, delete their account later, or restore it.
+- [Show your people where they start](https://get.eigen-platform.com/docs/guide/start-page.md): Everyone who works here has one page for their day: their apps, one line that finds, answers and does, and their computer. What is on it and what you can change.
+- [Sort people into groups](https://get.eigen-platform.com/docs/guide/groups.md): Sort people into groups, departments and teams, and decide through them who gets which apps.
+- [Set the sign-in rules](https://get.eigen-platform.com/docs/guide/sign-in-rules.md): Decide whether everyone needs a code from their phone and how long passwords must be, and see who does not meet the rules yet.
+- [Let people sign in to outside services](https://get.eigen-platform.com/docs/guide/sso.md): Let a service outside the cell, such as a CRM or a chat, sign people in with their cell account.
+- [Let outside support in](https://get.eigen-platform.com/docs/guide/support.md): Let the person who supports your company from outside look at the cell, or fix an app, for a few hours, without giving them a password to keep.
+- [Read the audit log](https://get.eigen-platform.com/docs/guide/audit.md): See who changed what in the cell and when, find what failed or touched security, and export it.
+- [See who gets in and what leaves](https://get.eigen-platform.com/docs/guide/in-and-out.md): Who can open each app and who did, what your apps and agents send to AI providers, and where apps reach on the internet, in one picture.
+- [See whether you are protected](https://get.eigen-platform.com/docs/guide/security.md): One page answers whether the cell is protected: its layers of protection, what waits for a decision, the sign-ins of the month and who can change everything.
+- [Look after everyone's computers](https://get.eigen-platform.com/docs/guide/devices.md): People add their computer by opening one file. Devices then shows whether each is safe, puts the company's apps and settings on it, and locks one that is lost or whose person left.
+- [Hand proof to an auditor](https://get.eigen-platform.com/docs/guide/evidence.md): Download, in one file, how your changes, access, backups and updates were controlled in a period and what broke, and fix what it shows first.
+- [Know what is kept about people, and for how long](https://get.eigen-platform.com/docs/guide/data-protection.md): What the cell keeps about your people and when each of it goes by itself, how everyone takes along what is kept about them, and how to delete a conversation with the agents sooner: your answer to questions on data protection (GDPR).
+
+## Apps
+
+- [Install an app](https://get.eigen-platform.com/docs/guide/apps.md): Install an app from the catalog with one click, or ask an agent to find and install one.
+- [Remove an app](https://get.eigen-platform.com/docs/guide/remove-app.md): Take an app out of the cell, and choose whether its data stays.
+- [Bring your own app](https://get.eigen-platform.com/docs/guide/own-apps.md): Run an app that is not in the catalog, from a repository, an image, an archive, a Compose file or a manifest.
+- [Run an app just for yourself](https://get.eigen-platform.com/docs/guide/personal-apps.md): Run an app only you use, with no approval, and make it a company app once others need it.
+- [Choose who can open an app](https://get.eigen-platform.com/docs/guide/access.md): Limit an app to some groups, departments or single people, open it to everyone who works here again, or choose from where it opens: anyone, only people signed in, or only your company's network.
+- [Put an app on your own domains](https://get.eigen-platform.com/docs/guide/app-domain.md): Open an app at names of your company, such as wiki.example.com and shop.example.org, as many as you want, and move it later without breaking links.
+- [Say who reaches an app and where it connects](https://get.eigen-platform.com/docs/guide/reach-rules.md): Rules in your own words: open an app only from your offices, let a partner's server reach one port, keep an app to the few services it needs, keep a country out, close a path to everyone but some places.
+- [Use apps on phones and computers](https://get.eigen-platform.com/docs/guide/phones.md): Find the vendor's apps for phones and computers, the address people type in, and how they sign in with their cell account.
+- [Keep apps up to date](https://get.eigen-platform.com/docs/guide/updates.md): Choose when apps and the platform update at night, hold an app at its version, update by hand, move an app to its repository, take new builds of your own apps, and undo an update.
+- [Fix an app that has a problem](https://get.eigen-platform.com/docs/guide/app-problems.md): See what is wrong with an app, restart it, let the ops agent find out why, or try a fix on a copy.
+- [Open a port for an app](https://get.eigen-platform.com/docs/guide/ports.md): Open a port for an app that speaks more than the web, such as calls, a game server or a Git client, and know whether a firewall in front of the cell has to follow.
+- [Let an app reach a device in your office](https://get.eigen-platform.com/docs/guide/office-devices.md): Let an app talk to a printer, a NAS or another device in your office network, and nothing else there.
+- [Reach an app's database from outside](https://get.eigen-platform.com/docs/guide/databases.md): See how big each database is and how fast it grows, give a reporting tool, a laptop or another server a login of its own to an app's database, and run one database that several apps share.
+- [See what an app does in people's names](https://get.eigen-platform.com/docs/guide/apps-for-people.md): Some apps act as the person using them: their tools through people's own assistants, and calls to the platform for the person signed in. See and narrow both.
+- [Deal with a malicious package](https://get.eigen-platform.com/docs/guide/malware.md): What to do when the cell stops a new app, or cuts a running one off, because it brings a package known to be malicious.
+- [Close known security vulnerabilities in your apps](https://get.eigen-platform.com/docs/guide/holes.md): See which apps carry known security vulnerabilities, how serious they are, and take the update that closes them.
+- [Keep malware out of files and mail](https://get.eigen-platform.com/docs/guide/quarantine.md): What the cell checks before your colleagues get a file or a mail, what is in quarantine, and how to release a false alarm.
+- [See what your apps do](https://get.eigen-platform.com/docs/guide/app-map.md): Find out which apps do the same job, what can go, and whether you already have an app for something.
+- [An app did something no app should](https://get.eigen-platform.com/docs/guide/sensor.md): What happens when the cell sees an app mine, hand a command line to someone outside or read the system's password file, and how you decide how it comes back.
+- [Run your own version of an app](https://get.eigen-platform.com/docs/guide/changed-apps.md): Change what an open-source app can do in your own copy of its source, run that copy, and keep your changes when the project brings out a new version.
+- [See how your apps fit together](https://get.eigen-platform.com/docs/guide/map.md): One picture of the cell: which app runs on which server, what it needs, what reaches the cell from outside, what fails with a server, and how much went over each line.
+- [Let one app use another app's data](https://get.eigen-platform.com/docs/guide/app-uses-app.md): Let an app read and write in another app as the person using it, for the groups you choose: the invoice app reads the CRM's customers, for Sales only.
+- [See what uses an app](https://get.eigen-platform.com/docs/guide/app-wiring.md): Find out which apps, agents and assistants use an app, what it uses, and what breaks if it goes.
+- [Repair an app's files or database directly](https://get.eigen-platform.com/docs/guide/direct-access.md): When an app does not start or its data is broken, let Ops read and repair its files and its database directly, step by step, each one approved by you.
+- [See who visits your website](https://get.eigen-platform.com/docs/guide/analytics.md): Count the visitors of your website or product, where they come from and what they do, with Umami running in your cell.
+- [Get going with the business apps](https://get.eigen-platform.com/docs/guide/business-apps.md): The first steps with the catalog's apps for projects, customers, invoices, stock and books, staff, letters and receipts, signatures, newsletters, customer service, passwords and design.
+- [Look after your staff with Eigen HR](https://get.eigen-platform.com/docs/guide/staff.md): Staff files, leave, sick notes, working time, shift plans, contracts, applicants and payslips: the first steps with Eigen HR and what it takes off your hands.
+- [Answer your customers with Eigen Service](https://get.eigen-platform.com/docs/guide/customer-service.md): Mails and questions from customers answered by the AI, each fact with where it stands: the first steps with Eigen Service, what it takes off your hands and what always stays with you.
+
+## Data and backups
+
+- [Set where backups go](https://get.eigen-platform.com/docs/guide/backups.md): Choose a place outside the cell for the copies of your apps, so you can restore their data.
+- [Check that backups work](https://get.eigen-platform.com/docs/guide/backup-health.md): See at a glance which apps have a working backup, and what to do about one that does not.
+- [Back up now, or keep a backup](https://get.eigen-platform.com/docs/guide/backup-now.md): Take a backup before something risky, and keep one past the usual time.
+- [Restore data from a backup](https://get.eigen-platform.com/docs/guide/restore.md): Put an app's data back to an earlier backup, restore one file or folder, restore a database to a minute, look into a backup first, or restore the mailboxes.
+- [Take everything out, or move to another cell](https://get.eigen-platform.com/docs/guide/move-out.md): Export all of the company's data in open formats, keep a copy for safekeeping, or bring it all up on another cell.
+- [Move the whole cell to a new server, or leave for good](https://get.eigen-platform.com/docs/guide/move-or-leave.md): The plan first, then each step from the final export to the proof that nothing of the cell is left on the old machines.
+- [Stop or delete the cell](https://get.eigen-platform.com/docs/guide/end-the-cell.md): Stop the whole cell and keep its data for later, empty the server and keep the backups, or delete everything for good. And how it comes back.
+- [Restore a lost cell](https://get.eigen-platform.com/docs/guide/lost-cell.md): The server is dead or gone: bring everyone, every app and all data back on a new one, with the emergency sheet or without it.
+
+## Machines and health
+
+- [Read the health of the cell](https://get.eigen-platform.com/docs/guide/health.md): Read Start from top to bottom, and know what the cell checks and what the agents looked into.
+- [Get warnings by mail or chat](https://get.eigen-platform.com/docs/guide/warnings.md): Choose who hears about problems, and by which channel, and watch the cell from outside.
+- [Add a machine](https://get.eigen-platform.com/docs/guide/machines.md): Give the cell more room with another server of yours, and say where it stands.
+- [Plan work on a machine](https://get.eigen-platform.com/docs/guide/planned-work.md): Tell the cell before you upgrade a machine or your hoster works on it, so it does not take the work for a breakdown.
+- [Remove a machine](https://get.eigen-platform.com/docs/guide/remove-machine.md): Take a machine out of the cell without losing data, or tell the cell one is gone for good.
+- [Choose where an app runs](https://get.eigen-platform.com/docs/guide/placement.md): Keep an app in one place or on machines you trust, move it, or keep a second copy of its data.
+- [Let the cell set its DNS records](https://get.eigen-platform.com/docs/guide/dns-records.md): Give the cell a key for your domain's DNS once, and it sets and keeps the records it needs: its address, your apps' domains and its mail.
+- [See how full the storage is](https://get.eigen-platform.com/docs/guide/storage.md): See what takes room, what can go, how long the room lasts, and the one thing the cell recommends when it gets tight.
+
+## Mail
+
+- [Set up the cell's mail](https://get.eigen-platform.com/docs/guide/mail.md): Choose how the cell sends invites and warnings, through its own mail server or another one, and keep its mail out of spam.
+- [Use your own mail domain](https://get.eigen-platform.com/docs/guide/mail-domain.md): Put your people's addresses on your company's domain, such as anna@example.com, and let apps send from it.
+- [Give people a mailbox](https://get.eigen-platform.com/docs/guide/mailboxes.md): Give a person their own inbox on the cell, share an address such as contact@ among several people, connect their mail apps with a password per device, and know what happens when they leave.
+
+## AI models
+
+- [Choose the AI models](https://get.eigen-platform.com/docs/guide/models.md): Pick the AI provider the agents and apps use, its usual and its fast model, and know what it gets to see.
+- [Run open models in the cell](https://get.eigen-platform.com/docs/guide/cell-models.md): Let the cell run an open AI model on its own machines, so nothing you ask it leaves the cell.
+- [Set budgets for AI](https://get.eigen-platform.com/docs/guide/budget.md): Cap what AI costs each month: one budget for everything, and below it, if you like, one for an agent, a department, an app, people's own apps, a key from outside or the knowledge search.
+- [Let outside tools use the cell's models](https://get.eigen-platform.com/docs/guide/model-keys.md): Make a key so an editor, a script or another tool outside the cell can use the cell's AI models.
+- [Choose the models an app uses](https://get.eigen-platform.com/docs/guide/app-models.md): See which AI models an app calls and what it used, switch one without touching the app, and know where its dictation goes.
+- [Look into and score the AI's answers](https://get.eigen-platform.com/docs/guide/ai-quality.md): See every answer of the cell's agents or of your own AI step by step, score them and compare versions, with Langfuse running in your cell.
+- [Let your own assistant do the agents' work](https://get.eigen-platform.com/docs/guide/duty.md): The AI subscription you already have is enough: your assistant comes by on a plan and does what waits for the cell's agents.
+
+## Agents and changes
+
+- [Ask the agents](https://get.eigen-platform.com/docs/guide/agents.md): Ask the agents in your own words, watch them work, answer their questions, find an earlier conversation and stop a task.
+- [Decide what waits for you](https://get.eigen-platform.com/docs/guide/changes.md): Approve or decline what agents and people propose, approve an update with another version, read what changed this week, and undo an update or a restore.
+- [Get help from the agent](https://get.eigen-platform.com/docs/guide/get-help.md): Everyone who works here asks the agent in their own words: something does not work, something is missing, something looks strange. It helps, or it gets help.
+- [Hand over a whole job](https://get.eigen-platform.com/docs/guide/whole-job.md): Someone starts, moves or leaves, a department is set up, an app opens for a team: say it in one sentence, see what was changed, and take all of it back with one press.
+- [Decide what staff ask for](https://get.eigen-platform.com/docs/guide/requests.md): Staff ask for an app, for access to one, or to share their own. You say yes, no or ask back; a yes carries on to the running app.
+- [Control what the agents may do](https://get.eigen-platform.com/docs/guide/crew.md): Pause an agent, make it ask first, or change its model, instructions, kinds of work and tools.
+- [Read what the agents remember](https://get.eigen-platform.com/docs/guide/memory.md): Read, add, correct and forget the notes agents keep across tasks.
+- [Share knowledge with people and agents](https://get.eigen-platform.com/docs/guide/knowledge.md): Look around in what the company knows, see what belongs together, share how-tos, policies and links, and choose who reads what.
+- [Let agents look things up on the web](https://get.eigen-platform.com/docs/guide/web-access.md): Agents and assistants search the web and read pages: what leaves the cell when they do, and how to turn it off.
+- [Connect outside agents and tools](https://get.eigen-platform.com/docs/guide/outside.md): Let the cell's agents ask agents and call tools of other systems, and let outside agents ask the cell.
+- [Let agents work inside your apps](https://get.eigen-platform.com/docs/guide/work-in-apps.md): Ask Ops or your own assistant to create, change or delete things inside an app, as you and with your rights there.
+- [Tell the agents how you like it](https://get.eigen-platform.com/docs/guide/agents-and-you.md): Set how long and how technical the agents' answers are, where your mail goes, when the platform leaves you alone, what they promised you and what they keep about you.
+- [Read the agent's letter](https://get.eigen-platform.com/docs/guide/round.md): Once a week the agent looks after everything by itself and writes you what it did, what is coming and what it recommends.
+
+## Reference
+
+- [Your cell's addresses](https://get.eigen-platform.com/docs/guide/addresses.md): Every address of this cell to copy: the console, the sign-in, your assistant, the API and the mail server.
+- [Words used in the cell](https://get.eigen-platform.com/docs/guide/glossary.md): The words the console and this guide use, each in one plain sentence.
+- [Installation in detail](https://get.eigen-platform.com/docs/reference/installation.md): Install without a person, every port and every setting.

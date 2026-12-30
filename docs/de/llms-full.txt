@@ -1,0 +1,433 @@
+# Eigen: Installieren
+
+> Eigen betreibt Apps, Anmeldung, Mail, Backups und Updates einer Firma auf ihrem eigenen Server, betreut von KI-Agenten. Kostenlos und Open Source.
+
+# Eigen auf dem eigenen Server
+
+Vom leeren Server bis zur ersten App: was du brauchst, in welcher Reihenfolge und wie lange es dauert.
+
+Du brauchst einen Server, eine Domain und einen Befehl. Der Befehl läuft etwa 5 Minuten, alles drum herum dauert etwa eine halbe Stunde.
+
+1. [Server vorbereiten](https://get.eigen-platform.com/docs/de/setup/server.md): Größe, Ubuntu, Firewall. 15 Minuten.
+2. [Mail vorbereiten](https://get.eigen-platform.com/docs/de/setup/mail.md), nur wenn Eigen eure Postfächer hosten soll. 5 Minuten, aber manche Anbieter brauchen Tage, bis sie den Port für Mail öffnen. Fang damit früh an.
+3. [Domain verbinden](https://get.eigen-platform.com/docs/de/setup/domain.md): ein DNS-Eintrag. 5 Minuten.
+4. [Installieren](https://get.eigen-platform.com/docs/de/setup/install.md): ein Befehl. 5 Minuten.
+5. [Einrichten](https://get.eigen-platform.com/docs/de/setup/first-day.md): dein Konto, Apps, Backups. 15 Minuten.
+
+Läuft Eigen schon auf einem anderen Server? [Server wechseln](https://get.eigen-platform.com/docs/de/guide/move-or-leave.md). Kommst du von Microsoft 365 oder Google Workspace? Installiere zuerst, dann [ziehst du mit der Firma um](https://get.eigen-platform.com/docs/de/guide/move-your-company.md).
+
+Du kannst es auch [deine KI machen lassen](https://get.eigen-platform.com/docs/de/setup/with-ai.md).
+
+## Was du brauchst
+
+| | |
+|---|---|
+| Server | 4 Kerne, 16 GB Arbeitsspeicher, 80 GB Festplatte, x86. Bei einem beliebigen Anbieter oder bei dir im Haus |
+| Domain | Eine eigene, mit Zugang zu ihren DNS-Einstellungen |
+| Speicherort für Backups | Cloud-Speicher (S3), eine Hetzner Storage Box, ein NAS oder ein SFTP-Server. Geht auch nach der Installation |
+| KI-Modell | Ein Schlüssel oder Abo für die Agenten. Geht auch später |
+
+## Was es kostet
+
+Eigen selbst ist kostenlos und Open Source. Du bezahlst den Server, die Domain und den Speicher für Backups, jeweils beim Anbieter deiner Wahl.
+
+---
+
+# Server vorbereiten
+
+Größe wählen, Ubuntu installieren, einmal anmelden und die Ports öffnen.
+
+## Größe wählen
+
+| | Empfohlen | Mindestens |
+|---|---|---|
+| Arbeitsspeicher | 16 GB | 8 GB |
+| Prozessor | 4 Kerne, x86 | 2 Kerne, x86 |
+| Festplatte | 80 GB | 40 GB |
+| System | Ubuntu 26.04 LTS | Ubuntu 24.04 LTS |
+
+Mit 8 GB bleibt neben der Plattform wenig Platz für Apps. ARM wird noch nicht unterstützt. Der Server muss leer sein, Eigen braucht ihn für sich.
+
+Weitere Server kannst du später hinzufügen.
+
+## Server erstellen
+
+1. Erstelle beim Anbieter einen Server mit **Ubuntu 26.04** oder **24.04** und öffentlicher IPv4-Adresse.
+2. Hinterlege dabei deinen SSH-Schlüssel. Noch keiner da? Führe das auf deinem Computer aus, drücke bei jeder Frage Enter und kopiere die Zeile, die der zweite Befehl zeigt:
+
+   ```bash
+   ssh-keygen -t ed25519
+   cat ~/.ssh/id_ed25519.pub
+   ```
+
+3. Notiere die IPv4-Adresse. Sie sieht aus wie `203.0.113.10`.
+4. Melde dich an:
+
+   ```bash
+   ssh root@203.0.113.10
+   ```
+
+Du siehst eine Zeile wie `root@server:~#`. Mit `exit` gehst du wieder hinaus.
+
+> [!NOTE]
+> Bei netcup stehen die Einstellungen des Servers im [Server Control Panel](https://www.servercontrolpanel.de), nicht im Kundenkonto.
+
+## Ports öffnen
+
+Das stellst du in der Firewall deines Anbieters ein. Gibt es dort keine? Dann ist schon alles offen, und du kannst weitermachen.
+
+Eingehend, von überall (IPv4 und IPv6):
+
+| Protokoll | Port | Wofür |
+|---|---|---|
+| TCP | 80, 443 | Alle Seiten und die Zertifikate |
+| TCP und UDP | 3478 | Anrufe |
+| UDP | 49152-49407 | Anrufe |
+| UDP | 41478 | Eure Geräte im Firmennetz |
+| TCP | 25, 465, 993 | Mail, nur mit eigenen Postfächern |
+
+Eingehend, nur von deiner eigenen Adresse:
+
+| Protokoll | Port | Wofür |
+|---|---|---|
+| TCP | 22 | SSH |
+
+Ausgehend bleibt alles offen. Öffne 6443 und 51820 nie zum Internet.
+
+Deine eigene Adresse wechselt, wie bei den meisten Anschlüssen zu Hause? Dann lass Port 22 für alle offen und melde dich nur mit SSH-Schlüssel an.
+
+> [!NOTE]
+> Manche Firewalls verwerfen die Antworten auf UDP-Anfragen, auch die von netcup. Erlaube dort zusätzlich eingehendes UDP mit Quellport 53 (DNS) und 123 (Uhrzeit).
+
+Apps mit eigenen Ports, etwa große Videokonferenzen oder ein Spieleserver, zeigen sie nach der Installation auf ihrer Seite.
+
+## Weiter
+
+Soll Eigen eure Postfächer hosten? [Mail vorbereiten](https://get.eigen-platform.com/docs/de/setup/mail.md). Sonst [Domain verbinden](https://get.eigen-platform.com/docs/de/setup/domain.md).
+
+---
+
+# Mail vorbereiten
+
+Reverse DNS und Port 25: was das ist, ob du es brauchst und wo du es bei deinem Anbieter findest.
+
+## Brauchst du das?
+
+| Was du willst | |
+|---|---|
+| Postfächer wie `anna@example.com` auf dem eigenen Server | Ja, mach beide Schritte |
+| Mail bleibt bei Microsoft, Google oder einem anderen Anbieter | Nein. [Weiter mit der Domain](https://get.eigen-platform.com/docs/de/setup/domain.md) |
+| Noch unklar | Überspring es. Du kannst es jederzeit nachholen |
+
+Alles andere geht auch ohne: Apps, Anmeldung, Zertifikate. Einladungen und Warnungen kann Eigen über ein Postfach verschicken, das du schon hast.
+
+## Warum Mail mehr braucht als eine Website
+
+Jeder kann einen Server mieten und in deinem Namen Mails verschicken. Deshalb prüfen Gmail und Outlook, wer da sendet, bevor sie eine Mail annehmen:
+
+1. Dein Server verbindet sich und sagt: „Ich bin `mail.cloud.example.com`.“
+2. Die Gegenseite schlägt seine Adresse nach. Welcher Name gehört zu `203.0.113.10`?
+3. Passt der Name, kommt die Mail an. Passt er nicht, landet sie im Spam oder wird abgelehnt.
+
+Normales DNS führt vom Namen zur Adresse. Diese Abfrage geht andersherum, von der Adresse zum Namen. Daher heißt sie **Reverse DNS** (auch rDNS oder PTR-Eintrag). Dort steht der Name des Mailservers, weil nur Mailserver so geprüft werden. Browser fragen das nie ab.
+
+Die Adresse gehört deinem Serveranbieter. Deshalb trägst du das dort ein, **nicht da, wo du die Domain gekauft hast**.
+
+## 1. Reverse DNS setzen
+
+Setze beim Serveranbieter den Reverse DNS der **IPv4-Adresse** auf:
+
+```text
+mail.cloud.example.com
+```
+
+Das ist `mail.` und die Domain, unter der du Eigen installierst. IPv6 braucht keinen.
+
+| Anbieter | Wo |
+|---|---|
+| Hetzner Cloud | Dein Server, **Networking**, die IPv4-Adresse ([Hilfe](https://docs.hetzner.com/de/cloud/servers/cloud-server-rdns)) |
+| netcup | [Server Control Panel](https://www.servercontrolpanel.de), dein Server, **Netzwerk**, **Reverse-DNS** bei der IPv4-Adresse, dann speichern ([Hilfe](https://www.netcup.com/de/helpcenter/dokumentation/server/netzwerk)) |
+| IONOS | Cloud Panel, **Öffentliche IP**, die Adresse, der Stift neben **Reverse DNS** ([Hilfe](https://www.ionos.de/hilfe/server-cloud-infrastructure/ip-adressen/uebersicht-oeffentliche-ip/)) |
+| OVHcloud | **Network**, **Öffentliche IP-Adressen**, die Adresse, **Reverse DNS**. [Verbinde zuerst die Domain](https://get.eigen-platform.com/docs/de/setup/domain.md), OVH prüft sie ([Hilfe](https://docs.ovhcloud.com/de/guides/bare-metal-cloud/virtual-private-servers/configuring-reverse-dns)) |
+| Contabo | Kundenbereich, **Reverse DNS Management**, der Stift neben der Adresse ([Hilfe](https://contabo.freshdesk.com/en/support/solutions/articles/103000336144-dns-and-rdns-managment-with-contabo)) |
+| Andere | Such bei der IP-Adresse nach „Reverse DNS“, „rDNS“ oder „PTR“, oder frag den Support |
+
+Prüfe es auf deinem Computer. Bis der neue Name erscheint, kann es etwas dauern:
+
+```bash
+nslookup 203.0.113.10
+```
+
+Die Antwort nennt `mail.cloud.example.com`.
+
+## 2. Port 25 öffnen
+
+Mailserver sprechen über Port 25 miteinander. Viele Anbieter sperren ihn für ausgehende Mail, bis du fragst. So halten sie Spammer fern.
+
+| Anbieter | Was zu tun ist |
+|---|---|
+| Hetzner Cloud | Gesperrt. Beantragen kannst du ihn nach einem Monat und der ersten bezahlten Rechnung ([Hilfe](https://docs.hetzner.com/cloud/servers/faq/#why-can-i-not-send-any-mails-from-my-server)) |
+| netcup | Server Control Panel, **Firewall**, die Policy **netcup Mail block** löschen, speichern ([Hilfe](https://www.netcup.com/de/helpcenter/dokumentation/server/firewall)) |
+| IONOS | Gesperrt. Ruf den Support an. Er will vorher Reverse DNS und einen SPF-Eintrag sehen ([Hilfe](https://www.ionos.de/hilfe/server-cloud-infrastructure/firewall-richtlinien/port-25-fuer-den-e-mail-versand-freischalten/)) |
+| Andere | Führe die Prüfung unten aus. Steht dort closed, frag den Support |
+
+Prüfe es auf dem Server:
+
+```bash
+timeout 5 bash -c '</dev/tcp/gmail-smtp-in.l.google.com/25' 2>/dev/null && echo open || echo closed
+```
+
+Noch gesperrt? Installiere trotzdem. Bis er offen ist, kann Eigen über ein Postfach verschicken, das du schon hast.
+
+## Später in der Console
+
+SPF, DKIM, DMARC und MX kommen nach der Installation. Die Console zeigt jeden Eintrag mit seinem genauen Wert: [Mailversand einrichten](https://get.eigen-platform.com/docs/de/guide/mail.md).
+
+---
+
+# Domain verbinden
+
+Ein DNS-Eintrag führt die Console und jede App zu deinem Server.
+
+## Adresse wählen
+
+Eigen legt alle Apps unter eine Domain: `console.cloud.example.com`, `files.cloud.example.com` und so weiter.
+
+| | |
+|---|---|
+| **Ein Teil deiner Domain**, etwa `cloud.example.com` | Die sichere Wahl. Website und Mail bleiben, wie sie sind |
+| **Die ganze Domain**, `example.com` | Kürzer: `console.example.com`. Gut für eine Domain, die sonst nichts nutzt |
+
+Überleg es dir gut: Später ändern heißt, in eine neue Installation umzuziehen. Mailadressen können in beiden Fällen auf `@example.com` enden.
+
+## Eintrag hinzufügen
+
+Melde dich an, wo du deine Domain verwaltest, öffne die DNS-Einstellungen und trage ein:
+
+| Typ | Name | Wert |
+|---|---|---|
+| A | `*.cloud.example.com` | `203.0.113.10` |
+
+Der Stern steht für jede App, die du installierst.
+
+- Manche Anbieter hängen die Domain selbst an. Dann ist der Name nur `*.cloud`, bei der ganzen Domain nur `*`.
+- Stell den Eintrag bei Cloudflare auf **Nur DNS** (graue Wolke).
+- Hat dein Server eine IPv6-Adresse? Dann kannst du denselben Namen auch als AAAA eintragen. Ein falscher AAAA-Eintrag verhindert die Zertifikate, lass ihn also weg, wenn du unsicher bist.
+
+> [!WARNING]
+> Du nimmst die ganze Domain? `*.example.com` gilt auch für jeden Namen ohne eigenen Eintrag. Laufen dort schon Website oder Mail, gib `www`, `mail` und den anderen vorher eigene Einträge. `example.com` selbst bleibt unberührt.
+
+## Prüfen
+
+```bash
+nslookup console.cloud.example.com
+```
+
+Die Antwort nennt die Adresse deines Servers, meist nach wenigen Minuten. Warten musst du nicht: Die Installation zeigt den Eintrag noch einmal und macht weiter, sobald er da ist.
+
+---
+
+# Installieren
+
+Ein Befehl, eine Frage, etwa 5 Minuten.
+
+Melde dich auf dem Server an:
+
+```bash
+ssh root@203.0.113.10
+```
+
+Füge das ein:
+
+```bash
+curl -fsSL https://get.eigen-platform.com | bash
+```
+
+Du wirst nach deiner Domain gefragt. Tippe `cloud.example.com` und drücke Enter.
+
+```text
+  Unter welcher Domain soll deine Plattform laufen?
+
+  > cloud.example.com
+
+  Trage das bei deinem Domain-Anbieter ein:
+
+    Typ     Name                  Wert
+    A       *.cloud.example.com   203.0.113.10
+
+  ✓ Domain
+  ✓ Server
+  ✓ Speicher und Datenbanken
+  ✓ Sicherheit und Anmeldung
+  ✓ Apps und Agenten
+  ✓ Alles startet
+  ✓ Abschluss
+
+  ✓ Deine Plattform ist bereit
+
+  Öffne diesen Link und erstelle dein Konto:
+
+  https://console.cloud.example.com/welcome#…
+```
+
+Steht das bei dir auf Englisch, ist dein Terminal auf Englisch eingestellt. Der Ablauf ist derselbe.
+
+Fehlt der DNS-Eintrag noch, zeigt ihn der Befehl und wartet bis zu einer Stunde darauf.
+
+> [!WARNING]
+> Wer den Link zuerst öffnet, verwaltet deine Installation. Gib ihn nicht weiter. Er gilt 7 Tage.
+
+Öffne danach den Link und [richte alles ein](https://get.eigen-platform.com/docs/de/setup/first-day.md).
+
+## Es ist stehen geblieben
+
+Führe denselben Befehl noch einmal aus. Er macht dort weiter, wo er aufgehört hat. Der Grund steht auf dem Bildschirm, und [hier steht, was jeweils hilft](https://get.eigen-platform.com/docs/de/setup/trouble.md).
+
+Deine Verbindung ist abgebrochen? Die Installation läuft ohne dich weiter. So siehst du zu:
+
+```bash
+sudo tail -f /var/log/cell-install.log
+```
+
+---
+
+# Einrichten
+
+Dein Konto, deine Apps, Backups und Mail. Danach läuft es von selbst.
+
+## Dein Konto
+
+1. Öffne den Link aus der Installation.
+2. Gib deinen Namen und deine Mailadresse ein.
+3. Verbinde eine Authenticator-App auf deinem Handy, etwa Google Authenticator oder 2FAS, und wähle ein Passwort.
+
+## Deine Apps
+
+Sag in einem Satz, was deine Firma macht, zum Beispiel: „Wir sind eine Tischlerei mit 12 Leuten, schreiben Angebote und brauchen einen Ort für Dateien.“ Du bekommst eine Liste passender Apps. Lass weg, was du nicht willst, und sag Ja. Sie werden installiert, während du weitermachst.
+
+Danach geht es um drei Zugänge, die nur du hast. Jeden kannst du überspringen und später nachholen.
+
+| | |
+|---|---|
+| KI-Modell | Damit die Agenten Probleme untersuchen und dir antworten ([auswählen](https://get.eigen-platform.com/docs/de/guide/models.md)) |
+| Backups | Ein Speicherort außerhalb des Servers ([was geht](https://get.eigen-platform.com/docs/de/guide/backups.md)) |
+| Mail | Für Einladungen und Warnungen. Deine Mailadresse und ihr Passwort reichen ([Mail](https://get.eigen-platform.com/docs/de/guide/mail.md)) |
+
+## Bevor echte Daten hineinkommen
+
+1. **Leg den Speicherort für Backups fest.** Ohne ihn wird nichts gesichert.
+2. **Lade das Notfallblatt herunter**, unter Backups. Mit dieser einen Seite holst du alles zurück, wenn der Server verloren ist. Bewahre sie außerhalb des Servers auf, etwa ausgedruckt oder im Passwortmanager.
+3. **Probier es einmal aus.** Installiere eine kleine App, [sichere sie](https://get.eigen-platform.com/docs/de/guide/backup-now.md), [stell sie wieder her](https://get.eigen-platform.com/docs/de/guide/restore.md), entferne sie.
+
+## Eigenen Mailserver einschalten
+
+Nur, wenn du [Mail vorbereitet](https://get.eigen-platform.com/docs/de/setup/mail.md) hast:
+
+1. Öffne in der Console Mail, dann **Adresse und Versand**, dann **Eigenen Server nehmen**.
+2. Trage bei deinem Domain-Anbieter ein, was unter **Einträge deiner Domain** steht. Sobald ein Eintrag wirkt, steht dort **Eingetragen**.
+3. [Gib deinem Team Postfächer](https://get.eigen-platform.com/docs/de/guide/mailboxes.md).
+
+## Dein Team
+
+[Füge alle auf einmal hinzu](https://get.eigen-platform.com/docs/de/guide/people.md): Namen und Adressen aus einer Mail oder Liste einfügen. Mach noch jemanden zum Admin, damit nicht alles an dir hängt.
+
+Mails und Dateien liegen bei Microsoft 365 oder Google Workspace? [Mit der Firma umziehen](https://get.eigen-platform.com/docs/de/guide/move-your-company.md).
+
+## Ab jetzt
+
+Updates, Backups und Reparaturen laufen von selbst. Braucht etwas dich, bekommst du eine Mail. Alles andere fragst du in der Console, oder du [verbindest deinen eigenen Assistenten](https://get.eigen-platform.com/docs/de/guide/assistant.md).
+
+---
+
+# Wenn die Installation stehen bleibt
+
+Was jede Meldung bedeutet und was du tust.
+
+Führe zuerst denselben Befehl noch einmal aus. Er macht dort weiter, wo er aufgehört hat, und nichts geht kaputt. Das ganze Protokoll steht in `/var/log/cell-install.log`.
+
+## Domain
+
+**„führt noch nirgendwohin“**: Der DNS-Eintrag fehlt oder gilt noch nicht. [Prüfe ihn](https://get.eigen-platform.com/docs/de/setup/domain.md#prüfen), warte ein paar Minuten und führe den Befehl noch einmal aus.
+
+**„führt zu einem anderen Server“**: Im Eintrag steht eine andere Adresse. Ändere sie auf die deines Servers. Stell den Eintrag bei Cloudflare auf **Nur DNS**.
+
+**Der AAAA-Eintrag führt woandershin**: Ändere ihn auf die IPv6-Adresse des Servers oder lösche ihn.
+
+## Zertifikate
+
+**„Let's Encrypt could not check“**: Port 80 kommt nicht bei deinem Server an. Öffne ihn in der [Firewall deines Anbieters](https://get.eigen-platform.com/docs/de/setup/server.md#ports-öffnen), und auf dem Server selbst, falls du ufw nutzt.
+
+## Server
+
+**„Ein anderes Programm belegt Ports“**: Auf dem Server läuft noch etwas, oft ein Webserver. Beende es oder nimm einen leeren Server.
+
+**Zu wenig Arbeitsspeicher oder Festplatte**: Nimm einen größeren Server. Mindestens nötig sind 8 GB Arbeitsspeicher und 40 GB Festplatte.
+
+**„Hier läuft schon eine Installation“**: Die von vorhin läuft weiter. Sieh zu mit `sudo tail -f /var/log/cell-install.log`.
+
+**„did not start“**: Die Meldung nennt den Dienst und den Grund. Führe den Befehl noch einmal aus. Er wartet, solange weitere Dienste starten.
+
+**„IPv6 is switched off“**: Schalte es ein, wie die Meldung sagt, oder installiere ohne:
+
+```bash
+curl -fsSL https://get.eigen-platform.com | CELL_IPV6=0 bash
+```
+
+## Konto
+
+**Der Link ist weg oder abgelaufen**: Führe die Installation noch einmal aus. Solange noch niemand ein Konto hat, zeigt sie einen neuen.
+
+**Niemand kann sich mehr anmelden**: Über das Konto `admin` kommst du wieder hinein. Das zeigt auf dem Server sein Einmalpasswort:
+
+```bash
+sudo k3s kubectl -n cell-system get secret identity-admin -o jsonpath='{.data.password}' | base64 -d
+```
+
+## Noch einmal von vorn
+
+Das entfernt alles vom Server, auch die Daten:
+
+```bash
+sudo cell-remove --purge
+```
+
+## Es klappt immer noch nicht
+
+Gib deiner KI die letzten Zeilen des Protokolls und diese Seite, oder [melde es auf GitHub](https://github.com/eigen-hq/eigen-platform/issues). Lies die Zeilen vorher durch und nimm Privates heraus.
+
+---
+
+# Deine KI machen lassen
+
+Gib Claude Code, Codex oder einem anderen Assistenten einen Prompt. Er bereitet vor, installiert und prüft, du entscheidest.
+
+Du brauchst einen Assistenten, der auf deinem Computer Befehle ausführen kann, etwa Claude Code oder Codex, und einen SSH-Schlüssel, der den Server öffnet.
+
+Füge das ein:
+
+```text
+Installiere Eigen auf meinem Server. Folge https://get.eigen-platform.com/docs/skill.md
+Server: 203.0.113.10
+Domain: cloud.example.com
+```
+
+Er prüft den Server, sagt dir, welchen DNS-Eintrag du setzt, installiert und sieht nach, ob alles antwortet. Das machst du weiter selbst:
+
+- den Server bestellen, DNS und Reverse DNS setzen, wenn er dort keinen Zugang hat
+- den Link öffnen, dein Konto erstellen und das Passwort wählen
+- Schlüssel und Passwörter in der Console eingeben, nie im Chat
+
+## Nach der Installation
+
+[Verbinde deinen Assistenten](https://get.eigen-platform.com/docs/de/guide/assistant.md) und steuere von dort alles: „Installiere Nextcloud“, „Warum war die Seite gestern langsam?“, „Nimm Anna in die Buchhaltung auf“. Er darf, was dein Konto darf.
+
+## Diese Doku für KI
+
+| | |
+|---|---|
+| [llms.txt](https://get.eigen-platform.com/docs/de/llms.txt) | Jede Seite mit einer Zeile, was darin steht |
+| [llms-full.txt](https://get.eigen-platform.com/docs/de/llms-full.txt) | Die ganze Installation in einer Datei |
+| [skill.md](https://get.eigen-platform.com/docs/skill.md) | Die Installation, geschrieben für einen Agenten (Englisch) |
+| Jede Seite mit `.md` | Die Seite als Markdown, zum Beispiel [install.md](https://get.eigen-platform.com/docs/de/setup/install.md) |
+
+**Seite kopieren** oben auf jeder Seite kopiert sie für einen Chat.
