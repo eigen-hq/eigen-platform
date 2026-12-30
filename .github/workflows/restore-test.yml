@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   restore:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 120
     name: restore${{ matrix.target && format(' over {0}', matrix.target) }}
     strategy:

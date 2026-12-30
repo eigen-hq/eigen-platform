@@ -11,17 +11,24 @@
 #
 #   sudo CELL_TEST_MACHINE=throwaway test/first.sh <image> [folder for the recordings]
 #
-# <image> is the platform image of this commit, by digest. What only a rented
+# <image> is the platform image of this commit, by digest. With PUBLISHED=true
+# it is the command from the website instead, with the newest release out there,
+# as after publishing one (docs/installation.md). What only a rented
 # server with a real domain shows: the certificates and the record at a provider.
 set -euo pipefail
 source "$(dirname "$0")/machine.sh"
 records=${2:-$work}
 mkdir -p "$records"
-source "$root/test/releases.sh"
-trap 'kill "$server" 2>/dev/null || true' EXIT
-this "$work/release"
-make_release v99.0.0 "$work/release" "$image"
-cp "$work/release/get.sh" "$pub/get.sh"
+if [ "${PUBLISHED:-}" = true ]; then
+  command=https://get.eigen-platform.com
+else
+  source "$root/test/releases.sh"
+  trap 'kill "$server" 2>/dev/null || true' EXIT
+  this "$work/release"
+  make_release v99.0.0 "$work/release" "$image"
+  cp "$work/release/get.sh" "$pub/get.sh"
+  command=$from/get.sh
+fi
 useradd -m -s /bin/bash customer
 echo 'customer ALL=(ALL) NOPASSWD:ALL' >/etc/sudoers.d/customer
 
@@ -30,7 +37,7 @@ echo 'customer ALL=(ALL) NOPASSWD:ALL' >/etc/sudoers.d/customer
 types() {
   local name=$1 speaks=$2 rc=0
   shift 2
-  screen=$(python3 -I "$root/test/terminal.py" "$records/$name.cast" customer "export LANG=$speaks; curl -fsSL $from/get.sh | bash" "$@") || rc=$?
+  screen=$(python3 -I "$root/test/terminal.py" "$records/$name.cast" customer "export LANG=$speaks; curl -fsSL $command | bash" "$@") || rc=$?
   printf '%s\n' "$screen"
   ! grep -iE 'setlocale|perl: warning|unbound variable|command not found|syntax error' <<<"$screen" || fail "the terminal shows what is nobody's to read"
   [ "$(LC_ALL=C.UTF-8 wc -L <<<"$screen")" -le 80 ] || fail "a line is wider than the terminal"
@@ -52,6 +59,7 @@ began=$SECONDS
 types install en_US.UTF-8 "  > " $'my company\r' "This is not a domain" $'https://Cell.test/\r' || fail "the cell did not install"
 echo "ready after $(((SECONDS - began) / 60)) minutes and $(((SECONDS - began) % 60)) seconds"
 shows "Your cell is ready"
+echo "it runs $(cat /opt/cell/VERSION)"
 [ "$(grep -c '^  ✓ ' <<<"$screen")" -le 9 ] || fail "more steps than somebody follows"
 link=$(grep -oE "https://console\.$domain/welcome#[A-Za-z0-9_-]+" <<<"$screen") || fail "no link to the first account"
 [ "$(wc -l <<<"$link")" = 1 ] || fail "more than one link"
