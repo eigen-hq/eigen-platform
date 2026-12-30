@@ -9,8 +9,8 @@ Vom leeren Server bis zur ersten App: was du brauchst, in welcher Reihenfolge un
 Du brauchst einen Server, eine Domain und einen Befehl. Der Befehl läuft etwa 5 Minuten, alles drum herum dauert etwa eine halbe Stunde.
 
 1. [Server vorbereiten](https://get.eigen-platform.com/docs/de/setup/server.md): Größe, Ubuntu, Firewall. 15 Minuten.
-2. [Mail vorbereiten](https://get.eigen-platform.com/docs/de/setup/mail.md), nur wenn Eigen eure Postfächer hosten soll. 5 Minuten, aber manche Anbieter brauchen Tage, bis sie den Port für Mail öffnen. Fang damit früh an.
-3. [Domain verbinden](https://get.eigen-platform.com/docs/de/setup/domain.md): ein DNS-Eintrag. 5 Minuten.
+2. [Domain verbinden](https://get.eigen-platform.com/docs/de/setup/domain.md): ein DNS-Eintrag. 5 Minuten.
+3. [Mail vorbereiten](https://get.eigen-platform.com/docs/de/setup/mail.md), nur wenn Eigen eure Postfächer hosten soll. 5 Minuten, aber manche Anbieter brauchen Tage, bis sie den Port für Mail öffnen. Fang damit früh an.
 4. [Installieren](https://get.eigen-platform.com/docs/de/setup/install.md): ein Befehl. 5 Minuten.
 5. [Einrichten](https://get.eigen-platform.com/docs/de/setup/first-day.md): dein Konto, Apps, Backups. 15 Minuten.
 
@@ -29,7 +29,7 @@ Du kannst es auch [deine KI machen lassen](https://get.eigen-platform.com/docs/d
 
 ## Was es kostet
 
-Eigen selbst ist kostenlos und Open Source. Du bezahlst den Server, die Domain und den Speicher für Backups, jeweils beim Anbieter deiner Wahl.
+Eigen selbst ist kostenlos und Open Source. Du bezahlst den Server, die Domain und den Speicher für Backups, jeweils beim Anbieter deiner Wahl. Nutzt du die Agenten, kommt das KI-Modell nach Verbrauch dazu, höchstens 50 $ im Monat, wenn du nichts anderes einstellst.
 
 ---
 
@@ -50,17 +50,27 @@ Mit 8 GB bleibt neben der Plattform wenig Platz für Apps. ARM wird noch nicht u
 
 Weitere Server kannst du später hinzufügen.
 
+## Fenster für Befehle öffnen
+
+Manche Schritte sind Befehle: Eine Zeile, die du kopierst, in ein Fenster einfügst und mit Enter bestätigst.
+
+- **Windows**: Öffne das Startmenü, tippe `PowerShell` und drücke Enter. Die rechte Maustaste fügt ein.
+- **Mac**: Öffne das Programm Terminal.
+- **Linux**: Öffne das Terminal.
+
+Willst du etwas herauskopieren, markiere es mit der Maus und drücke unter Windows Enter, auf dem Mac Cmd+C.
+
 ## Server erstellen
 
+Du hast den Server schon, und eine Mail mit seinem Passwort? Dann geh gleich zu Schritt 3.
+
 1. Erstelle beim Anbieter einen Server mit **Ubuntu 26.04** oder **24.04** und öffentlicher IPv4-Adresse.
-2. Hinterlege dabei deinen SSH-Schlüssel. Noch keiner da? Führe das auf deinem Computer aus, drücke bei jeder Frage Enter und kopiere die Zeile, die der zweite Befehl zeigt:
+2. Hinterlege dabei deinen SSH-Schlüssel. Das ist eine Datei auf deinem Computer, die den Server statt eines Passworts öffnet. Noch keiner da? Führe das auf deinem Computer aus, drücke bei jeder Frage Enter und kopiere die Zeile, die der zweite Befehl zeigt:
 
    ```bash
    ssh-keygen -t ed25519
    cat ~/.ssh/id_ed25519.pub
    ```
-
-   Den Server gibt es schon? Melde dich mit dem root-Passwort aus der Mail deines Anbieters an, oder füge den Schlüssel von deinem Computer aus hinzu: `ssh-copy-id root@203.0.113.10`.
 
 3. Notiere die IPv4-Adresse. Sie sieht aus wie `203.0.113.10`.
 4. Melde dich an:
@@ -69,7 +79,11 @@ Weitere Server kannst du später hinzufügen.
    ssh root@203.0.113.10
    ```
 
-Du siehst eine Zeile wie `root@server:~#`. Mit `exit` gehst du wieder hinaus.
+   Beim ersten Mal fragt dein Computer auf Englisch, ob er dem Server vertrauen soll: Tippe `yes` und drücke Enter. Fragt er nach einem Passwort, nimm das aus der Mail deines Anbieters. Beim Tippen oder Einfügen siehst du nichts. Das ist normal, drücke einfach Enter.
+
+Du siehst eine Zeile wie `root@server:~#`. Was du ab jetzt tippst, läuft auf dem Server. Mit `exit` gehst du wieder hinaus.
+
+`root` ist das Hauptkonto des Servers. Nennt die Mail deines Anbieters ein anderes, etwa `ubuntu`? Nimm diesen Namen und tippe nach dem Anmelden `sudo -i`.
 
 > [!NOTE]
 > Im Kundenkonto deines Anbieters fehlen Firewall und Netzwerk? Manche haben dafür eine eigene Verwaltung nur für den Server. Ihre Adresse steht in der Mail, die mit dem Server kam.
@@ -88,15 +102,15 @@ Eingehend, von überall (IPv4 und IPv6):
 | UDP | 41478 | Eure Geräte im Firmennetz |
 | TCP | 25, 465, 993 | Mail, nur mit eigenen Postfächern |
 
-Eingehend, nur von deiner eigenen Adresse:
+Eingehend, für dich selbst:
 
 | Protokoll | Port | Wofür |
 |---|---|---|
-| TCP | 22 | SSH |
+| TCP | 22 | SSH, dein Weg auf den Server |
 
 Ausgehend bleibt alles offen. Öffne 6443 und 51820 nie zum Internet.
 
-Deine eigene Adresse wechselt, wie bei den meisten Anschlüssen zu Hause? Dann lass Port 22 für alle offen und melde dich nur mit SSH-Schlüssel an. Oder öffne ihn nur für einen eigenen Server mit fester Adresse und geh über den: `ssh -J root@198.51.100.7 root@203.0.113.10`.
+Lass Port 22 für alle offen, wenn du unsicher bist, und nimm einen Schlüssel oder ein langes Passwort. Hat dein Internetanschluss eine feste Adresse, kannst du ihn nur für diese öffnen. Bei einer wechselnden sperrst du dich damit aus. Auch ein eigener Server mit fester Adresse kann der Weg hinein sein: `ssh -J root@198.51.100.7 root@203.0.113.10`.
 
 > [!NOTE]
 > Manche Firewalls verwerfen die Antworten auf UDP-Anfragen (oft „stateless“ genannt). Du merkst es, wenn `getent hosts ubuntu.com` auf dem Server nichts anzeigt. Lege dort zwei weitere Regeln für eingehendes UDP an: eine mit **Quellport** 53 (DNS), eine mit **Quellport** 123 (Uhrzeit), beide zu jedem Zielport. Ohne sie findet der Server keinen anderen Server beim Namen, und die Installation bleibt stehen.
@@ -105,79 +119,7 @@ Apps mit eigenen Ports, etwa große Videokonferenzen oder ein Spieleserver, zeig
 
 ## Weiter
 
-Soll Eigen eure Postfächer hosten? [Mail vorbereiten](https://get.eigen-platform.com/docs/de/setup/mail.md). Sonst [Domain verbinden](https://get.eigen-platform.com/docs/de/setup/domain.md).
-
----
-
-# Mail vorbereiten
-
-Reverse DNS und Port 25: was das ist, ob du es brauchst und wie du es bei jedem Anbieter einstellst.
-
-## Brauchst du das?
-
-| Was du willst | |
-|---|---|
-| Postfächer wie `anna@example.com` auf dem eigenen Server | Ja, mach beide Schritte |
-| Mail bleibt bei Microsoft, Google oder einem anderen Anbieter | Nein. [Weiter mit der Domain](https://get.eigen-platform.com/docs/de/setup/domain.md) |
-| Noch unklar | Überspring es. Du kannst es jederzeit nachholen |
-
-Alles andere geht auch ohne: Apps, Anmeldung, Zertifikate. Einladungen und Warnungen kann Eigen über ein Postfach verschicken, das du schon hast.
-
-## Warum Mail mehr braucht als eine Website
-
-Jeder kann einen Server mieten und in deinem Namen Mails verschicken. Deshalb prüfen Gmail und Outlook, wer da sendet, bevor sie eine Mail annehmen:
-
-1. Dein Server verbindet sich und sagt: „Ich bin `mail.cloud.example.com`.“
-2. Die Gegenseite schlägt seine Adresse nach. Welcher Name gehört zu `203.0.113.10`?
-3. Passt der Name, kommt die Mail an. Passt er nicht, landet sie im Spam oder wird abgelehnt.
-
-Normales DNS führt vom Namen zur Adresse. Diese Abfrage geht andersherum, von der Adresse zum Namen. Daher heißt sie **Reverse DNS** (auch rDNS oder PTR-Eintrag). Dort steht der Name des Mailservers, weil nur Mailserver so geprüft werden. Browser fragen das nie ab.
-
-Die Adresse gehört deinem Serveranbieter. Deshalb trägst du das dort ein, **nicht da, wo du die Domain gekauft hast**.
-
-## 1. Reverse DNS setzen
-
-Setze beim Serveranbieter den Reverse DNS der **IPv4-Adresse** auf:
-
-```text
-mail.cloud.example.com
-```
-
-Das ist `mail.` und die Domain, unter der du Eigen installierst. IPv6 braucht keinen.
-
-**Wo du es findest.** Öffne beim Anbieter die Seite deines Servers und dort die Netzwerkeinstellungen, bei der IPv4-Adresse. Es heißt **Reverse DNS**, **rDNS**, **PTR** oder **Reverse Lookup**. Oft öffnet es ein Stift oder ein Menü neben der Adresse. Dort steht schon etwas wie `static.10.113.0.203.provider.example`: Ersetze es.
-
-- Nicht zu finden? Der Support trägt es ein: „Bitte setzen Sie den Reverse DNS von 203.0.113.10 auf mail.cloud.example.com.“
-- Abgelehnt, weil der Name nicht zum Server führt? [Verbinde zuerst die Domain](https://get.eigen-platform.com/docs/de/setup/domain.md) und versuch es dann noch einmal.
-
-Prüfe es auf deinem Computer. Bis der neue Name erscheint, kann es etwas dauern:
-
-```bash
-nslookup 203.0.113.10
-```
-
-Die Antwort nennt `mail.cloud.example.com`.
-
-## 2. Port 25 öffnen
-
-Mailserver sprechen über Port 25 miteinander. Viele Anbieter sperren ihn für ausgehende Mail, bis du fragst. So halten sie Spammer fern.
-
-Prüfe es auf dem Server:
-
-```bash
-timeout 5 bash -c '</dev/tcp/gmail-smtp-in.l.google.com/25' 2>/dev/null && echo open || echo closed
-```
-
-Steht dort `open`, bist du fertig. Steht dort `closed`:
-
-1. Sieh beim Anbieter in die Firewall deines Servers. Vielleicht sperrt dort eine Regel ausgehende Mail oder Port 25. Lösche sie.
-2. Keine solche Regel? Schreib dem Support: „Bitte öffnen Sie den ausgehenden Port 25 für 203.0.113.10. Dort läuft der Mailserver meiner Firma. Reverse DNS ist gesetzt.“ Manche Anbieter öffnen ihn erst, wenn das Konto ein paar Wochen alt oder die erste Rechnung bezahlt ist.
-
-Installiere solange trotzdem. Bis er offen ist, kann Eigen über ein Postfach verschicken, das du schon hast.
-
-## Später in der Console
-
-SPF, DKIM, DMARC und MX kommen nach der Installation. Die Console zeigt jeden Eintrag mit seinem genauen Wert: [Mailversand einrichten](https://get.eigen-platform.com/docs/de/guide/mail.md).
+[Domain verbinden](https://get.eigen-platform.com/docs/de/setup/domain.md).
 
 ---
 
@@ -218,11 +160,93 @@ Der Stern steht für jede App, die du installierst.
 
 ## Prüfen
 
+Auf deinem Computer:
+
 ```bash
 nslookup console.cloud.example.com
 ```
 
-Die Antwort nennt die Adresse deines Servers, meist nach wenigen Minuten. Warten musst du nicht: Die Installation zeigt den Eintrag noch einmal und macht weiter, sobald er da ist.
+Die Antwort nennt die Adresse deines Servers, meist nach wenigen Minuten. Unter Windows sind die ersten zwei Zeilen dein eigener Router, sieh darunter bei `Name:` nach. Eine Domain steht doppelt im Namen, wie `example.com.example.com`? Dann lösche sie aus dem Namen des Eintrags. Warten musst du nicht: Die Installation zeigt den Eintrag noch einmal und macht weiter, sobald er da ist.
+
+## Weiter
+
+Soll Eigen eure Postfächer hosten, jetzt oder später? [Mail vorbereiten](https://get.eigen-platform.com/docs/de/setup/mail.md), das kann Tage dauern. Sonst [installieren](https://get.eigen-platform.com/docs/de/setup/install.md).
+
+---
+
+# Mail vorbereiten
+
+Reverse DNS und Port 25: was das ist, ob du es brauchst und wie du es bei jedem Anbieter einstellst.
+
+## Brauchst du das?
+
+| Was du willst | |
+|---|---|
+| Postfächer wie `anna@example.com` auf dem eigenen Server | Ja, mach beide Schritte |
+| Mail bleibt bei Microsoft, Google oder einem anderen Anbieter | Nein. [Weiter mit der Installation](https://get.eigen-platform.com/docs/de/setup/install.md) |
+| Noch unklar | Überspring es. Du kannst es jederzeit nachholen |
+
+Alles andere geht auch ohne: Apps, Anmeldung, Zertifikate. Einladungen und Warnungen kann Eigen über ein Postfach verschicken, das du schon hast.
+
+## Warum Mail mehr braucht als eine Website
+
+Jeder kann einen Server mieten und in deinem Namen Mails verschicken. Deshalb prüfen Gmail und Outlook, wer da sendet, bevor sie eine Mail annehmen:
+
+1. Dein Server verbindet sich und sagt: „Ich bin `mail.cloud.example.com`.“
+2. Die Gegenseite schlägt seine Adresse nach. Welcher Name gehört zu `203.0.113.10`?
+3. Passt der Name, kommt die Mail an. Passt er nicht, landet sie im Spam oder wird abgelehnt.
+
+Normales DNS führt vom Namen zur Adresse. Diese Abfrage geht andersherum, von der Adresse zum Namen. Daher heißt sie **Reverse DNS** (auch rDNS oder PTR-Eintrag). Dort steht der Name des Mailservers, weil nur Mailserver so geprüft werden. Browser fragen das nie ab.
+
+Die Adresse gehört deinem Serveranbieter. Deshalb trägst du das dort ein, **nicht da, wo du die Domain gekauft hast**.
+
+## 1. Reverse DNS setzen
+
+Setze beim Serveranbieter den Reverse DNS der **IPv4-Adresse** auf:
+
+```text
+mail.cloud.example.com
+```
+
+Das ist `mail.` und die Domain, unter der du Eigen installierst. IPv6 braucht keinen.
+
+**Wo du es findest.** Öffne beim Anbieter die Seite deines Servers und dort die Netzwerkeinstellungen, bei der IPv4-Adresse. Es heißt **Reverse DNS**, **rDNS**, **PTR** oder **Reverse Lookup**. Oft öffnet es ein Stift oder ein Menü neben der Adresse. Dort steht schon etwas wie `static.10.113.0.203.provider.example`: Ersetze es.
+
+- Nicht zu finden? Der Support trägt es ein: „Bitte setzen Sie den Reverse DNS von 203.0.113.10 auf mail.cloud.example.com.“
+- Abgelehnt, weil der Name nicht zum Server führt? [Verbinde zuerst die Domain](https://get.eigen-platform.com/docs/de/setup/domain.md) und versuch es dann noch einmal.
+
+Prüfe es auf deinem Computer. Bis der neue Name erscheint, kann es etwas dauern:
+
+```bash
+nslookup 203.0.113.10
+```
+
+Die Antwort nennt `mail.cloud.example.com`. Unter Windows sind die ersten zwei Zeilen dein eigener Router, sieh darunter nach.
+
+## 2. Port 25 öffnen
+
+Mailserver sprechen über Port 25 miteinander. Viele Anbieter sperren ihn für ausgehende Mail, bis du fragst. So halten sie Spammer fern.
+
+Prüfe es auf dem Server:
+
+```bash
+timeout 5 bash -c '</dev/tcp/gmail-smtp-in.l.google.com/25' 2>/dev/null && echo open || echo closed
+```
+
+Steht dort `open`, bist du fertig. Steht dort `closed`:
+
+1. Sieh beim Anbieter in die Firewall deines Servers. Vielleicht sperrt dort eine Regel ausgehende Mail oder Port 25. Lösche sie.
+2. Keine solche Regel? Schreib dem Support: „Bitte öffnen Sie den ausgehenden Port 25 für 203.0.113.10. Dort läuft der Mailserver meiner Firma. Reverse DNS ist gesetzt.“ Manche Anbieter öffnen ihn erst, wenn das Konto ein paar Wochen alt oder die erste Rechnung bezahlt ist.
+
+Installiere solange trotzdem. Bis er offen ist, kann Eigen über ein Postfach verschicken, das du schon hast.
+
+## Später in der Console
+
+SPF, DKIM, DMARC und MX kommen nach der Installation. Die Console zeigt jeden Eintrag mit seinem genauen Wert: [Mailversand einrichten](https://get.eigen-platform.com/docs/de/guide/mail.md).
+
+## Weiter
+
+[Installieren](https://get.eigen-platform.com/docs/de/setup/install.md).
 
 ---
 
@@ -230,7 +254,7 @@ Die Antwort nennt die Adresse deines Servers, meist nach wenigen Minuten. Warten
 
 Ein Befehl, eine Frage, etwa 5 Minuten.
 
-Melde dich auf dem Server an:
+[Öffne das Fenster für Befehle](https://get.eigen-platform.com/docs/de/setup/server.md#fenster-für-befehle-öffnen) und melde dich auf dem Server an:
 
 ```bash
 ssh root@203.0.113.10
@@ -252,7 +276,7 @@ Du wirst nach deiner Domain gefragt. Tippe `cloud.example.com` und drücke Enter
   Trage das bei deinem Domain-Anbieter ein:
 
     Typ     Name                  Wert
-    A       *.cloud.example.com   203.0.113.10
+    A       *.cloud               203.0.113.10
 
   ✓ Domain
   ✓ Server
@@ -271,7 +295,7 @@ Du wirst nach deiner Domain gefragt. Tippe `cloud.example.com` und drücke Enter
 
 Steht das bei dir auf Englisch, ist dein Terminal auf Englisch eingestellt. Der Ablauf ist derselbe.
 
-Fehlt der DNS-Eintrag noch, zeigt ihn der Befehl und wartet bis zu einer Stunde darauf. Den Namen zeigt er so, wie ihn die meisten Anbieter wollen, ohne deine Domain am Ende: `*.cloud` oder nur `*`.
+Fehlt der DNS-Eintrag noch, zeigt ihn der Befehl und wartet bis zu einer Stunde darauf. Den Namen zeigt er so, wie ihn die meisten Anbieter wollen, ohne deine Domain am Ende. Deiner will ihn vollständig? Dann trag `*.cloud.example.com` ein.
 
 > [!WARNING]
 > Wer den Link zuerst öffnet, verwaltet deine Installation. Gib ihn nicht weiter. Er gilt 7 Tage.
@@ -317,7 +341,7 @@ Danach geht es um drei Zugänge, die nur du hast. Jeden kannst du überspringen 
 ## Bevor echte Daten hineinkommen
 
 1. **Leg den Speicherort für Backups fest.** Ohne ihn wird nichts gesichert.
-2. **Lade das Notfallblatt herunter**: Backups, **Etwas wiederherstellen**, **Alles**, **Herunterladen**. Mit dieser einen Seite holst du alles zurück, wenn der Server verloren ist. Bewahre sie außerhalb des Servers auf, etwa ausgedruckt oder im Passwortmanager.
+2. **Lade das Notfallblatt herunter**: Backups, **Etwas wiederherstellen**, **Alles**, **Herunterladen**. Mit dieser einen Seite holst du alles zurück, wenn der Server verloren ist. Bewahre sie außerhalb des Servers auf, etwa ausgedruckt im Safe und auf einem USB-Stick. Nicht nur in einer Passwort-App auf diesem Server: Die wäre dann auch weg. Du hast den Speicherort gewechselt? Lade ein neues herunter.
 3. **Probier es einmal aus.** Installiere eine kleine App, [sichere sie](https://get.eigen-platform.com/docs/de/guide/backup-now.md), [stell sie wieder her](https://get.eigen-platform.com/docs/de/guide/restore.md), entferne sie.
 
 ## Eigenen Mailserver einschalten
@@ -326,11 +350,12 @@ Nur, wenn du [Mail vorbereitet](https://get.eigen-platform.com/docs/de/setup/mai
 
 1. Öffne in der Console Mail, dann **Adresse und Versand**. Trage SPF, DKIM und DMARC aus **Einträge deiner Domain** bei deinem Domain-Anbieter ein. Sobald ein Eintrag wirkt, steht dort **Eingetragen**.
 2. Klicke auf **Eigenen Server nehmen**.
-3. [Gib allen ein Postfach](https://get.eigen-platform.com/docs/de/guide/mailboxes.md). Sollen die Adressen auf eine andere Domain enden als die Installation, etwa `@example.com`? [Stell zuerst diese Domain ein](https://get.eigen-platform.com/docs/de/guide/mail-domain.md).
-4. Trage den MX-Eintrag zuletzt ein.
+3. [Gib allen ein Postfach](https://get.eigen-platform.com/docs/de/guide/mailboxes.md).
+4. Sollen die Adressen auf eine andere Domain enden als die Installation, etwa `@example.com`? [Wechsle zu dieser Domain](https://get.eigen-platform.com/docs/de/guide/mail-domain.md). Sie hat eigene Einträge für SPF, DKIM und DMARC.
+5. Ändere danach MX, den Eintrag, der sagt, wohin Mail an deine Domain geht. Deine Domain hat schon einen, den deines bisherigen Anbieters: Schreib ihn auf und **ersetze** ihn. Steht ein zweiter daneben, verteilt sich eure Mail auf beide. Für die Domain selbst ist der Name `@` oder leer.
 
 > [!WARNING]
-> Ab dem MX-Eintrag kommt alle Mail an deine Domain hier an und nicht mehr beim bisherigen Anbieter. Was dort schon liegt, kommt nicht von selbst mit.
+> Ab dem MX-Eintrag kommt alle Mail an deine Domain hier an und nicht mehr beim bisherigen Anbieter. Was dort schon liegt, kommt nicht von selbst mit. Von Microsoft 365 und Google Workspace [holt Eigen es herüber](https://get.eigen-platform.com/docs/de/guide/move-your-company.md). Bei jedem anderen Anbieter richten alle beide Postfächer in einem Mailprogramm wie Outlook oder Thunderbird ein und ziehen die alten Ordner hinüber. Kündige die alten Postfächer erst danach.
 
 ## Dein Team
 
@@ -401,7 +426,7 @@ sudo k3s kubectl -n cell-system get secret identity-admin -o jsonpath='{.data.pa
 
 ## Noch einmal von vorn
 
-Das entfernt alles vom Server, auch die Daten:
+Eine fehlgeschlagene Installation braucht das nicht: Führe denselben Befehl noch einmal aus. Das hier entfernt alles endgültig vom Server, auch die Daten. Sieh vorher mit `hostname -I` nach, ob du auf dem richtigen bist:
 
 ```bash
 sudo cell-remove --purge
@@ -454,7 +479,7 @@ Er prüft den Server, sagt dir, welchen DNS-Eintrag du setzt, installiert und si
 
 Welche DNS-Einträge bleiben, wenn Eigen unter der Domain läuft, die auch Website und Mail nutzen.
 
-Du nimmst einen Teil deiner Domain, etwa `cloud.example.com`? Dann betrifft dich hier nichts: Website und Mail bleiben, wie sie sind.
+Du nimmst einen Teil deiner Domain, etwa `cloud.example.com`? Dann bleiben Website und Mail, wie sie sind. Eins betrifft dich später: Ziehen eure Mailadressen zu Eigen, lies [Zwei Server verschicken Mail](#zwei-server-verschicken-mail).
 
 Bei der ganzen Domain führt `*.example.com` zu Eigen, und damit jeder Name ohne eigenen Eintrag. Geh deine DNS-Einstellungen durch, bevor du den Stern anlegst:
 

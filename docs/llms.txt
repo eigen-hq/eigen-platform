@@ -3,6 +3,7 @@
 > Eigen runs a company's apps, sign-in, mail, backups and updates on its own server, looked after by AI agents. Free and open source.
 
 - Installing Eigen on a server for someone? Follow [skill.md](https://get.eigen-platform.com/docs/skill.md).
+- Moving it to another server, or ending it? Follow [move-or-leave.md](https://get.eigen-platform.com/docs/guide/move-or-leave.md), not skill.md.
 - Every page is also Markdown: put `.md` behind its address.
 - Pages use `cell.example.com` and `203.0.113.10` as examples. Replace them with the person's domain and server.
 - Eigen is already running? Work through its MCP server, `https://mcp.<domain>/mcp`, not over SSH.
@@ -12,8 +13,8 @@
 
 - [Run Eigen on your own server](https://get.eigen-platform.com/docs/setup/overview.md): From an empty server to your first app: what you need, in which order, and how long it takes.
 - [Get a server ready](https://get.eigen-platform.com/docs/setup/server.md): Pick a size, install Ubuntu, sign in once and open the ports.
-- [Prepare mail](https://get.eigen-platform.com/docs/setup/mail.md): Reverse DNS and port 25: what they are, whether you need them, and how to set them at any provider.
 - [Point your domain to it](https://get.eigen-platform.com/docs/setup/domain.md): One DNS record brings the console and every app to your server.
+- [Prepare mail](https://get.eigen-platform.com/docs/setup/mail.md): Reverse DNS and port 25: what they are, whether you need them, and how to set them at any provider.
 - [Install](https://get.eigen-platform.com/docs/setup/install.md): One command, one question, about 5 minutes.
 - [Set it up](https://get.eigen-platform.com/docs/setup/first-day.md): Your account, your apps, backups and mail. Then it runs by itself.
 - [If the installation stops](https://get.eigen-platform.com/docs/setup/trouble.md): What each message means and what to do.

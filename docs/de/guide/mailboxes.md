@@ -6,7 +6,7 @@ Gib einer Person ihr eigenes Postfach, teile eine Adresse wie contact@ mit mehre
 
 Ein Postfach ist der eigene Posteingang einer Person auf der Plattform, unter `username@cloud.example.com`, oder auf der Domain deiner Firma, sobald ihr damit umgezogen seid ([Deine eigene Mail-Domain nutzen](https://get.eigen-platform.com/docs/de/guide/mail-domain.md)). Gelesen wird es in jedem Mailprogramm: Apple Mail, Outlook, Thunderbird oder dem auf dem Handy.
 
-Bevor du anfängst: Du brauchst die Rolle Admin und den eigenen Mailserver der Plattform ([Den Mailversand einrichten](https://get.eigen-platform.com/docs/de/guide/mail.md)). Öffne außerdem einmal die eingehenden TCP-Ports 25, 465 und 993 in der Firewall deines Hosters und des Servers selbst und setze den MX-Eintrag `cloud.example.com MX 10 mail.cloud.example.com`. Hostet jemand die Plattform für dich, sind die Ports schon offen. Eine Plattform hinter NAT, ohne eigene öffentliche Adresse, hat keine Postfächer.
+Bevor du anfängst: Du brauchst die Rolle Admin und den eigenen Mailserver der Plattform ([Den Mailversand einrichten](https://get.eigen-platform.com/docs/de/guide/mail.md)). Öffne außerdem einmal die eingehenden TCP-Ports 25, 465 und 993 in der Firewall deines Hosters und des Servers selbst und setze für Adressen auf `@cloud.example.com` den MX-Eintrag `cloud.example.com MX 10 mail.cloud.example.com`. Die eigene Domain der Firma kommt später ([Deine eigene Mail-Domain nutzen](https://get.eigen-platform.com/docs/de/guide/mail-domain.md)). Hostet jemand die Plattform für dich, sind die Ports schon offen. Eine Plattform hinter NAT, ohne eigene öffentliche Adresse, hat keine Postfächer.
 
 ## Ein Postfach erstellen
 
@@ -77,7 +77,7 @@ Achtung: Ein Postfach zu entfernen, löscht jede Mail darin endgültig, und Mail
 ## Gut zu wissen
 
 - Mail an `postmaster@cloud.example.com` und `abuse@cloud.example.com` erreicht die Postfächer der Admins. Die Zeile **postmaster@ und abuse@** unter **Postfächer** sagt, wie viele es sind. Hat kein Admin eines, sagt sie, dass die Mail niemanden erreicht und abgelehnt wird: Gib einem Admin ein Postfach.
-- Alle Postfächer werden jede Nacht ins Backup-Ziel gesichert, ohne eines gibt es kein Backup der Mails. Wiederhergestellt werden immer alle, nie eines: Wähle unter **Backup der Mails** die Nacht und klicke auf **Wiederherstellen**. Das wartet auf eine Genehmigung, weil Mails nach dieser Nacht verloren gehen.
+- Alle Postfächer werden jede Nacht ins Backup-Ziel gesichert, ohne eines gibt es kein Backup der Mails. Wiederhergestellt werden immer alle, nie eines: Wähle unter **Backup der Mails** die Nacht und klicke auf **Wiederherstellen**. Der Klick startet es sofort, und Mails nach dieser Nacht gehen verloren.
 
 ## Wenn es nicht klappt
 

@@ -27,7 +27,7 @@ Danach geht es um drei Zugänge, die nur du hast. Jeden kannst du überspringen 
 ## Bevor echte Daten hineinkommen
 
 1. **Leg den Speicherort für Backups fest.** Ohne ihn wird nichts gesichert.
-2. **Lade das Notfallblatt herunter**: Backups, **Etwas wiederherstellen**, **Alles**, **Herunterladen**. Mit dieser einen Seite holst du alles zurück, wenn der Server verloren ist. Bewahre sie außerhalb des Servers auf, etwa ausgedruckt oder im Passwortmanager.
+2. **Lade das Notfallblatt herunter**: Backups, **Etwas wiederherstellen**, **Alles**, **Herunterladen**. Mit dieser einen Seite holst du alles zurück, wenn der Server verloren ist. Bewahre sie außerhalb des Servers auf, etwa ausgedruckt im Safe und auf einem USB-Stick. Nicht nur in einer Passwort-App auf diesem Server: Die wäre dann auch weg. Du hast den Speicherort gewechselt? Lade ein neues herunter.
 3. **Probier es einmal aus.** Installiere eine kleine App, [sichere sie](https://get.eigen-platform.com/docs/de/guide/backup-now.md), [stell sie wieder her](https://get.eigen-platform.com/docs/de/guide/restore.md), entferne sie.
 
 ## Eigenen Mailserver einschalten
@@ -36,11 +36,12 @@ Nur, wenn du [Mail vorbereitet](https://get.eigen-platform.com/docs/de/setup/mai
 
 1. Öffne in der Console Mail, dann **Adresse und Versand**. Trage SPF, DKIM und DMARC aus **Einträge deiner Domain** bei deinem Domain-Anbieter ein. Sobald ein Eintrag wirkt, steht dort **Eingetragen**.
 2. Klicke auf **Eigenen Server nehmen**.
-3. [Gib allen ein Postfach](https://get.eigen-platform.com/docs/de/guide/mailboxes.md). Sollen die Adressen auf eine andere Domain enden als die Installation, etwa `@example.com`? [Stell zuerst diese Domain ein](https://get.eigen-platform.com/docs/de/guide/mail-domain.md).
-4. Trage den MX-Eintrag zuletzt ein.
+3. [Gib allen ein Postfach](https://get.eigen-platform.com/docs/de/guide/mailboxes.md).
+4. Sollen die Adressen auf eine andere Domain enden als die Installation, etwa `@example.com`? [Wechsle zu dieser Domain](https://get.eigen-platform.com/docs/de/guide/mail-domain.md). Sie hat eigene Einträge für SPF, DKIM und DMARC.
+5. Ändere danach MX, den Eintrag, der sagt, wohin Mail an deine Domain geht. Deine Domain hat schon einen, den deines bisherigen Anbieters: Schreib ihn auf und **ersetze** ihn. Steht ein zweiter daneben, verteilt sich eure Mail auf beide. Für die Domain selbst ist der Name `@` oder leer.
 
 > [!WARNING]
-> Ab dem MX-Eintrag kommt alle Mail an deine Domain hier an und nicht mehr beim bisherigen Anbieter. Was dort schon liegt, kommt nicht von selbst mit.
+> Ab dem MX-Eintrag kommt alle Mail an deine Domain hier an und nicht mehr beim bisherigen Anbieter. Was dort schon liegt, kommt nicht von selbst mit. Von Microsoft 365 und Google Workspace [holt Eigen es herüber](https://get.eigen-platform.com/docs/de/guide/move-your-company.md). Bei jedem anderen Anbieter richten alle beide Postfächer in einem Mailprogramm wie Outlook oder Thunderbird ein und ziehen die alten Ordner hinüber. Kündige die alten Postfächer erst danach.
 
 ## Dein Team
 

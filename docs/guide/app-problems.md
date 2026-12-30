@@ -15,12 +15,14 @@ When an app is slow, stops answering or fails an update, its page says what is w
 
 ## An app is down
 
-The rows under **Waits for you** stand in the order that helps most often. None of them loses data.
+The rows under **Waits for you** stand in the order that helps most often. The first two lose nothing.
 
 1. **It ran until the last change**: the app stopped after an update or another change. Press **Undo it** and it goes back to how it ran.
 2. **Start it again**: press **Restart**. It takes a minute or two.
-3. **Go back to a backup**, on a cell without an AI: press **Pick a moment** and choose one when it still worked. What the app holds now stays in a safety backup.
+3. **Go back to a backup**, on a cell without an AI: press **Pick a moment** and choose one when it still worked. What was saved in the app after that moment is then missing in it. It stays in a safety backup, and **Undo** brings it back.
 4. With an AI, **Repair it** lets the ops agent find out why.
+
+The app opens but shows an error since its last update, and its page says it is running? Press **Undo** next to that update under **Version** ([Keep apps up to date](https://get.eigen-platform.com/docs/guide/updates.md)). If that does not help, copy the error into the ask box.
 
 ## What your people see meanwhile
 

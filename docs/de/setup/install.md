@@ -4,7 +4,7 @@
 
 Ein Befehl, eine Frage, etwa 5 Minuten.
 
-Melde dich auf dem Server an:
+[Öffne das Fenster für Befehle](https://get.eigen-platform.com/docs/de/setup/server.md#fenster-für-befehle-öffnen) und melde dich auf dem Server an:
 
 ```bash
 ssh root@203.0.113.10
@@ -26,7 +26,7 @@ Du wirst nach deiner Domain gefragt. Tippe `cloud.example.com` und drücke Enter
   Trage das bei deinem Domain-Anbieter ein:
 
     Typ     Name                  Wert
-    A       *.cloud.example.com   203.0.113.10
+    A       *.cloud               203.0.113.10
 
   ✓ Domain
   ✓ Server
@@ -45,7 +45,7 @@ Du wirst nach deiner Domain gefragt. Tippe `cloud.example.com` und drücke Enter
 
 Steht das bei dir auf Englisch, ist dein Terminal auf Englisch eingestellt. Der Ablauf ist derselbe.
 
-Fehlt der DNS-Eintrag noch, zeigt ihn der Befehl und wartet bis zu einer Stunde darauf. Den Namen zeigt er so, wie ihn die meisten Anbieter wollen, ohne deine Domain am Ende: `*.cloud` oder nur `*`.
+Fehlt der DNS-Eintrag noch, zeigt ihn der Befehl und wartet bis zu einer Stunde darauf. Den Namen zeigt er so, wie ihn die meisten Anbieter wollen, ohne deine Domain am Ende. Deiner will ihn vollständig? Dann trag `*.cloud.example.com` ein.
 
 > [!WARNING]
 > Wer den Link zuerst öffnet, verwaltet deine Installation. Gib ihn nicht weiter. Er gilt 7 Tage.

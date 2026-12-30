@@ -148,7 +148,7 @@ The new cell can bring everything in from the old one while it installs (E-650).
 
 | | |
 |---|---|
-| Export | `CELL_MOVE_IN=newest` takes the newest complete export of the same domain, at most a day old; the name of an export's folder takes that one |
+| Export | `CELL_MOVE_IN=newest` takes the newest complete export of the same domain, at most a day old; the name of an export's folder takes that one. Cloud storage (S3) only: with a storage box, WebDAV or SMB leave it out and bring the export in from the console |
 | Backup target | `CELL_BACKUP_S3_*` of the target that holds the export |
 | Address | With a domain of the company: `CELL_DOMAIN`, and its record moves to the new machine after the final export. With a name from the naming service: the four lines of the `names.env` the admin downloaded (`CELL_NAMES_URL`, `CELL_NAMES_LABEL`, `CELL_NAMES_DOMAIN`, `CELL_NAMES_TOKEN`), without `CELL_DOMAIN` and `CELL_NAME`. They are secret: whoever has them points the name |
 | First person | `CELL_ADMIN_EMAIL` with the address they had on the old cell. Their account comes along and keeps everything; not an address on the cell's own mail server, whose mailbox opens only after the first sign-in |

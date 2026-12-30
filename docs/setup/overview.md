@@ -7,8 +7,8 @@ From an empty server to your first app: what you need, in which order, and how l
 You need a server, a domain and one command. The command takes about 5 minutes, everything around it about half an hour.
 
 1. [Get a server ready](https://get.eigen-platform.com/docs/setup/server.md): size, Ubuntu, firewall. 15 minutes.
-2. [Prepare mail](https://get.eigen-platform.com/docs/setup/mail.md), only if Eigen should host your mailboxes. 5 minutes, but some providers take days to open the mail port. Start this one early.
-3. [Point your domain to it](https://get.eigen-platform.com/docs/setup/domain.md): one DNS record. 5 minutes.
+2. [Point your domain to it](https://get.eigen-platform.com/docs/setup/domain.md): one DNS record. 5 minutes.
+3. [Prepare mail](https://get.eigen-platform.com/docs/setup/mail.md), only if Eigen should host your mailboxes. 5 minutes, but some providers take days to open the mail port. Start this one early.
 4. [Install](https://get.eigen-platform.com/docs/setup/install.md): one command. 5 minutes.
 5. [Set it up](https://get.eigen-platform.com/docs/setup/first-day.md): your account, apps, backups. 15 minutes.
 
@@ -27,4 +27,4 @@ You can also [let your AI do it](https://get.eigen-platform.com/docs/setup/with-
 
 ## What it costs
 
-Eigen itself is free and open source. You pay for the server, the domain and the backup storage, each at the provider you choose.
+Eigen itself is free and open source. You pay for the server, the domain and the backup storage, each at the provider you choose. If you use the agents, you also pay for the AI model by use, $50 a month at most unless you change it.

@@ -7,8 +7,8 @@ Vom leeren Server bis zur ersten App: was du brauchst, in welcher Reihenfolge un
 Du brauchst einen Server, eine Domain und einen Befehl. Der Befehl läuft etwa 5 Minuten, alles drum herum dauert etwa eine halbe Stunde.
 
 1. [Server vorbereiten](https://get.eigen-platform.com/docs/de/setup/server.md): Größe, Ubuntu, Firewall. 15 Minuten.
-2. [Mail vorbereiten](https://get.eigen-platform.com/docs/de/setup/mail.md), nur wenn Eigen eure Postfächer hosten soll. 5 Minuten, aber manche Anbieter brauchen Tage, bis sie den Port für Mail öffnen. Fang damit früh an.
-3. [Domain verbinden](https://get.eigen-platform.com/docs/de/setup/domain.md): ein DNS-Eintrag. 5 Minuten.
+2. [Domain verbinden](https://get.eigen-platform.com/docs/de/setup/domain.md): ein DNS-Eintrag. 5 Minuten.
+3. [Mail vorbereiten](https://get.eigen-platform.com/docs/de/setup/mail.md), nur wenn Eigen eure Postfächer hosten soll. 5 Minuten, aber manche Anbieter brauchen Tage, bis sie den Port für Mail öffnen. Fang damit früh an.
 4. [Installieren](https://get.eigen-platform.com/docs/de/setup/install.md): ein Befehl. 5 Minuten.
 5. [Einrichten](https://get.eigen-platform.com/docs/de/setup/first-day.md): dein Konto, Apps, Backups. 15 Minuten.
 
@@ -27,4 +27,4 @@ Du kannst es auch [deine KI machen lassen](https://get.eigen-platform.com/docs/d
 
 ## Was es kostet
 
-Eigen selbst ist kostenlos und Open Source. Du bezahlst den Server, die Domain und den Speicher für Backups, jeweils beim Anbieter deiner Wahl.
+Eigen selbst ist kostenlos und Open Source. Du bezahlst den Server, die Domain und den Speicher für Backups, jeweils beim Anbieter deiner Wahl. Nutzt du die Agenten, kommt das KI-Modell nach Verbrauch dazu, höchstens 50 $ im Monat, wenn du nichts anderes einstellst.

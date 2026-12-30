@@ -15,12 +15,14 @@ Ist eine App langsam, antwortet sie nicht mehr oder klappt ein Update nicht, sag
 
 ## Eine App ist ausgefallen
 
-Die Zeilen unter **Wartet auf dich** stehen in der Reihenfolge, die am häufigsten hilft. Bei keiner gehen Daten verloren.
+Die Zeilen unter **Wartet auf dich** stehen in der Reihenfolge, die am häufigsten hilft. Bei den ersten zwei geht nichts verloren.
 
 1. **Bis zur letzten Änderung lief sie**: Die App fiel nach einem Update oder einer anderen Änderung aus. Klicke auf **Rückgängig machen**, dann läuft sie wieder wie davor.
 2. **Neu starten**: Klicke auf **Neu starten**. Das dauert ein, zwei Minuten.
-3. **Stelle ein Backup wieder her**, auf einer Plattform ohne KI: Klicke auf **Zeitpunkt wählen** und wähle einen, an dem sie noch lief. Was die App jetzt enthält, bleibt in einem Sicherheits-Backup.
+3. **Stelle ein Backup wieder her**, auf einer Plattform ohne KI: Klicke auf **Zeitpunkt wählen** und wähle einen, an dem sie noch lief. Was danach in der App gespeichert wurde, fehlt dann in ihr. Es bleibt in einem Sicherheits-Backup, und **Rückgängig** bringt es wieder.
 4. Mit KI lässt **Reparieren** den Agenten Ops den Grund finden.
+
+Die App geht auf, zeigt aber seit dem letzten Update einen Fehler, und auf ihrer Seite steht, dass sie läuft? Klicke unter **Version** neben diesem Update auf **Rückgängig** ([Apps aktuell halten](https://get.eigen-platform.com/docs/de/guide/updates.md)). Hilft das nicht, kopiere den Fehler ins Fragefeld.
 
 ## Was das Team solange sieht
 

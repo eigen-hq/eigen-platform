@@ -9,8 +9,8 @@ From an empty server to your first app: what you need, in which order, and how l
 You need a server, a domain and one command. The command takes about 5 minutes, everything around it about half an hour.
 
 1. [Get a server ready](https://get.eigen-platform.com/docs/setup/server.md): size, Ubuntu, firewall. 15 minutes.
-2. [Prepare mail](https://get.eigen-platform.com/docs/setup/mail.md), only if Eigen should host your mailboxes. 5 minutes, but some providers take days to open the mail port. Start this one early.
-3. [Point your domain to it](https://get.eigen-platform.com/docs/setup/domain.md): one DNS record. 5 minutes.
+2. [Point your domain to it](https://get.eigen-platform.com/docs/setup/domain.md): one DNS record. 5 minutes.
+3. [Prepare mail](https://get.eigen-platform.com/docs/setup/mail.md), only if Eigen should host your mailboxes. 5 minutes, but some providers take days to open the mail port. Start this one early.
 4. [Install](https://get.eigen-platform.com/docs/setup/install.md): one command. 5 minutes.
 5. [Set it up](https://get.eigen-platform.com/docs/setup/first-day.md): your account, apps, backups. 15 minutes.
 
@@ -29,7 +29,7 @@ You can also [let your AI do it](https://get.eigen-platform.com/docs/setup/with-
 
 ## What it costs
 
-Eigen itself is free and open source. You pay for the server, the domain and the backup storage, each at the provider you choose.
+Eigen itself is free and open source. You pay for the server, the domain and the backup storage, each at the provider you choose. If you use the agents, you also pay for the AI model by use, $50 a month at most unless you change it.
 
 ---
 
@@ -50,17 +50,27 @@ With 8 GB there is little room for apps beside the platform. ARM is not supporte
 
 You can add more servers later.
 
+## Open a window for commands
+
+Some steps are commands: a line you copy, paste into a window and confirm with Enter.
+
+- **Windows**: open the Start menu, type `PowerShell`, press Enter. A right click pastes.
+- **Mac**: open the app Terminal.
+- **Linux**: open the terminal.
+
+To copy something out of it, mark it with the mouse, then press Enter on Windows or Cmd+C on a Mac.
+
 ## Create it
 
+You have the server already, and a mail with its password? Then go straight to step 3.
+
 1. Create the server at your provider with **Ubuntu 26.04** or **24.04** and a public IPv4 address.
-2. Add your SSH key while you create it. No key yet? Run this on your computer, press Enter at each question, and copy the line the second command shows:
+2. Add your SSH key while you create it. It is a file on your computer that opens the server instead of a password. No key yet? Run this on your computer, press Enter at each question, and copy the line the second command shows:
 
    ```bash
    ssh-keygen -t ed25519
    cat ~/.ssh/id_ed25519.pub
    ```
-
-   The server exists already? Sign in with the root password from your provider's mail, or add the key from your computer with `ssh-copy-id root@203.0.113.10`.
 
 3. Note the IPv4 address. It looks like `203.0.113.10`.
 4. Sign in:
@@ -69,7 +79,11 @@ You can add more servers later.
    ssh root@203.0.113.10
    ```
 
-You see a prompt such as `root@server:~#`. Type `exit` to leave again.
+   The first time, your computer asks whether it should trust the server: type `yes` and press Enter. If it asks for a password, take the one from your provider's mail. Nothing shows while you type or paste it. That is normal: press Enter.
+
+You see a line such as `root@server:~#`. From now on, what you type runs on the server. Type `exit` to leave again.
+
+`root` is the server's main account. Your provider's mail names another one, such as `ubuntu`? Use that name, and type `sudo -i` once you are in.
 
 > [!NOTE]
 > Firewall and network settings missing in your provider's customer account? Some keep them in a panel of their own for the server. Its address is in the mail that came with the server.
@@ -88,15 +102,15 @@ Incoming, from anywhere (IPv4 and IPv6):
 | UDP | 41478 | Your devices in the company network |
 | TCP | 25, 465, 993 | Mail, only with your own mailboxes |
 
-Incoming, only from your own address:
+Incoming, for yourself:
 
 | Protocol | Port | For |
 |---|---|---|
-| TCP | 22 | SSH |
+| TCP | 22 | SSH, the way you sign in to the server |
 
 Leave outgoing traffic open. Never open 6443 or 51820 to the internet.
 
-Your own address changes, as at most homes? Then leave port 22 open to everyone and sign in with an SSH key only. Or open it for one machine of yours with a fixed address and go through that one: `ssh -J root@198.51.100.7 root@203.0.113.10`.
+Leave port 22 open to everyone if you are not sure, and use a key or a long password. If your internet connection has a fixed address, you can open it for that one only. With a changing one you would lock yourself out. A server of yours with a fixed address can be the way in too: `ssh -J root@198.51.100.7 root@203.0.113.10`.
 
 > [!NOTE]
 > Some firewalls drop the answers to UDP requests (often called "stateless"). You notice it when `getent hosts ubuntu.com` on the server shows nothing. There, add two more rules for incoming UDP: one with **source** port 53 (DNS), one with **source** port 123 (time), both to any destination port. Without them the server finds no other server by name, and the installation stops.
@@ -105,79 +119,7 @@ Apps with ports of their own, such as large video calls or a game server, show t
 
 ## Next
 
-Should Eigen host your mailboxes? [Prepare mail](https://get.eigen-platform.com/docs/setup/mail.md). Otherwise [point your domain to it](https://get.eigen-platform.com/docs/setup/domain.md).
-
----
-
-# Prepare mail
-
-Reverse DNS and port 25: what they are, whether you need them, and how to set them at any provider.
-
-## Do you need this?
-
-| What you want | |
-|---|---|
-| Mailboxes such as `anna@example.com` on your own server | Yes, do both steps |
-| Mail stays at Microsoft, Google or another provider | No. [Go on with the domain](https://get.eigen-platform.com/docs/setup/domain.md) |
-| Not sure yet | Skip it. You can do it at any time |
-
-Without it, everything else works: apps, sign-in, certificates. Invites and warnings can go out through a mailbox you already have.
-
-## Why mail needs more than a website
-
-Anyone can rent a server and send mail in your name. So before Gmail or Outlook accept a mail, they check who sends it:
-
-1. Your server connects and says: "I am `mail.cell.example.com`."
-2. The other side looks up the server's address. Which name belongs to `203.0.113.10`?
-3. The names match: the mail is accepted. They do not: spam, or refused.
-
-Normal DNS leads from a name to an address. This lookup goes the other way, from the address to a name. That is why it is called **reverse DNS** (also rDNS or PTR record). It names the mail server because only mail servers get checked this way. Browsers never ask for it.
-
-The address belongs to your server provider, so you set the entry there, **not where you bought the domain**.
-
-## 1. Set reverse DNS
-
-At your server provider, set the reverse DNS of the **IPv4 address** to:
-
-```text
-mail.cell.example.com
-```
-
-That is `mail.` and the domain you will install Eigen under. IPv6 needs none.
-
-**Where it is.** Open the page of your server at the provider and look at the network settings, next to the IPv4 address. It is called **Reverse DNS**, **rDNS**, **PTR** or **reverse lookup**. Often a pencil or a menu beside the address opens it. Something like `static.10.113.0.203.provider.example` stands there already: replace it.
-
-- Not there? The support sets it for you: "Please set the reverse DNS of 203.0.113.10 to mail.cell.example.com."
-- Refused, because the name does not lead to the server? [Set the domain](https://get.eigen-platform.com/docs/setup/domain.md) first, then try again.
-
-Check it on your computer. It can take a while until the new name shows:
-
-```bash
-nslookup 203.0.113.10
-```
-
-The answer names `mail.cell.example.com`.
-
-## 2. Open port 25
-
-Mail servers talk to each other on port 25. Many providers keep it closed for outgoing mail until you ask, to stop spammers.
-
-Check it on the server:
-
-```bash
-timeout 5 bash -c '</dev/tcp/gmail-smtp-in.l.google.com/25' 2>/dev/null && echo open || echo closed
-```
-
-It says `open`? Then you are done. It says `closed`:
-
-1. Look at the firewall of your server at the provider. A rule there may block outgoing mail or port 25. Delete it.
-2. No such rule? Ask the support: "Please open outgoing port 25 for 203.0.113.10. I run the mail server of my company there. Reverse DNS is set." Some providers open it only for accounts that are a few weeks old or have paid their first invoice.
-
-Install anyway in the meantime. Until it opens, Eigen can send through a mailbox you already have.
-
-## Later, in the console
-
-SPF, DKIM, DMARC and MX come after the installation. The console shows each record with its exact value: [Set up mail](https://get.eigen-platform.com/docs/guide/mail.md).
+[Point your domain to it](https://get.eigen-platform.com/docs/setup/domain.md).
 
 ---
 
@@ -218,11 +160,93 @@ The star stands for every app you will install.
 
 ## Check it
 
+On your computer:
+
 ```bash
 nslookup console.cell.example.com
 ```
 
-It names your server's address, usually within minutes. You need not wait: the installation shows the record again and goes on once it is there.
+It names your server's address, usually within minutes. On Windows, the first two lines are your own router: look below them, at `Name:`. Your domain stands there twice, as in `example.com.example.com`? Then take it out of the record's name. You need not wait: the installation shows the record again and goes on once it is there.
+
+## Next
+
+Should Eigen host your mailboxes, now or later? [Prepare mail](https://get.eigen-platform.com/docs/setup/mail.md), since it can take days. Otherwise [install](https://get.eigen-platform.com/docs/setup/install.md).
+
+---
+
+# Prepare mail
+
+Reverse DNS and port 25: what they are, whether you need them, and how to set them at any provider.
+
+## Do you need this?
+
+| What you want | |
+|---|---|
+| Mailboxes such as `anna@example.com` on your own server | Yes, do both steps |
+| Mail stays at Microsoft, Google or another provider | No. [Go on with the installation](https://get.eigen-platform.com/docs/setup/install.md) |
+| Not sure yet | Skip it. You can do it at any time |
+
+Without it, everything else works: apps, sign-in, certificates. Invites and warnings can go out through a mailbox you already have.
+
+## Why mail needs more than a website
+
+Anyone can rent a server and send mail in your name. So before Gmail or Outlook accept a mail, they check who sends it:
+
+1. Your server connects and says: "I am `mail.cell.example.com`."
+2. The other side looks up the server's address. Which name belongs to `203.0.113.10`?
+3. The names match: the mail is accepted. They do not: spam, or refused.
+
+Normal DNS leads from a name to an address. This lookup goes the other way, from the address to a name. That is why it is called **reverse DNS** (also rDNS or PTR record). It names the mail server because only mail servers get checked this way. Browsers never ask for it.
+
+The address belongs to your server provider, so you set the entry there, **not where you bought the domain**.
+
+## 1. Set reverse DNS
+
+At your server provider, set the reverse DNS of the **IPv4 address** to:
+
+```text
+mail.cell.example.com
+```
+
+That is `mail.` and the domain you will install Eigen under. IPv6 needs none.
+
+**Where it is.** Open the page of your server at the provider and look at the network settings, next to the IPv4 address. It is called **Reverse DNS**, **rDNS**, **PTR** or **reverse lookup**. Often a pencil or a menu beside the address opens it. Something like `static.10.113.0.203.provider.example` stands there already: replace it.
+
+- Not there? The support sets it for you: "Please set the reverse DNS of 203.0.113.10 to mail.cell.example.com."
+- Refused, because the name does not lead to the server? [Set the domain](https://get.eigen-platform.com/docs/setup/domain.md) first, then try again.
+
+Check it on your computer. It can take a while until the new name shows:
+
+```bash
+nslookup 203.0.113.10
+```
+
+The answer names `mail.cell.example.com`. On Windows, the first two lines are your own router: look below them.
+
+## 2. Open port 25
+
+Mail servers talk to each other on port 25. Many providers keep it closed for outgoing mail until you ask, to stop spammers.
+
+Check it on the server:
+
+```bash
+timeout 5 bash -c '</dev/tcp/gmail-smtp-in.l.google.com/25' 2>/dev/null && echo open || echo closed
+```
+
+It says `open`? Then you are done. It says `closed`:
+
+1. Look at the firewall of your server at the provider. A rule there may block outgoing mail or port 25. Delete it.
+2. No such rule? Ask the support: "Please open outgoing port 25 for 203.0.113.10. I run the mail server of my company there. Reverse DNS is set." Some providers open it only for accounts that are a few weeks old or have paid their first invoice.
+
+Install anyway in the meantime. Until it opens, Eigen can send through a mailbox you already have.
+
+## Later, in the console
+
+SPF, DKIM, DMARC and MX come after the installation. The console shows each record with its exact value: [Set up mail](https://get.eigen-platform.com/docs/guide/mail.md).
+
+## Next
+
+[Install](https://get.eigen-platform.com/docs/setup/install.md).
 
 ---
 
@@ -230,7 +254,7 @@ It names your server's address, usually within minutes. You need not wait: the i
 
 One command, one question, about 5 minutes.
 
-Sign in to the server:
+[Open the window for commands](https://get.eigen-platform.com/docs/setup/server.md#open-a-window-for-commands) and sign in to the server:
 
 ```bash
 ssh root@203.0.113.10
@@ -252,7 +276,7 @@ It asks for your domain. Type `cell.example.com` and press Enter.
   Add this at your domain provider:
 
     Type    Name                 Value
-    A       *.cell.example.com   203.0.113.10
+    A       *.cell               203.0.113.10
 
   ✓ Domain
   ✓ Server
@@ -269,7 +293,7 @@ It asks for your domain. Type `cell.example.com` and press Enter.
   https://console.cell.example.com/welcome#…
 ```
 
-If the DNS record is not there yet, the command shows it and waits, for up to an hour. It shows the name the way most providers want it, without your domain at the end: `*.cell` or just `*`.
+If the DNS record is not there yet, the command shows it and waits, for up to an hour. It shows the name the way most providers want it, without your domain at the end. Your provider wants it in full? Then enter `*.cell.example.com`.
 
 > [!WARNING]
 > Whoever opens the link first runs your installation. Do not share it. It works for 7 days.
@@ -315,7 +339,7 @@ It then asks for three logins only you have. You can skip each one and do it lat
 ## Before you put real data in
 
 1. **Set the backup place.** Without one, nothing is backed up.
-2. **Download the emergency sheet**: Backups, **Restore something**, **Everything**, **Download it**. It is the one page that brings everything back if the server is lost. Keep it outside the server, for example printed or in your password manager.
+2. **Download the emergency sheet**: Backups, **Restore something**, **Everything**, **Download it**. It is the one page that brings everything back if the server is lost. Keep it outside the server, for example printed in a safe and on a USB stick. Not only in a passwords app on this server: that would be gone with it. Changed the backup place? Download a new one.
 3. **Try it once.** Install a small app, [back it up](https://get.eigen-platform.com/docs/guide/backup-now.md), [restore it](https://get.eigen-platform.com/docs/guide/restore.md), remove it.
 
 ## Turn on your own mail server
@@ -324,11 +348,12 @@ Only if you [prepared mail](https://get.eigen-platform.com/docs/setup/mail.md):
 
 1. In the console, open Mail, then **Address and sending**. Add SPF, DKIM and DMARC from **Records of your domain** at your domain provider. Each one turns to **Set** once it works.
 2. Press **Use the cell's own**.
-3. [Give everyone a mailbox](https://get.eigen-platform.com/docs/guide/mailboxes.md). Mail should end in another domain than the installation, such as `@example.com`? [Set that domain first](https://get.eigen-platform.com/docs/guide/mail-domain.md).
-4. Add the MX record last.
+3. [Give everyone a mailbox](https://get.eigen-platform.com/docs/guide/mailboxes.md).
+4. Mail should end in another domain than the installation, such as `@example.com`? [Switch to that domain](https://get.eigen-platform.com/docs/guide/mail-domain.md). It has SPF, DKIM and DMARC records of its own.
+5. Then change MX, the record that says where mail to your domain goes. Your domain has one already, your current provider's: write it down and **replace** it. A second one beside it splits your mail between both. For the domain itself the name is `@` or empty.
 
 > [!WARNING]
-> From the MX record on, all mail to your domain arrives here and no longer at your current provider. Mail that lies there does not come along by itself.
+> From the MX record on, all mail to your domain arrives here and no longer at your current provider. Mail that lies there does not come along by itself. From Microsoft 365 and Google Workspace [Eigen brings it over](https://get.eigen-platform.com/docs/guide/move-your-company.md). From any other provider, each person adds both mailboxes to a mail app such as Outlook or Thunderbird and drags the old folders across. Cancel the old mailboxes only after that.
 
 ## Your team
 
@@ -399,7 +424,7 @@ sudo k3s kubectl -n cell-system get secret identity-admin -o jsonpath='{.data.pa
 
 ## Start over
 
-This removes everything from the server, data included:
+A failed installation does not need this: run the same command again. This removes everything from the server for good, data included. Look first with `hostname -I` whether you are on the right one:
 
 ```bash
 sudo cell-remove --purge
@@ -452,7 +477,7 @@ It checks the server, tells you which DNS record to set, installs and looks whet
 
 Which DNS records stay as they are when Eigen runs under the domain your website and mail use.
 
-You take a part of your domain, such as `cell.example.com`? Then nothing here concerns you: website and mail stay as they are.
+You take a part of your domain, such as `cell.example.com`? Then website and mail stay as they are. One thing concerns you later: if your mail addresses move to Eigen, read [Two servers send mail](#two-servers-send-mail).
 
 With the whole domain, `*.example.com` leads to Eigen, and so does every name without a record of its own. Look through your DNS settings before you add the star:
 

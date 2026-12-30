@@ -148,7 +148,7 @@ The new cell can bring everything in from the old one while it installs (E-650).
 
 | | |
 |---|---|
-| Export | `CELL_MOVE_IN=newest` takes the newest complete export of the same domain, at most a day old; the name of an export's folder takes that one |
+| Export | `CELL_MOVE_IN=newest` takes the newest complete export of the same domain, at most a day old; the name of an export's folder takes that one. Cloud storage (S3) only: with a storage box, WebDAV or SMB leave it out and bring the export in from the console |
 | Backup target | `CELL_BACKUP_S3_*` of the target that holds the export |
 | Address | With a domain of the company: `CELL_DOMAIN`, and its record moves to the new machine after the final export. With a name from the naming service: the four lines of the `names.env` the admin downloaded (`CELL_NAMES_URL`, `CELL_NAMES_LABEL`, `CELL_NAMES_DOMAIN`, `CELL_NAMES_TOKEN`), without `CELL_DOMAIN` and `CELL_NAME`. They are secret: whoever has them points the name |
 | First person | `CELL_ADMIN_EMAIL` with the address they had on the old cell. Their account comes along and keeps everything; not an address on the cell's own mail server, whose mailbox opens only after the first sign-in |
@@ -209,7 +209,7 @@ Administrators and members of the group `cell-mesh` are allowed. You manage grou
 
 ## Updates
 
-A cell takes new releases by itself, at night in its update window, and goes back to the one before when the console, the sign-in or an app does not come back ([[Keep apps up to date](https://get.eigen-platform.com/docs/guide/updates.md)](https://get.eigen-platform.com/docs/guide/updates.md)). Joined machines follow. The timer `cell-update` on the first machine does it; `sudo journalctl -u cell-update` says what it did. What the new release and the way back need is downloaded before anything changes, so an outage of the internet later on stops neither, and one before it only moves the update. An update that did not finish goes on by itself: at once after a power cut, an hour later when somebody stopped it.
+A cell takes new releases by itself, at night in its update window, and goes back to the one before when the console, the sign-in or an app does not come back ([Keep apps up to date](https://get.eigen-platform.com/docs/guide/updates.md)). Joined machines follow. The timer `cell-update` on the first machine does it; `sudo journalctl -u cell-update` says what it did. What the new release and the way back need is downloaded before anything changes, so an outage of the internet later on stops neither, and one before it only moves the update. An update that did not finish goes on by itself: at once after a power cut, an hour later when somebody stopped it.
 
 A cell on a release before this came (v0.5.0 and older) needs the command of the installation once more, which also takes a release at once on any other:
 
@@ -247,11 +247,11 @@ It asks what should go, says what it removes and waits for a typed word:
 | `--purge` | That, the data on every machine of the cell and every file of it | The backups and exports at their storage |
 | `--purge-backups` | That, and the backups, the exports and the copies in other places, which go first | Nothing |
 
-With `--yes` it asks nothing; alone, `--yes` keeps the data. It ends by checking the machine and saying that nothing of the cell is left, or what is. `sudo cell-remove --check` only looks. The console does the same under Backups ([[Stop or delete the cell](https://get.eigen-platform.com/docs/guide/end-the-cell.md)](https://get.eigen-platform.com/docs/guide/end-the-cell.md)).
+With `--yes` it asks nothing; alone, `--yes` keeps the data. It ends by checking the machine and saying that nothing of the cell is left, or what is. `sudo cell-remove --check` only looks. The console does the same under Backups ([Stop or delete the cell](https://get.eigen-platform.com/docs/guide/end-the-cell.md)).
 
 After `--keep-data`, run the installation again on the same machine: it finds the kept data and brings the cell back with it, on the newest release. Without the kept data, delete it first (`sudo cell-remove --purge`).
 
-To leave with everything, take a complete export first ([[Move the whole cell to a new server, or leave for good](https://get.eigen-platform.com/docs/guide/move-or-leave.md)](https://get.eigen-platform.com/docs/guide/move-or-leave.md)).
+To leave with everything, take a complete export first ([Move the whole cell to a new server, or leave for good](https://get.eigen-platform.com/docs/guide/move-or-leave.md)).
 
 ## Watch the cell from outside
 

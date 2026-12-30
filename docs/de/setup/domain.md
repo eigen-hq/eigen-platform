@@ -37,8 +37,14 @@ Der Stern steht für jede App, die du installierst.
 
 ## Prüfen
 
+Auf deinem Computer:
+
 ```bash
 nslookup console.cloud.example.com
 ```
 
-Die Antwort nennt die Adresse deines Servers, meist nach wenigen Minuten. Warten musst du nicht: Die Installation zeigt den Eintrag noch einmal und macht weiter, sobald er da ist.
+Die Antwort nennt die Adresse deines Servers, meist nach wenigen Minuten. Unter Windows sind die ersten zwei Zeilen dein eigener Router, sieh darunter bei `Name:` nach. Eine Domain steht doppelt im Namen, wie `example.com.example.com`? Dann lösche sie aus dem Namen des Eintrags. Warten musst du nicht: Die Installation zeigt den Eintrag noch einmal und macht weiter, sobald er da ist.
+
+## Weiter
+
+Soll Eigen eure Postfächer hosten, jetzt oder später? [Mail vorbereiten](https://get.eigen-platform.com/docs/de/setup/mail.md), das kann Tage dauern. Sonst [installieren](https://get.eigen-platform.com/docs/de/setup/install.md).

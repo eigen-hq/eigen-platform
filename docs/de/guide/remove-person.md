@@ -6,7 +6,9 @@ Sperre jemanden am letzten Tag aus, sofort oder zu einem festen Termin, lösche 
 
 Geht jemand, entferne die Person. Sie ist sofort ausgesperrt, und 20 Tage später wird das Konto gelöscht. Bis dahin kannst du sie wiederherstellen. Ihr Computer sperrt sich von selbst, ihre eigenen Apps und ihr Assistent gehen sofort mit. Weißt du den Tag schon, leg ihn einmal fest, und die Plattform erledigt es dann für dich.
 
-Bevor du anfängst: Du brauchst die Rolle Admin. Dich selbst kannst du weder entfernen noch sperren, das macht ein anderer Admin.
+Bevor du anfängst: Du brauchst die Rolle Admin. Dich selbst kannst du weder entfernen noch sperren, das macht ein anderer Admin. Bitte die Person, vor ihrem letzten Tag zu teilen, was nur sie öffnen kann, etwa Passwörter und private Dateien. Danach kommt niemand mehr daran.
+
+Sie geht erst später? Dann weiter bei „Jemanden zu einem Termin verabschieden“.
 
 ## Eine Person entfernen
 

@@ -20,7 +20,9 @@ Nimm Cloud-Speicher bei einem Anbieter: Er steht nicht neben deinem Server, und 
 1. Erstelle dort ein Konto und schalte den Object Storage ein.
 2. Erstelle einen Zugriffsschlüssel. Such nach Access Keys, S3 Credentials oder API-Schlüssel. Er muss lesen, schreiben und löschen und einen Bucket erstellen dürfen. Du bekommst zwei: den Access Key und den Secret Key, den die Seite nur einmal zeigt. Lass sie offen, bis beide auf der Plattform sind.
 3. Notiere den Endpoint, die Adresse des Speichers. Sie beginnt mit `https://` und steht meist neben den Schlüsseln oder in der Übersicht des Speichers.
-4. Klicke im Formular auf **Ich habe schon woanders Platz**, wähle **Cloud-Speicher** und **Anderer Dienst**, und trag die drei ein. Die Plattform erstellt dort ihren Ordner und legt die Kopien hinein.
+4. Öffne Backups, `https://console.cloud.example.com/backups`, klicke auf **Speicherort wählen**, dann auf **Ziel wählen**. Klicke im Formular auf **Ich habe schon woanders Platz**, denn den hast du jetzt, wähle **Cloud-Speicher** und **Anderer Dienst**, und trag die drei ein. Die Plattform erstellt dort ihren Ordner und legt die Kopien hinein.
+
+Hebe Adresse und Schlüssel auf, etwa beim Notfallblatt. Du brauchst sie wieder, wenn du den Server wechselst.
 
 ## Mit einer Storage Box
 
@@ -30,7 +32,7 @@ Eine Storage Box ist gemieteter Speicherplatz, den du über SFTP erreichst.
 2. Lege für die Plattform einen eigenen Zugang an, der nur seinen eigenen Ordner sieht. Meist heißt er Sub-Account oder Unterkonto. Notiere Server, Port, Benutzer und Passwort. Hebe sie auf: Ein neuer Server braucht genau diesen Zugang, um alles hereinzuholen.
 3. Wähle im Formular **Ich habe schon woanders Platz**, dann SFTP, und trag sie ein.
 
-Liegt dort schon etwas anderes, etwa die Sicherung eines NAS? Dann mach zuerst einen Snapshot der Box. Mit eigenem Zugang kommt die Plattform an den Rest nicht heran. Ändere das Hauptpasswort nur, wenn du es überall, wo es genutzt wird, gleich neu eintragen kannst.
+Liegt dort schon etwas anderes, etwa die Sicherung eines NAS? Dann mach zuerst einen Snapshot der Box. Mit eigenem Zugang kommt die Plattform an den Rest nicht heran. Eine Ausnahme: Beim Umzug auf einen neuen Server nimmt der neue den Zugang des alten. Ändere das Hauptpasswort nur, wenn du es überall, wo es genutzt wird, gleich neu eintragen kannst.
 
 ## Das Ziel festlegen
 

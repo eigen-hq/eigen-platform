@@ -9,7 +9,7 @@ Reverse DNS and port 25: what they are, whether you need them, and how to set th
 | What you want | |
 |---|---|
 | Mailboxes such as `anna@example.com` on your own server | Yes, do both steps |
-| Mail stays at Microsoft, Google or another provider | No. [Go on with the domain](https://get.eigen-platform.com/docs/setup/domain.md) |
+| Mail stays at Microsoft, Google or another provider | No. [Go on with the installation](https://get.eigen-platform.com/docs/setup/install.md) |
 | Not sure yet | Skip it. You can do it at any time |
 
 Without it, everything else works: apps, sign-in, certificates. Invites and warnings can go out through a mailbox you already have.
@@ -47,7 +47,7 @@ Check it on your computer. It can take a while until the new name shows:
 nslookup 203.0.113.10
 ```
 
-The answer names `mail.cell.example.com`.
+The answer names `mail.cell.example.com`. On Windows, the first two lines are your own router: look below them.
 
 ## 2. Open port 25
 
@@ -69,3 +69,7 @@ Install anyway in the meantime. Until it opens, Eigen can send through a mailbox
 ## Later, in the console
 
 SPF, DKIM, DMARC and MX come after the installation. The console shows each record with its exact value: [Set up mail](https://get.eigen-platform.com/docs/guide/mail.md).
+
+## Next
+
+[Install](https://get.eigen-platform.com/docs/setup/install.md).

@@ -37,8 +37,14 @@ The star stands for every app you will install.
 
 ## Check it
 
+On your computer:
+
 ```bash
 nslookup console.cell.example.com
 ```
 
-It names your server's address, usually within minutes. You need not wait: the installation shows the record again and goes on once it is there.
+It names your server's address, usually within minutes. On Windows, the first two lines are your own router: look below them, at `Name:`. Your domain stands there twice, as in `example.com.example.com`? Then take it out of the record's name. You need not wait: the installation shows the record again and goes on once it is there.
+
+## Next
+
+Should Eigen host your mailboxes, now or later? [Prepare mail](https://get.eigen-platform.com/docs/setup/mail.md), since it can take days. Otherwise [install](https://get.eigen-platform.com/docs/setup/install.md).

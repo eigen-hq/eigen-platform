@@ -6,7 +6,7 @@ Give a person their own inbox on the cell, share an address such as contact@ amo
 
 A mailbox is a person's own inbox on the cell, at `username@cell.example.com`, or at your company's domain once you moved mail there ([Use your own mail domain](https://get.eigen-platform.com/docs/guide/mail-domain.md)). People read it in any mail app: Apple Mail, Outlook, Thunderbird, a phone's mail app.
 
-Before you start: you need an admin role and the cell's own mail server ([Set up the cell's mail](https://get.eigen-platform.com/docs/guide/mail.md)). Once, also open inbound TCP ports 25, 465 and 993 in your provider's firewall and the server's own, and set the MX record `cell.example.com MX 10 mail.cell.example.com`; when somebody hosts the cell for you, they have opened the ports already. A cell behind NAT, without a public address of its own, has no mailboxes.
+Before you start: you need an admin role and the cell's own mail server ([Set up the cell's mail](https://get.eigen-platform.com/docs/guide/mail.md)). Once, also open inbound TCP ports 25, 465 and 993 in your provider's firewall and the server's own, and set the MX record `cell.example.com MX 10 mail.cell.example.com` for addresses at `@cell.example.com`; your company's own domain comes later ([Use your own mail domain](https://get.eigen-platform.com/docs/guide/mail-domain.md)). When somebody hosts the cell for you, they have opened the ports already. A cell behind NAT, without a public address of its own, has no mailboxes.
 
 ## Make a mailbox
 
@@ -77,7 +77,7 @@ Warning: removing a mailbox deletes every mail in it for good, and mail to it bo
 ## Good to know
 
 - Mail to `postmaster@cell.example.com` and `abuse@cell.example.com` reaches the admins' mailboxes. The row **postmaster@ and abuse@** under **Mailboxes** says how many admins it reaches. When no admin has a mailbox, it says the mail reaches nobody and is refused: give an admin one.
-- All mailboxes are backed up every night to the backup target; without one, mail is not backed up. A restore restores all of them, not one: under **Mail backup** pick the night and press **Restore**. It waits for an approval, since mail that came after that night is lost.
+- All mailboxes are backed up every night to the backup target; without one, mail is not backed up. A restore restores all of them, not one: under **Mail backup** pick the night and press **Restore**. The click starts it at once, and mail that came after that night is lost.
 
 ## If it does not work
 

@@ -20,7 +20,9 @@ Take cloud storage at a company that offers it: it is away from your server, and
 1. Make an account there and turn on the object storage.
 2. Create an access key. Look for Access keys, S3 credentials or API keys. It must be allowed to read, write and delete, and to make a bucket. You get two: the access key, and the secret key, which shows only once. Leave that page open until both are in the cell.
 3. Note the endpoint, the address of the storage. It starts with `https://` and usually stands beside the keys or in the overview of the storage.
-4. In the form, press **I have room elsewhere**, choose **Cloud storage** and **Another service**, and enter the three. The cell makes its folder there and puts the copies in it.
+4. Open Backups, `https://console.cell.example.com/backups`, press **Choose a place**, then **Set a target**. In the form, press **I have room elsewhere**, because now you have it, choose **Cloud storage** and **Another service**, and enter the three. The cell makes its folder there and puts the copies in it.
+
+Keep address and keys, next to the emergency sheet for example. You need them again when you move to another server.
 
 ## With a storage box
 
@@ -30,7 +32,7 @@ A storage box is rented disk space that you reach over SFTP.
 2. Make a login of its own for the cell that sees only a folder of its own, usually called sub-account or sub-user. Note server, port, user and password. Keep them: a new server needs this same login to bring everything in.
 3. In the form, choose **I have room elsewhere**, then SFTP, and enter them.
 
-Does something else lie there already, such as the copies of a NAS? Then take a snapshot of the box first. With its own login the cell cannot touch the rest. Change the main password only if you can enter it at once everywhere it is used.
+Does something else lie there already, such as the copies of a NAS? Then take a snapshot of the box first. With its own login the cell cannot touch the rest. One exception: when you move to a new server, the new one uses the old one's login. Change the main password only if you can enter it at once everywhere it is used.
 
 ## Set the target
 
