@@ -19,6 +19,7 @@ import { asked, jobs, map, say, unsaid } from "./capabilities.ts";
 import { computers, leaveComputers, returnComputers } from "./devices.ts";
 import { shelf } from "./people.ts";
 import { boundary } from "./boundary.ts";
+import { elsewhere } from "./elsewhere.ts";
 import { wiring } from "./wiring.ts";
 import { guide } from "./guide.ts";
 import { adapt, adaptation, adaptedOf, again, forgetAccess, gitAccess, keep, original, ran } from "./adapted.ts";
@@ -38,7 +39,7 @@ import { processing, said as saidProcessing } from "./processing.ts";
 import { handoff } from "./finish.ts";
 import { leads, ownNames, protection, reach as edge, took, zonesOf } from "./reach.ts";
 import { planOf } from "./plan.ts";
-import { dutyView, endDuty, onDuty, withoutModel } from "./duty.ts";
+import { dutyView, endDuty, onDuty, ready, withoutModel } from "./duty.ts";
 import { memoryOf, stepWaits, ways, weigh, wishOf } from "./room.ts";
 import { changeSetup, newCell, setupView } from "./setup.ts";
 import { after, mockState, shaped } from "./state.ts";
@@ -59,7 +60,7 @@ type S = components["schemas"];
 const people = { admin: { username: "anna", groups: ["cell-admins", "engineering"] }, viewer: { username: "paul", groups: ["cell-viewers"] }, manager: { username: "jonas", groups: ["cell-managers", "engineering"] }, auditor: { username: "ida", groups: ["cell-auditors"] }, none: { username: "lea", groups: ["finance"] }, guest: { username: "carla.neumann", groups: ["cell-guests"] } };
 const role = (["viewer", "manager", "auditor", "none"] as const).find((r) => r === process.env.MOCK_ROLE) ?? (process.env.MOCK_ROLE === "guest" ? "none" : "admin");
 const guest = process.env.MOCK_ROLE === "guest";
-const me = { ...people[guest ? "guest" : role], role, agentReady: !process.env.MOCK_NEW, ...(process.env.MOCK_NEW === "admin" ? { username: "admin" } : {}) };
+const me = { ...people[guest ? "guest" : role], role, ...(process.env.MOCK_NEW === "admin" ? { username: "admin" } : {}) };
 
 // Who decides a change (the API's mayDecide): an admin each, a manager those of apps open only to
 // their departments, nobody else. Who does not decide one reads no patch of
@@ -158,19 +159,15 @@ export class Refused extends Error {
 // credit, "narrow" for too few rights, "closed" for a model, "down", "busy"). Its list comes for the ones without credit too.
 function aiSaysNo(baseUrl = "https://api.anthropic.com", key: string, model = "") {
   const host = new URL(baseUrl).host;
-  const at: Record<string, [name: string, keys: string, credit: string]> = {
-    "api.anthropic.com": ["Anthropic", "https://platform.claude.com/keys/api-keys", "https://platform.claude.com/settings/billing"],
-    "api.openai.com": ["OpenAI", "https://platform.openai.com/api-keys", "https://platform.openai.com/settings/organization/billing"],
-  };
-  const [name = "The AI provider", keys, credit] = at[host] ?? [];
-  const there = (page?: string) => (page ? `${name} (${page})` : "the provider.");
+  const known = ({ "api.anthropic.com": "Anthropic", "api.openai.com": "OpenAI" } as Record<string, string>)[host];
+  const name = known ?? "The AI provider", there = `${known ?? "the provider"} (getStepElsewhere)`;
   const no = (status: number, code: string, says: string) => new Refused(status, says, { code: `ai-${code}` });
-  if (key === "wrong") throw no(400, "key", `${name} does not take this key | Often a part is missing at the start or the end, or the key was deleted there. Nothing was saved. | Make a new key at ${there(keys)} | Or copy the one you have once more, all of it. | raw: ${host} refused the key (401)`);
-  if (key === "narrow") throw no(400, "rights", `This key has too few rights | ${name} knows it, but it may not list the models or ask them. Nothing was saved. | Make a key with all rights at ${there(keys)} | raw: ${host} answered 403 (missing_scope)`);
+  if (key === "wrong") throw no(400, "key", `${name} does not take this key | Often a part is missing at the start or the end, or the key was deleted there. Nothing was saved. | Make a new key at ${there} | Or copy the one you have once more, all of it. | raw: ${host} refused the key (401)`);
+  if (key === "narrow") throw no(400, "rights", `This key has too few rights | ${name} knows it, but it may not list the models or ask them. Nothing was saved. | Make a key with all rights at ${there} | raw: ${host} answered 403 (missing_scope)`);
   if (key === "down") throw no(502, "down", `${name} does not answer right now | The trouble is on their side or on the way there. Your key is not the reason, and nothing was saved. | Try again in a few minutes. | raw: ${host} answered 503`);
   if (key === "busy" && !model) throw no(502, "busy", `${name} has too much to do right now | Your key is not the reason. Nothing was saved. | Try again in a minute. | raw: ${host} answered 429 (rate_limit_exceeded)`);
-  if (key === "empty" && model) throw no(400, "credit", `Your account at ${keys ? name : "the provider"} has no credit | The key is right, but nobody answers there without credit. A spending limit you set there does the same once it is reached. Nothing was saved. | Add credit at ${there(credit)} | It can take a few minutes until the credit counts. Then try again. | raw: ${host} answered 429 (insufficient_quota)`);
-  if (key === "closed" && /opus|sol/.test(model)) throw no(400, "model", `${name} does not answer with ${model} | The key is right. Your account there cannot use this model, or it ended. Nothing was saved. | Choose another model (askOfferedModels)${host === "api.openai.com" ? " | See which ones you have at OpenAI (https://platform.openai.com/settings/organization/limits)" : ""} | raw: ${host} answered 404 (model_not_found)`);
+  if (key === "empty" && model) throw no(400, "credit", `Your account at ${known ?? "the provider"} has no credit | The key is right, but nobody answers there without credit. A spending limit you set there does the same once it is reached. Nothing was saved. | Add credit at ${there} | It can take a few minutes until the credit counts. Then try again. | raw: ${host} answered 429 (insufficient_quota)`);
+  if (key === "closed" && /opus|sol/.test(model)) throw no(400, "model", `${name} does not answer with ${model} | The key is right. Your account there cannot use this model, or it ended. Nothing was saved. | Choose another model (askOfferedModels) | raw: ${host} answered 404 (model_not_found)`);
 }
 
 // nameFree refuses a name an app has, or another install is setting up (internal/api/deploys_start.go, nameTaken and nameInUse).
@@ -860,6 +857,17 @@ function runCellModel(c: Cell, name: string, spec: Pick<S["CellModel"], "file" |
   return m;
 }
 
+// begin has the agent take a question, as soon as there is an AI (E-1870).
+function begin(c: Cell, task: Cell["tasks"][number], text: string): void {
+  if (c.models.configured) return play(task, c.items, tell, text);
+  Object.assign(task, { phase: "Pending", assignee: "", startedAt: null });
+  const t = setInterval(() => {
+    if (!task.stopped && !c.models.configured) return;
+    clearInterval(t);
+    if (!task.stopped) play(task, c.items, tell, text);
+  }, 1000);
+}
+
 // settle shows saved providers pending until the gateway runs them, a few
 // seconds (E-211, E-280).
 function settle(c: Cell, v: S["Models"]): S["Models"] {
@@ -1262,7 +1270,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
   switch (key) {
     case "GET whoami":
       if (guest) return { ...me, agentReady: undefined, outside: { company: c.company?.name || "Example GmbH", invitedBy: "Anna Weber", until: c.users.find((u) => u.username === me.username)?.leave?.at } };
-      return role === "admin" ? { ...me, ...onDuty(me.username) } : me;
+      return { ...me, agentReady: ready(c), ...(role === "admin" && !ready(c) && onDuty(me.username)) };
     case "GET me/models": {
       const { ownApps, currency, spent } = c.modelsBudget;
       const closed = ownApps ? {} : { closed: "The AI models are closed to people's own apps: an admin opens them with a monthly limit per person, under Organization, Budget." };
@@ -2121,6 +2129,9 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       if (!c.mail.ownServer) throw new Refused(409, "The cell runs no mail server of its own", { code: "mail-none" });
       return sendersOf(c);
     // The DNS the cell needs (E-538); setting the records a person decides is played.
+    // What to do at another company's site (E-1880).
+    case "GET steps-elsewhere/:name":
+      return elsewhere(c, b!, query.get("name"));
     case "GET dns":
       return dnsView(c);
     // The certificates (E-566): the wildcard, the mail server's, each own name's.
@@ -3291,7 +3302,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       c.tasks.unshift(task);
       tell({ type: "ADDED", kind: "Task", name: task.name, phase: task.phase });
       // A question is worked on and answered, so the conversation can be walked.
-      if (kind === "ask" || kind === "round") play(task, c.items, tell, task.input);
+      if (kind === "ask" || kind === "round") begin(c, task, task.input);
       return task;
     }
     case "PUT backup-target": {
@@ -3396,7 +3407,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       tell({ type: "MODIFIED", kind: "Task", name: task.name, phase: task.phase });
       // The agent goes on with what the person said; a stopped one too.
       task.stopped = null;
-      if (task.kind === "ask" || task.kind === "round") play(task, c.items, tell, text);
+      if (task.kind === "ask" || task.kind === "round") begin(c, task, text);
       return task;
     }
     case "DELETE tasks/:name": {

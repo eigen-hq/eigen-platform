@@ -678,37 +678,20 @@ func (s *Server) setOwnMail(w http.ResponseWriter, r *http.Request) error {
 	if o == nil {
 		return errorf(http.StatusBadRequest, "This cell sends its mail through another server | So there are no mailboxes here. | An admin can set up the cell's own under Mail (getMail)")
 	}
-	users, err := s.Identity.ListUsers(r.Context())
+	domains, err := s.outsideDomains(r.Context(), o)
 	if err != nil {
-		return identityError(err)
-	}
-	// The cell's own domain is the server being switched on, which says
-	// nothing about reaching others (E-274).
-	// With a mail domain of its own, the cell domain's MX still names
-	// this server (E-340).
-	own := []string{strings.ToLower(o.domain), strings.ToLower(o.cellDomain)}
-	var domains []string
-	for _, u := range users {
-		if _, d, ok := strings.Cut(u.Email, "@"); ok && !slices.Contains(own, strings.ToLower(d)) && !slices.Contains(domains, strings.ToLower(d)) {
-			domains = append(domains, strings.ToLower(d))
-		}
+		return err
 	}
 	needAddress := "Give a person a mail address outside " + o.domain + " first."
 	if len(domains) == 0 {
 		return errorf(http.StatusBadRequest, "The cell has nobody to try it with | It tests whether mail gets out by reaching the mail server of a person's outside address. | %s", needAddress)
 	}
-	reach := s.CheckDelivery
-	if reach == nil {
-		reach = func(ctx context.Context, domains []string) error {
-			return checkDelivery(ctx, s.resolver(), (&net.Dialer{}).DialContext, domains)
-		}
-	}
-	if err := reach(r.Context(), domains); errors.Is(err, errNoMailServer) {
+	if err := s.delivers(r.Context(), domains); errors.Is(err, errNoMailServer) {
 		return errorf(http.StatusBadRequest, "The cell has nobody to try it with | None of the outside addresses it knows takes mail. | %[2]s | raw: %[1]v", err, needAddress)
 	} else if err != nil {
 		return &Error{Status: http.StatusBadRequest, Code: "mail-blocked", Msg: "This server may not send mail to others yet", Raw: err.Error(),
 			Detail: "Most hosts keep that way closed on new servers until you ask them to open port 25 for outgoing mail. Nothing was changed.",
-			Next:   []Step{{Text: "Until then, send through a mailbox you have.", Operation: "setMail"}}}
+			Next:   []Step{{Text: "See what to ask your host for.", Operation: "getStepElsewhere"}, {Text: "Until then, send through a mailbox you have.", Operation: "setMail"}}}
 	}
 	// Only now: a host that blocks port 25 has no use for the server.
 	if err := s.startMail(r.Context(), o); err != nil {
@@ -726,6 +709,35 @@ func (s *Server) setOwnMail(w http.ResponseWriter, r *http.Request) error {
 		return errorf(http.StatusBadRequest, "The cell's own mail server does not answer | Nothing was changed. | Try again in a minute. | raw: %v", err)
 	}
 	return s.saveMail(w, r, m)
+}
+
+// outsideDomains are the domains of people's mail addresses that are not the
+// own server's: what it can try its way out with.
+func (s *Server) outsideDomains(ctx context.Context, o *ownMail) ([]string, error) {
+	users, err := s.Identity.ListUsers(ctx)
+	if err != nil {
+		return nil, identityError(err)
+	}
+	// The cell's own domain is the server being switched on, which says
+	// nothing about reaching others (E-274).
+	// With a mail domain of its own, the cell domain's MX still names
+	// this server (E-340).
+	own := []string{strings.ToLower(o.domain), strings.ToLower(o.cellDomain)}
+	var domains []string
+	for _, u := range users {
+		if _, d, ok := strings.Cut(u.Email, "@"); ok && !slices.Contains(own, strings.ToLower(d)) && !slices.Contains(domains, strings.ToLower(d)) {
+			domains = append(domains, strings.ToLower(d))
+		}
+	}
+	return domains, nil
+}
+
+// delivers tries the way to other mail servers.
+func (s *Server) delivers(ctx context.Context, domains []string) error {
+	if s.CheckDelivery != nil {
+		return s.CheckDelivery(ctx, domains)
+	}
+	return checkDelivery(ctx, s.resolver(), (&net.Dialer{}).DialContext, domains)
 }
 
 // errNoMailServer: none of the domains has a mail server to try.

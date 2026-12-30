@@ -53,6 +53,19 @@ const bringApps = later(others, () => import("virtual:app-marks/drawn"));
 const bringProjects = later(projects, () => import("./logos-projects-drawn"));
 const bringTools = later(tools, () => import("./logos-drawn"));
 
+/** Brings what these logos are made of, for a page that shows them as soon as it stands. */
+export async function drawn(marks: (Mark | undefined)[]): Promise<void> {
+  const file = (src: string) => new Promise<unknown>((done) => {
+    const i = new Image();
+    i.onload = i.onerror = done;
+    i.fetchPriority = "high";
+    i.src = src;
+  });
+  const on = new Set(marks.flatMap((m) => (m && "path" in m && !m.path ? [m.title] : [])));
+  const has = (of: Record<string, { title: string }>) => Object.values(of).some((x) => on.has(x.title));
+  await Promise.all([has(others) && bringApps(), has(projects) && bringProjects(), has(tools) && bringTools(), ...marks.map((m) => m && "url" in m && file(m.url))]);
+}
+
 /** Brings all drawings, while nothing else happens. */
 export const draw = () => Promise.all([bringApps(), bringProjects(), bringTools()]);
 

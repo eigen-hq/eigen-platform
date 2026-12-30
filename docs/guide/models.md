@@ -7,7 +7,7 @@ icon: bolt
 page: /ai
 ---
 
-The agents need an AI model before they can work for you. You choose the provider behind it: a service such as Anthropic, or an open model the cell runs itself. Until there is one, the places where you ask an agent say so and lead to AI; apps, backups and updates go on without one.
+The agents need an AI model before they can work for you. You choose the provider behind it: a service such as Anthropic, or an open model the cell runs itself. Until there is one, you connect it wherever you ask an agent: write your question, choose where the answers come from right under it, and it is answered as soon as the AI is there. The same **Connect an AI** stands where an install or a page needs one. When a colleague asks, their question waits and the admins get one mail. Apps, backups and updates go on without an AI.
 
 No key, but an assistant you pay for by the month? It can do the agents' work instead (Guide: Let your own assistant do the agents' work).
 
@@ -17,12 +17,9 @@ Before you start: you need an admin role and, for a hosted provider, a key from 
 
 A key is a long password a provider makes for a program. You make it once in your account there; it is shown only that one time. One key is enough: the cell looks what it can do and uses it for thinking, quick work, pictures and videos. You pay the provider for what your agents and apps use, so put some credit on the account first: without it the provider refuses every question.
 
-- Anthropic: sign in at `https://platform.claude.com/keys/api-keys`, press "Create key", give it a name such as your company's, and copy it. Credit is under Billing.
-- OpenAI: sign in at `https://platform.openai.com/api-keys` and press "Create new secret key".
-- Mistral: sign in at `https://console.mistral.ai/api-keys` and press "Create new key".
-- OpenRouter: sign in at `https://openrouter.ai/settings/keys` and press "Create API Key".
+Sign in at the provider, in its area for developers, add credit under billing and make a key under API keys. A chat subscription does not count there. **Show me how to get a key** above the field says the same in the console.
 
-The first setup of a cell shows the same steps, with a button to each page. Paste the key there and press **Connect**: the cell picks the models itself, one for thinking and one for quick work, and tries the key with one short question to each. So you know right away whether the agents get an answer. **At most a month** is what everything that uses AI may spend, the agents and the apps: $50 unless you change it, and empty is no limit (Guide: Set budgets for AI). Once the key works the setup says that limit again, also when you left the AI for later and come back to it from the last page with **Do it now**.
+Paste the key into the console and press **Connect**: the cell picks the models itself, one for thinking and one for quick work, and tries the key with one short question to each. So you know right away whether the agents get an answer. **At most a month** is what everything that uses AI may spend, the agents and the apps: $50 unless you change it, and empty is no limit (Guide: Set budgets for AI). Once the key works the setup says that limit again, also when you left the AI for later and come back to it from the last page with **Do it now**.
 
 ## Add a provider
 

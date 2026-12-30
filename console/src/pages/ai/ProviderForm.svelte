@@ -3,7 +3,7 @@
   // key first, then its two models, read from its own list: the usual one
   // and a fast one for short, simple work. Both come suggested with their
   // prices; saving takes them.
-  import type { ComponentProps, Snippet } from "svelte";
+  import { type ComponentProps, type Snippet } from "svelte";
   import { api, ApiError, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { cheaper, perMillion } from "../../lib/prices";
@@ -13,9 +13,7 @@
   import AppIcon from "../../ds/AppIcon.svelte";
   import Kinds from "../../ds/page/Kinds.svelte";
   import Seg from "../../ds/page/Seg.svelte";
-  import Step from "../../ds/page/Step.svelte";
-  import { fetches, fetching } from "../../lib/fetching";
-  import { AI_SERVICES, ANTHROPIC, serviceOf } from "../../lib/keyhelp";
+  import { AI_SERVICES } from "../../lib/keyhelp";
   import Amount from "./Amount.svelte";
   import OpenModels from "./OpenModels.svelte";
   import { runModel } from "./openmodels";
@@ -24,6 +22,7 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
   import { signOf } from "../../lib/spend";
+  import { provider as elsewhere } from "../../shell/provider.svelte";
 
   type Provider = components["schemas"]["ModelProviderView"];
   type Body = components["schemas"]["ModelsRequest"];
@@ -53,40 +52,18 @@
   // svelte-ignore state_referenced_locally
   let picked = $state(!!provider?.fast);
 
-  // The first setup names the services people know and leads to their keys;
-  // any other one is an address and a key.
+  // The services people know go by name; any other one is an address and a key.
   // One for pictures or videos starts at the service that has the most of them.
   // svelte-ignore state_referenced_locally
   let service = $state(want ? "openrouter" : AI_SERVICES[0]!.id);
-  // svelte-ignore state_referenced_locally
-  let went = $state(asks && kind === "anthropic" && fetching(ANTHROPIC.id));
-  const guide = $derived(!asks ? undefined : f.provider === "anthropic" ? ANTHROPIC : f.provider === "openai" ? AI_SERVICES.find((s) => s.id === service) : undefined);
-  $effect(() => {
-    if (!asks || f.provider !== "openai") return;
-    f.baseUrl = guide?.baseUrl ?? "";
-    f.name = guide?.id ?? "";
-    f.apiKey = "";
-    went = !!guide && fetching(guide.id);
-    offer = null;
-  });
-
-  // A further one takes its address and name from the service, too.
-  const plain = $derived(!asks && !provider && f.provider === "openai");
+  const plain = $derived(!provider && f.provider === "openai");
   $effect(() => {
     if (!plain) return;
     const s = AI_SERVICES.find((x) => x.id === service);
     [f.baseUrl, f.name] = [s?.baseUrl ?? "", s?.id ?? ""];
+    f.apiKey = "";
     offer = null;
   });
-
-  // Whoever comes back from there, also in another tab, goes on where they left (E-1520).
-  function go() {
-    went = true;
-    if (guide) fetches(guide.id);
-  }
-
-  /** The way to the provider is still ahead: its words, the field and the limit come once they were there (E-1334). */
-  const ahead = $derived(!!guide && !went);
 
   const own = $derived(f.provider === "cell");
   /** The model the cell runs itself (E-1560). */
@@ -159,7 +136,6 @@
     if (!known) f.name = first && choice === "anthropic" ? "anthropic" : "";
     f.baseUrl = provider?.provider === choice ? (provider.baseUrl ?? "") : "";
     f.apiKey = "";
-    went = asks && f.provider === "anthropic" && fetching(ANTHROPIC.id);
     reset();
   }
 
@@ -207,34 +183,17 @@
 <form class="frm" onsubmit={(e) => (e.preventDefault(), void submit())}>
   {#if !asks}<h3 class="sh-h">{known ? `Change ${f.name}` : "Add a provider"}</h3>{/if}
   {#if !failed && provider?.refused}
-    {@const at = serviceOf(provider)}
-    <Notice kind="care">{#if provider.refused.reason === "refused"}Create a new key {#if at}<a class="lk" href={at.keys} target="_blank" rel="noreferrer">at {at.title} ↗</a>{:else}in your account there{/if} and enter it here.{:else if provider.refused.reason === "unknown"}It does not have {pretty(provider.model)}{provider.fast ? ` or ${pretty(provider.fast)}` : ""} any more. Choose another one below.{:else}There is nothing to change here. Add credit {#if at?.credit}<a class="lk" href={at.credit} target="_blank" rel="noreferrer">at {at.title} ↗</a>{:else}in your account there{/if}, or raise the limit there.{/if}</Notice>
+    <Notice kind="care">{#if provider.refused.reason === "refused"}Create a new key in your account there and enter it here.{:else if provider.refused.reason === "unknown"}It does not have {pretty(provider.model)}{provider.fast ? ` or ${pretty(provider.fast)}` : ""} any more. Choose another one below.{:else}There is nothing to change here. Add credit in your account there, or raise the limit there.{/if}</Notice>
   {/if}
   <fieldset disabled={!!busy} role="none">
     <legend>Where do the answers come from?</legend>
     <Kinds bind:value={choice} options={KINDS} label="Where do the answers come from?" onchange={changeKind} />
   </fieldset>
   {#if choice === "mine"}{@render mine?.()}{:else}
-  {#if asks && f.provider === "openai"}<span class="which"><Seg bind:value={service} options={[...AI_SERVICES.map((s): [string, string, string] => [s.id, s.title, s.logo]), ["other", "Another"]]} label="Which provider" /></span>{/if}
-  {#if guide}
-    {@const pasted = !!f.apiKey.trim()}
-    <ol class="steps">
-      <Step n={1} title="Open {guide.title} and sign in" note="Or create an account there, with your mail address. You pay {guide.title} for what I use." state={went || pasted ? "done" : "now"} always>
-        <div class="go"><a class="b" class:p={!went && !pasted} href={guide.keys} target="_blank" rel="noreferrer" onclick={go}>Open {guide.title} <span aria-hidden="true">↗</span></a>{#if !went}<button type="button" class="lk" onclick={go}>I have the key already</button>{/if}</div>
-      </Step>
-      <Step n={2} title={went ? `Press “${guide.press}” and copy the key` : "Copy a key there"} note={went ? "It shows only once." : "It lets me think there for you, like a password. I show you what to press once you are there."} state={pasted ? "done" : went ? "now" : "later"}>
-        {#if guide.credit}<p class="pay">Without some credit there I stay silent. <a class="lk" href={guide.credit} target="_blank" rel="noreferrer">Add credit ↗</a></p>{/if}
-      </Step>
-      <Step n={3} title="Paste it here" state={pasted ? "now" : "later"} always={went}>
-        <label><span class="vh">Key</span><input type="password" bind:value={f.apiKey} oninput={reset} disabled={!!busy} required autocomplete="new-password" /><small>Stays in the cell. No agent or app sees it.</small></label>
-      </Step>
-    </ol>
-  {:else}
-    {#if plain}{@const s = AI_SERVICES.find((x) => x.id === service)}
+    {#if plain}
       <span class="which"><Seg bind:value={service} options={[...AI_SERVICES.map((x): [string, string, string] => [x.id, x.title, x.logo]), ["other", "Another"]]} label="Which provider" /></span>
-      {#if s}<small>You get the key <a class="lk" href={s.keys} target="_blank" rel="noreferrer">at {s.title} ↗</a></small>{/if}
     {/if}
-    {#if (!asks && !plain) || (f.provider === "openai" && service === "other")}<div class:two={f.provider === "openai"}>
+    {#if (!plain && !(asks && f.provider === "anthropic")) || (plain && service === "other")}<div class:two={f.provider === "openai"}>
       {#if f.provider === "openai"}<label>Address<input type="url" bind:value={f.baseUrl} oninput={reset} onchange={nameIt} disabled={!!busy} required placeholder="https://api.openai.com/v1" autocomplete="off" /></label>{/if}
       {#if !own}<label>Name<input bind:value={f.name} disabled={known || !!busy} required pattern={"[a-z]([a-z0-9\\-]{0,22}[a-z0-9])?"} placeholder={f.provider} autocomplete="off" /></label>{/if}
     </div>{/if}
@@ -242,12 +201,12 @@
       <p class="sh-said">Free per question, and nothing leaves. It knows less than a provider's, and without a graphics card I need minutes for an answer.</p>
       <OpenModels bind:picked={open} start={kind === "cell" ? provider?.model.replace(/^cell-/, "") : ""} disabled={!!busy} />
     {:else}
+      {#if fresh}<button type="button" class="b how" onclick={() => elsewhere.open("ai-key")}>Show me how to get a key</button>{/if}
       <label>Key<input type="password" bind:value={f.apiKey} oninput={reset} disabled={!!busy} required={fresh && f.provider === "anthropic"} autocomplete="new-password" placeholder={fresh ? "" : "empty keeps the key"} /><small>Stays in the cell. No agent or app sees it.</small></label>
       {#if f.provider === "anthropic"}
         <details open={!!f.baseUrl}><summary>Another address than Anthropic's own</summary><label>Address<input type="url" bind:value={f.baseUrl} oninput={reset} disabled={!!busy} placeholder="https://api.anthropic.com" autocomplete="off" /></label></details>
       {/if}
     {/if}
-  {/if}
   <!-- Between the key and the models: where the eyes are, and where it is mended. -->
   {#if failed}<Failure error={failed} doing="reaching the provider" onretry={submit} />{/if}
   {#if choosing}
@@ -292,16 +251,16 @@
       {/if}
     </fieldset>
   {/if}
-  {#if limits && !ahead}
+  {#if limits}
     <div class="cap">
       <span><b>At most a month</b><small>{monthly ? `${asks ? "I pause" : "All AI pauses"} there, and you hear before.` : `Nothing stops ${asks ? "me" : "it"} but your account there.`}</small></span>
       <Amount bind:value={monthly} label="At most a month" sign={signOf(currency)} />
     </div>
   {/if}
-  {#if !ahead}<div class="acts">
+  <div class="acts">
     <button class="b p" disabled={!!busy || following || (own && !open)}>{busy === "asking" ? (asks ? "Connecting …" : "Asking the provider …") : busy ? "Saving …" : own ? "Save" : !choosing ? (asks ? "Connect" : "See its models") : fresh ? "Use these models" : "Save"}</button>
     {#if onclose}<button type="button" class="b" onclick={onclose}>Cancel</button>{/if}
-  </div>{/if}
+  </div>
   {/if}
 </form>
 
@@ -310,26 +269,8 @@
     flex-wrap: wrap;
     background: var(--bg-page);
   }
-  .steps {
-    margin: var(--s2) 0 0;
-    padding: 0;
-  }
-  .steps a.b {
-    text-decoration: none;
-  }
-  .go {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--s2) var(--s4);
-    font-size: var(--t-sm);
-  }
-  .pay {
-    margin: 0;
-    font-size: var(--t-sm);
-    line-height: 1.45;
-    color: var(--mute);
-    text-wrap: pretty;
+  .how {
+    justify-self: start;
   }
   details {
     font-size: var(--t-cap);

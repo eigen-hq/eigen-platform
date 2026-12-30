@@ -18,6 +18,8 @@
   import { upToDate } from "../../lib/visit.svelte";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
+  import { provider } from "../../shell/provider.svelte";
+  import type { StepName } from "../../lib/elsewhere";
   import { dots } from "../../shell/dots.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import { say } from "@cell/ui/keyboard";
@@ -46,7 +48,6 @@
   import OwnName from "./names/OwnName.svelte";
   import Way from "./names/Way.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
-  import { toClipboard } from "../../lib/clipboard";
   import { phone } from "../../ds/phone.svelte";
   import Fence from "../../ds/page/Fence.svelte";
 
@@ -88,13 +89,17 @@
   const byHand = $derived(recs?.hand ?? []);
   const names = $derived(list.flatMap((a) => waiting(a).map((d) => ({ a, d }))));
   const unset = $derived(names.filter((n) => n.d.state === "Waiting" && n.d.record));
-  // What somebody sets where the domain is kept, and the message that asks for it.
+  // What somebody sets where the domain is kept, or the server.
   const hands = $derived([...byHand, ...unset.map(({ a, d }) => ({ type: d.record!.type, name: d.record!.name, value: d.record!.value, for: `the address of ${a.what}` })).filter((r) => !byHand.some((h) => h.type === r.type && h.name === r.name))]);
-  const handsFor = $derived.by(() => {
-    const mail = hands.some((r) => /^mail/.test(r.for)), web = hands.some((r) => !/^mail/.test(r.for));
-    return mail && web ? "your apps and your mail" : mail ? "your mail" : "your apps";
+  const steps = $derived.by(() => {
+    const out: { step: StepName; name?: string; title: string; note: string }[] = [];
+    for (const r of hands) {
+      const own = unset.find((u) => u.d.name === r.name);
+      const t = own ? { step: "address" as const, name: r.name, title: `${r.name} does not lead here yet`, note: `The address of ${own.a.what}` } : r.type === "PTR" ? { step: "reverse-dns" as const, title: "Your server's address has the wrong name", note: "Other mail servers may refuse your mail" } : /mail|DKIM|SPF|DMARC/i.test(r.for) || r.type === "MX" || r.type === "TXT" ? { step: "mail-records" as const, title: "Entries for your mail are missing or wrong", note: "Your mail may land in spam" } : { step: "address" as const, name: r.name.startsWith("*.") ? undefined : r.name, title: `${r.name} does not lead here yet`, note: "People may not find your apps" };
+      if (!out.some((x) => x.step === t.step && x.name === ("name" in t ? t.name : undefined))) out.push(t);
+    }
+    return out;
   });
-  const handsText = $derived([`Please set ${hands.length === 1 ? "this record" : "these records"} for our domain:`, "", ...hands.map((r) => `${r.type}  ${r.name}  ${r.value}${r.type === "PTR" ? "  (at the hosting provider of the server)" : ""}`)].join("\n"));
   // The ports the internet reaches: the check just run, else the mail server's daily one.
   const ports = $derived(checked.v ?? server?.health?.ports);
   const closed = $derived((ports?.ports ?? []).filter((p) => p.state !== "open"));
@@ -163,14 +168,6 @@
   const checkPorts = () =>
     doing.act("ports", async () => {
       checked = { v: must(await api.GET("/v0/ports/outside")) };
-      return "";
-    });
-  let copied = $state("");
-  const copy = (v: string) =>
-    doing.act("copy", async () => {
-      await toClipboard(v);
-      copied = v;
-      setTimeout(() => (copied = ""), 1600);
       return "";
     });
   // Taking the key of a zone back (E-538): the records stay, only the cell stops setting them.
@@ -298,15 +295,14 @@
             </Row>
           {/each}
           {#if hands.length}
-            <!-- One message for whoever looks after the domain works everywhere; a key only where the DNS takes one. -->
-            <Row icon="globe" title={hands.length === 1 ? "One entry of your domain is missing or wrong" : `${Word(hands.length)} entries of your domain are missing or wrong`} note="Without {hands.length === 1 ? 'it' : 'them'}, {handsFor} may not be found. Send this message to whoever looks after your domain{admin && !domains.length ? ', or leave it to me' : ''}.">
-              {#snippet trail()}
-                <button class="b p" onclick={() => copy(handsText)}><Icon name="copy" size={14} />{copied === handsText ? "Copied" : "Copy the message"}</button>
-                {#if admin && !domains.length}<button class="b" onclick={() => (sheet = "key")}>Let me set them</button>{/if}
-              {/snippet}
-            </Row>
+            <!-- One row for each place it is done at: the entries of the domain, the mail's, the server's name. -->
+            {#each steps as t (t.step + t.name)}
+              <Row icon="globe" title={t.title} note={t.note}>
+                {#snippet trail()}<button class="b p" onclick={() => provider.open(t.step, t.name)}>Show me how</button>{/snippet}
+              </Row>
+            {/each}
+            {#if admin && !domains.length}<Row icon="key" title="I can enter them myself" note="if your DNS provider gives you a key for updates">{#snippet trail()}<button class="b" onclick={() => (sheet = "key")}>Let me set them</button>{/snippet}</Row>{/if}
           {/if}
-          {@render failure("copy")}
           <Tech
             cells={[
               ...decide.map((r): [string, string] => [`${r.type} ${r.name}`, `holds ${r.now?.join(", ") || "something else"}; I would write ${r.value}`]),

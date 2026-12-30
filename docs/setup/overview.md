@@ -1,30 +1,39 @@
 ---
 title: "Run Eigen on your own server"
-summary: "From an empty server to your first app: what you need, in which order, and how long it takes."
+summary: "A server, a domain and one command."
 order: 1
 ---
 
-You need a server, a domain and one command. The command takes about 5 minutes, everything around it about half an hour.
+<!-- picture: whole -->
 
-1. [Get a server ready](server.md): size, Ubuntu, firewall. 15 minutes.
-2. [Point your domain to it](domain.md): one DNS record. 5 minutes.
-3. [Prepare mail](mail.md), only if Eigen should host your mailboxes. 5 minutes, but some providers take days to open the mail port. Start this one early.
-4. [Install](install.md): one command. 5 minutes.
-5. [Set it up](first-day.md): your account, apps, backups. 15 minutes.
+1. [Get a server ready](server.md)
+2. [Point your domain to it](domain.md)
+3. [Prepare mail](mail.md), only for mailboxes of your own. Start early: some providers need days.
+4. [Install](install.md)
+5. [Set it up](first-day.md)
 
-Already have it running elsewhere? [Move to a new server](../guide/move-or-leave.md). Coming from Microsoft 365 or Google Workspace? Install first, then [bring your company over](../guide/move-your-company.md).
-
-You can also [let your AI do it](with-ai.md), or [try it first](try-first.md) under a test address.
+You can also [let your AI do it](with-ai.md) or [try it first](try-first.md).
 
 ## What you need
 
 | | |
 |---|---|
-| Server | 4 cores, 16 GB of memory, 80 GB of disk, x86. Any provider, or a machine of your own |
-| Domain | One you own, with access to its DNS settings |
-| Backup storage | Cloud storage (S3), a storage box, a NAS or any SFTP server. Can wait until after the installation |
-| AI model | A key or subscription, for the agents. Can wait too |
+| Server | 4 cores, 16 GB of memory, 80 GB of disk, x86 |
+| Domain | With access to its DNS settings |
+| Backup storage | S3, a storage box, a NAS or SFTP. Can wait |
+| AI model | A key or subscription for the agents. Can wait |
 
-## What it costs
+<details>
+<summary>What it costs</summary>
 
-Eigen itself is free and open source. You pay for the server, the domain and the backup storage, each at the provider you choose. If you use the agents, you also pay for the AI model by use, $50 a month at most unless you change it.
+Eigen is free and open source. You pay for the server, the domain and the backup storage, at providers you choose. The agents pay the AI model by use, $50 a month at most unless you change it.
+
+</details>
+
+<details>
+<summary>You use something else today</summary>
+
+- Eigen on another server: [move to the new one](../guide/move-or-leave.md).
+- Microsoft 365 or Google Workspace: install first, then [bring your company over](../guide/move-your-company.md).
+
+</details>

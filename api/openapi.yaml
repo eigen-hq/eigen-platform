@@ -4861,6 +4861,37 @@ paths:
         "200": {description: The records., content: {application/json: {schema: {$ref: "#/components/schemas/DNS"}}}}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/steps-elsewhere/{step}:
+    parameters:
+      - {name: step, in: path, required: true, schema: {type: string, enum: [address, mail-records, reverse-dns, mail-port, ports, backup-storage, backup-server, mailbox, ai-key]}, description: "What is to be done there."}
+      - {name: name, in: query, schema: {type: string}, description: "The domain it is about: an app's own name for address, the mail domain for mail-records. Absent: the cell's own."}
+    get:
+      operationId: getStepElsewhere
+      x-asked: >-
+        what do I have to set at my hosting provider; where do I find reverse dns; how do I open port 25;
+        what is a ptr record; what do I enter at my domain provider and why; where do I get s3 keys;
+        I do not understand this dns entry; what do I order for the backups; where do I get an api key
+      x-agent: true
+      description: |
+        What a person has to do at another company's site (E-1880), whichever
+        company that is: address (the entry that leads the domain here),
+        mail-records (SPF, DKIM, DMARC, MX), reverse-dns (the server
+        address's name), mail-port (outgoing port 25), ports (the firewall
+        in front of the server), backup-storage (S3), backup-server (SFTP),
+        mailbox (one to send from) and ai-key. Each says what it is for, at
+        which of their companies it is done, the names it goes by there,
+        where it mostly stands, exactly what to enter or bring back, and what
+        the internet sees of it right now. Use it to lead someone through:
+        ask which company it is, then go one click at a time.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The step., content: {application/json: {schema: {$ref: "#/components/schemas/StepElsewhere"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/dns/zones/{zone}:
     parameters:
       - {name: zone, in: path, required: true, schema: {type: string}, description: "The zone, such as example.com."}
@@ -15044,9 +15075,10 @@ components:
             path: {type: string, maxLength: 2048, description: "The app's own path with its query, such as /api/v1/repos/acme/site/issues/7."}
             headers: {type: object, additionalProperties: {type: string, maxLength: 512}, description: "Headers the app's API asks for (such as OCS-APIRequest: true); never a sign-in."}
             body: {description: "The JSON body; a string is sent as it is, with its Content-Type in headers."}
+            says: {type: string, maxLength: 120, description: "What it does for the person, as the line they say yes to: in their language and words, such as \"Let Jonas in again\". Never the call itself; that stands under Details."}
         says: {type: string, readOnly: true, description: "The step in the platform's words."}
         means: {type: string, readOnly: true, description: "What follows from it that nothing takes back, in the platform's words: only for a step that needs the person's yes to exactly it."}
-        with: {type: array, readOnly: true, items: {$ref: "#/components/schemas/CallValue"}, description: "For an operation step the values that says does not name, for the person to see before their yes."}
+        with: {type: array, readOnly: true, items: {$ref: "#/components/schemas/CallValue"}, description: "What says does not name, for the person to see before their yes: the values of an operation, and whom outside the cell a call goes to."}
         offer:
           type: object
           readOnly: true
@@ -15833,7 +15865,7 @@ components:
         adapts: {$ref: "#/components/schemas/DeployAdapts"}
         fit: {$ref: "#/components/schemas/DeployFit"}
         image: {type: string, description: "The built or resolved image, pinned by digest."}
-        waitsFor: {type: string, enum: [no-room], description: "no-room: a step of it, such as the build or the check of an image, waits for memory on the first machine (E-912). It goes on by itself once there is room."}
+        waitsFor: {type: string, enum: [no-room, no-ai], description: "no-room: a step of it, such as the build or the check of an image, waits for memory on the first machine (E-912). no-ai: an agent has the next step, and the cell has no AI yet (E-1870): an admin connects one with `setModels`. Either way it goes on by itself."}
         room: {$ref: "#/components/schemas/RoomCheck", description: "While it waits for room: how much memory the step needs, what the first machine has, and what makes room, the recommended first (the ways for an admin only). On getDeploy alone."}
         awaitsImage: {type: string, description: "The image, repository:tag, that a run of a followed release or commit needs and its registry does not have yet (E-637). While the stage is not Failed the run waits up to an hour for it to be built; on a failed run the platform takes the version again, for a day."}
         manifest: {type: object, nullable: true, additionalProperties: true, description: The App spec that is installed.}
@@ -17302,7 +17334,7 @@ components:
       required: [id, kind, title, by, at, actions]
       properties:
         id: {type: string, description: "Names the item for snoozeInbox; a new question of the same task gets a new one."}
-        kind: {type: string, enum: [change, request, question, proposal, right, todo, alert, hold, attack, breach, pause, app, budget], description: "breach: people's data may have got out, and the time to report it runs. app: it waits inside an app, which says so itself. budget: a budget for AI is used up, and work of the agents waits for it."}
+        kind: {type: string, enum: [change, request, question, proposal, right, todo, alert, hold, attack, breach, pause, app, budget, ai], description: "ai: the cell has no AI, and somebody waits for an answer of the agents. breach: people's data may have got out, and the time to report it runs. app: it waits inside an app, which says so itself. budget: a budget for AI is used up, and work of the agents waits for it."}
         title: {type: string, description: "What it is about, in plain words; for kind app in the app's words and language."}
         means: {type: string, description: "What a yes takes for good and what stays, in the platform's words: tell the person before they say it."}
         why: {type: string, description: "Why it was asked, when that is known: words of the day it was asked. An assistant and an agent get them with that date (E-844). For kind app what the app says now."}
@@ -19106,6 +19138,71 @@ components:
         now: {type: array, items: {type: string}, description: "What the name holds that a change replaces."}
         managed: {type: boolean, description: "The cell set it before, so it keeps it in line by itself."}
         error: {type: string}
+    StepElsewhere:
+      type: object
+      additionalProperties: false
+      required: [step, title, why, where, called, look]
+      properties:
+        step: {type: string}
+        title: {type: string}
+        why: {type: string, description: "What it is for."}
+        without: {type: string, description: "What happens as long as it is missing."}
+        where: {type: string, description: "At which of their companies it is done."}
+        keeper: {type: string, description: "The domain of the name servers that answer for it, a hint at the company."}
+        called: {type: array, items: {type: string}, description: "The words to look for there."}
+        look: {type: string, description: "Where it mostly stands."}
+        entries:
+          type: array
+          description: What to enter there.
+          items:
+            type: object
+            additionalProperties: false
+            required: [fields]
+            properties:
+              for: {type: string}
+              fields:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [label, value]
+                  properties:
+                    label: {type: string}
+                    value: {type: string}
+                    whole: {type: string, description: "The same with the domain: some forms add it by themselves, some want it."}
+              state: {type: string, enum: [done, missing, wrong, unknown]}
+              note: {type: string, description: "What to mind with this one."}
+              now: {type: array, items: {type: string}, description: "What is there instead."}
+        bring:
+          type: array
+          description: What to copy there and paste here.
+          items:
+            type: object
+            additionalProperties: false
+            required: [label, like]
+            properties:
+              label: {type: string}
+              like: {type: string, description: "How it looks."}
+        file: {type: string, description: "A zone file (RFC 1035) with the entries nothing stands in the way of, for providers that import one. Without the MX: it moves the mail."}
+        asks:
+          type: object
+          additionalProperties: false
+          description: The question others ask the internet about it, with the answer they get now.
+          required: [who, question, should]
+          properties:
+            who: {type: string}
+            question: {type: string}
+            should: {type: string, description: "The answer it should be."}
+            now: {type: array, items: {type: string}, description: "The answer now; absent: none, or already right."}
+        state: {type: string, enum: [done, missing, wrong, unknown], description: "How it stands now; absent: only using it shows."}
+        says: {type: string}
+        takes: {type: string, description: "How long it takes to show."}
+        read:
+          type: object
+          additionalProperties: false
+          description: Where it is explained at length.
+          required: [en, de]
+          properties: {en: {type: string}, de: {type: string}}
     DNSZoneRequest:
       type: object
       additionalProperties: false

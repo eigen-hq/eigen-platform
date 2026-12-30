@@ -20,6 +20,7 @@
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
+  import Connecting from "../../shell/Connecting.svelte";
   import Dock from "../../shell/Dock.svelte";
   import { setup } from "../../shell/setup.svelte";
   import MoveSheet from "../backups/MoveSheet.svelte";
@@ -56,10 +57,11 @@
   let been = $state<Scene[]>([]);
   const thinks = $derived(on.steps.find((s) => s.id === "models")?.state === "done");
 
-  // Without an AI nobody answers a question yet, and a person's own
-  // assistant that comes by (E-893) answers them in its own window.
+  // Asked before there is an AI, a question waits for it, and one connects it
+  // right there (E-1870). A person's own assistant that comes by (E-893)
+  // answers at its next visit.
   $effect(() => void (ask.duty = me.onDuty ?? ""));
-  $effect(() => void (ask.can = ask.brain = thinks && !ask.duty));
+  $effect(() => void ((ask.can = true), (ask.brain = thinks && !ask.duty)));
 
   async function load() {
     try {
@@ -74,7 +76,7 @@
         const over = !!setup.view?.startedAt && !setup.view.finishedAt && on.steps.some((s) => s.id === hash && s.state === "done");
         const to = over ? went : (sceneOf(hash) ?? went);
         // Back from the page of a provider: that question first, wherever they come in (E-1520).
-        const back = to === "keys" && !isKey(hash) && fetching("hetzner") && missing(on.steps).includes("backups") ? "backups" : undefined;
+        const back = to === "keys" && !isKey(hash) && fetching("storage") && missing(on.steps).includes("backups") ? "backups" : undefined;
         go(to, "", !over && isKey(hash) ? hash : back);
       }
       failed = null;
@@ -274,8 +276,8 @@
       {/key}
     {/if}
 </Frame>
-<div class="over-all"><GrowSheet {grow} /></div>
-{#if thinks && ask.can}<Dock admin />{/if}
+<div class="over-all"><GrowSheet {grow} /><Connecting /></div>
+<Dock admin />
 
 <style>
   /* No side bar here for a sheet to keep clear of. */

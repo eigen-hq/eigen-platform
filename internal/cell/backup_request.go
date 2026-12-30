@@ -132,13 +132,33 @@ func (q *TargetRequest) Check() error {
 	return nil
 }
 
+// hostRegion is a part of a storage's address that names its region:
+// eu-central-3, us-east-1, fsn1.
+var hostRegion = regexp.MustCompile(`^([a-z]{2}(-[a-z]+)+-[0-9]{1,3}|[a-z]{3}[0-9])$`)
+
+// regionOf reads the region out of the address, where most companies have it:
+// who enters it need not know what a region is (E-1880).
+func regionOf(endpoint string) string {
+	u, err := url.Parse(endpoint)
+	if err != nil {
+		return DefaultRegion
+	}
+	labels := strings.Split(u.Hostname(), ".")
+	for _, l := range labels[:max(0, len(labels)-2)] {
+		if hostRegion.MatchString(l) {
+			return l
+		}
+	}
+	return DefaultRegion
+}
+
 func (q *TargetRequest) checkS3() error {
 	if err := checkURL(q.Endpoint, false, q.PrivateNetwork); err != nil {
 		return err
 	}
 	q.Endpoint = strings.TrimSuffix(q.Endpoint, "/")
 	if q.Region == "" {
-		q.Region = DefaultRegion
+		q.Region = regionOf(q.Endpoint)
 	}
 	if !regionName.MatchString(q.Region) {
 		return Unfit("This region does not work | It takes small letters, digits and dashes. | Copy it from your provider's page. It looks like fsn1. | raw: region")

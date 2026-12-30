@@ -173,7 +173,7 @@
         <span class="it">
           <b><Icon name="files" size={16} />What {first} created in the apps</b>
           <small>Stays there, with everyone it is shared with. {done ? `What only ${first} could open is closed now. Is something missing? Restore ${first} to share it.` : `What only ${first} can open is closed for everyone then, so ${first} shares it ${at ? "by that day" : "first"}.`}</small>
-          {#if ask.can && ask.brain}<span class="pk"><button type="button" onclick={() => ask.open(`${nameOf(u)} is leaving. Who should take over their files and open work, and what do we have to do for it?`, "Team")}>Plan the handover with me</button></span>{/if}
+          {#if ask.can}<span class="pk"><button type="button" onclick={() => ask.open(`${nameOf(u)} is leaving. Who should take over their files and open work, and what do we have to do for it?`, "Team")}>Plan the handover with me</button></span>{/if}
         </span>
       </li>
     {/if}

@@ -1,7 +1,7 @@
 // The first day. These open the cell, in this order; every other test starts
 // in the cell they leave: Office is set up, mail goes out through a provider,
 // Jonas runs the cell with Anna, Lea and Mira work in it.
-import { anna, api, app, comeIn, connectPhone, consoleURL, expect, fresh, isIn, jonas, lea, mailsTo, mira, modelHeard, remember, setPassword } from "./people.ts";
+import { anna, api, app, comeIn, connectPhone, consoleURL, expect, fresh, isIn, jonas, lea, mailsTo, mira, modelHeard, modelSays, remember, setPassword } from "./people.ts";
 import { story } from "./story.ts";
 
 const inEnglish = "We are a building company with 15 people. We share plans and files, need a calendar, a place for our passwords and signatures on contracts.";
@@ -76,9 +76,16 @@ story("A4", async ({ must, as, skip }) => {
   // Pending: it has one, and the gateway is just taking it in, as after a restart.
   const has = await ai();
   skip(has.configured || !!has.pending, "the AI has its key already");
+  await modelSays("What is a DNS entry?", { text: "It says where the name of your company leads." });
+  await page.goto("/setup");
+  await page.getByRole("button", { name: "Ask the agent" }).click();
+  const talk = page.getByRole("dialog", { name: "Conversation with the agent" });
+  await talk.getByLabel("Message to the agent").fill("What is a DNS entry?");
+  await page.keyboard.press("Enter");
+  await expect(talk.getByText("I need an AI to answer this.")).toBeVisible();
+  await talk.getByRole("button", { name: "Close the conversation" }).click();
   await page.goto("/setup#models");
   await page.getByText("Another provider", { exact: true }).click();
-  await page.getByRole("button", { name: "I have the key already" }).click();
   const connect = async (key: string) => {
     await page.getByLabel("Key").fill(key);
     await page.getByRole("button", { name: "Connect" }).click();
@@ -86,13 +93,16 @@ story("A4", async ({ must, as, skip }) => {
   await must("The wrong key is refused, with the reason in plain words, and nothing is saved.", async () => {
     await connect("sk-wrong-one");
     await expect(page.locator("main").getByText("OpenAI does not take this key")).toBeVisible();
-    await expect(page.getByRole("link", { name: /^Make a new key at OpenAI/ })).toBeVisible();
     expect((await ai()).providers).toEqual([]);
   });
   await must("A key of an account without credit is refused too, and she reads that credit is missing and where to add it.", async () => {
     await connect("sk-of-an-empty-account");
     await expect(page.locator("main").getByText("Your account at OpenAI has no credit")).toBeVisible();
-    await expect(page.getByRole("link", { name: /^Add credit at OpenAI/ })).toHaveAttribute("href", /^https:\/\/platform\.openai\.com\//);
+    await page.locator("main").getByRole("button", { name: "Show me how", exact: true }).click();
+    const how = page.getByRole("dialog", { name: "Get a key for the AI" });
+    await how.getByRole("button", { name: "Where do I find it?" }).click();
+    await expect(how.getByText(/^Add credit under billing/)).toBeVisible();
+    await how.getByRole("button", { name: "Close" }).click();
     expect((await ai()).providers).toEqual([]);
   });
   await must("The right one is tried with a real question.", async () => {
@@ -105,6 +115,12 @@ story("A4", async ({ must, as, skip }) => {
   });
   await must("It gets a spending limit by itself.", async () => {
     await expect(page.locator("main").getByText(/^Thank you\. I can think now.* I spend at most \$50 a month\.$/)).toBeVisible();
+  });
+  await must("What she asked the agent before there was an AI waited, and is answered now.", async () => {
+    const its = async () => ((await (await api(page, "GET", "/v0/tasks")).json()) as { name: string; input: string; phase: string }[]).find((t) => t.input.includes("What is a DNS entry?"));
+    await expect.poll(async () => (await its())?.phase, { timeout: 120_000 }).toBe("Succeeded");
+    await page.goto(`/agents/${(await its())!.name}`);
+    await expect(page.getByText("It says where the name of your company leads.").first()).toBeVisible();
   });
 });
 
@@ -132,22 +148,20 @@ story("A5", async ({ must, as, skip }) => {
   const place = (await (await api(page, "GET", "/v0/backup-target")).json()) as { configured: boolean };
   skip(place.configured, "the backups have a place already");
   await page.goto("/setup#backups");
-  await must("She reads which place to take, what it costs and where its two keys are.", async () => {
-    await expect(page.getByText("I recommend cloud storage at Hetzner")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Open Hetzner" })).toBeVisible();
-    // What to press there, and the names on its page, wait until she is there.
-    await expect(page.getByText("S3 Credentials")).toBeHidden();
-    await page.getByRole("button", { name: "I have the keys already" }).click();
-    await expect(page.getByText("S3 Credentials")).toBeVisible();
-    await expect(page.getByLabel(/^The (upper|lower) one/)).toHaveCount(2);
+  await must("She reads which place to take, and at any company what to look for and what to bring back.", async () => {
+    await expect(page.getByText("I recommend cloud storage")).toBeVisible();
+    await page.getByRole("button", { name: "Show me how to get these" }).click();
+    const how = page.getByRole("dialog", { name: "Get storage for the backups" });
+    await expect(how.getByText("Secret key", { exact: true })).toBeVisible();
+    await how.getByRole("button", { name: "Where do I find it?" }).click();
+    await expect(how.getByText(/^Object storage, S3/)).toBeVisible();
+    await how.getByRole("button", { name: "Close" }).click();
   });
-  await page.getByRole("button", { name: "I have room elsewhere" }).click();
-  await page.getByText("Another service", { exact: true }).click();
   await page.getByLabel("Endpoint").fill("https://s3.provider.example");
   const use = async (secret: string) => {
     await page.getByLabel("Access key").fill("mueller-bau");
+    // Pasted in one go, the last key is the yes: the cell tries the place right away.
     await page.getByLabel("Secret key").fill(secret);
-    await page.getByRole("button", { name: "Use this place" }).click();
     await expect(page.locator("main").getByText("I am trying that place …")).toBeVisible();
   };
   await must("A wrong password is named as the cause.", async () => {

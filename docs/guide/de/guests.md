@@ -1,7 +1,7 @@
 ---
 title: "Jemanden von außen einladen"
 summary: "Gib Steuerberatung, Freelancern, einer Agentur oder Kunden die ein, zwei Apps, die sie brauchen, so lange sie sie brauchen, und sonst nichts von der Firma."
-english: 62a493f3e938
+english: b82d9a11a98c
 ---
 
 Eure Steuerberatung braucht bis Ende Januar die Belege. Eine Freelancerin braucht ein einziges Projektboard. Lade sie von außen ein: Sie bekommen ein Konto, das nur die Apps öffnet, die du auswählst, und es schließt sich am festgelegten Tag von selbst. Was für alle offen ist, die hier arbeiten, bleibt für sie zu.
@@ -10,7 +10,7 @@ Bevor du anfängst: Du brauchst die Rolle Admin, ihre Mailadresse und eine Platt
 
 ## Einladen
 
-1. Öffne Team, `https://console.{{domain}}/team`, und klicke auf **Jemanden von außen einladen**.
+1. Öffne **Team und Zugriff**, `https://console.{{domain}}/team`, und klicke auf **Jemanden von außen einladen**.
 2. Gib Namen und Mailadresse ein, etwa „Carla Neumann carla@neumann-steuer.example“.
    Hast du stattdessen auf **Jemanden einladen** geklickt? Eine Adresse einer anderen Firma gilt von selbst als von außen, und das Blatt sagt es. Arbeitet die Person für euch, klicke unter der Adresse auf den Knopf, der das sagt. Eine private Adresse, etwa bei Gmail oder GMX, verrät darüber nichts. Wähle dann selbst **Arbeitet hier** oder **Von außen**, sobald die Adresse dasteht.
 3. Tippe unter **Zugriff nur auf** auf die nötigen Apps. Unter den Kacheln steht, was die Person in jeder sieht und ob sie dort etwas ändern kann.

@@ -16,7 +16,7 @@
   import { andList, deployState, ended as deployEnded, type Deploy } from "../../lib/deploy";
   import { mb } from "../../lib/container";
   import { downSaid, isDown } from "../../lib/home";
-  import { logoKeys, mark } from "../../lib/logos";
+  import { drawn, logoKeys, mark } from "../../lib/logos";
   import { upToDate } from "../../lib/visit.svelte";
   import { plural } from "../../lib/text";
   import { plain } from "../../lib/prose";
@@ -82,7 +82,7 @@
         ["people's own apps", admin, async () => (own = must(await from.GET("/v0/own-apps")))],
       ] as const;
       const rest = each(parts);
-      const [a, c] = await Promise.all([from.GET("/v0/apps").then(must), from.GET("/v0/changes").then(must)]);
+      const [a, c] = await Promise.all([from.GET("/v0/apps").then(must).then((a) => (void drawn(a.map(markOf)), a)), from.GET("/v0/changes").then(must)]);
       const lost = await rest;
       apps = a;
       changes = c.sort((x, y) => y.createdAt.localeCompare(x.createdAt));
@@ -104,10 +104,12 @@
     const list = apps;
     const want = untrack(() => list.filter((a) => !(a.name in week)).map((a) => a.name));
     const shut = want.length ? api.GET("/v0/actions", { params: { query: { broke: true, since: lastWeek() } } }).then((r) => r.data?.actions, () => undefined) : undefined;
+    const logos = drawn(untrack(() => list.map(markOf)));
     const read = want.map((name) => {
       week[name] = { use: [], down: [] };
-      return api
-        .GET("/v0/apps/{name}/usage", { params: { path: { name }, query: { range: "7d", figures: "requests,available" } } })
+      // The logos stand on the page at once, these figures one click deeper: they wait for the logos.
+      return logos
+        .then(() => api.GET("/v0/apps/{name}/usage", { params: { path: { name }, query: { range: "7d", figures: "requests,available" } } }))
         .then(must)
         .then(
           async (u) => {

@@ -50,7 +50,7 @@
       {#if p.missing?.length}<Row icon="team" title="No mailbox here yet" note="{p.missing.join(', ')}: mail to them would bounce" />{/if}
     </div>
     <h3 class="sh-h">Its records</h3>
-    <Records records={p.records} />
+    <Records records={p.records} domain={p.domain} />
     {#if p.domain !== server.domain}
       <p class="sh-p">Every mailbox moves to @{p.domain}. Mail to @{server.domain} is no longer taken.</p>
       <div class="ap-a"><button class="b p" disabled={doing.busy === "domain" || !p.proven || !!p.taken?.length} onclick={() => switchTo(p.domain)}>Switch to {p.domain}</button></div>

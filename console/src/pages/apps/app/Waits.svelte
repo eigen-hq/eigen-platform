@@ -75,7 +75,7 @@
           {#if ask.brain}
             <button class="b" class:p={!because} onclick={s.diagnose}>Repair it</button>
             {#if ask.can}<button class="b" onclick={() => ask.open(asks, `the app ${s.name}`, true)}>Ask</button>{/if}
-          {:else}<a class="b" class:p={!down} href="/ai">Connect an AI</a>{/if}
+          {:else}<button class="b" class:p={!down} onclick={() => ask.connect(s.diagnose)}>Connect an AI</button>{/if}
           {#if trouble.change}<a class="lk" href="/changes/{encodeURIComponent(trouble.change)}">The change</a>{/if}
         {/snippet}
       </Row>
@@ -84,7 +84,7 @@
     {#each wrong as c (c.type)}
       <Row icon="warn" title={wrongTitle(c)} note={first(localTimes(c.message ?? ""))}>
         {#snippet trail()}
-          <button class="b" onclick={s.diagnose}>Let Ops diagnose it</button>
+          <button class="b" onclick={() => ask.thinking(s.diagnose)}>Let Ops diagnose it</button>
           {#if ask.can}<button class="b" onclick={() => ask.open(asks, `the app ${s.name}`, true)}>Ask</button>{/if}
         {/snippet}
       </Row>

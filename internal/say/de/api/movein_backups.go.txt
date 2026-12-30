@@ -55,9 +55,6 @@ this target holds no copy of them that this cell could take back whole
 Look through Agents, Mail and Settings, and set again what is missing there
   Geh „Agenten“, „Mail“ und „Einstellungen“ durch und stelle neu ein, was dort fehlt
 
-DNS records
-  DNS-Einträge
-
 they point at the lost cell's address
   sie zeigen auf die Adresse der verlorenen Plattform
 

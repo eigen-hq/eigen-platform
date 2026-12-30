@@ -17,7 +17,7 @@ Two agents come with the cell. **Ops** finds out why an app needs attention and 
 
 Do this when an agent misbehaves, when you want to stop spending, or while you fix its settings.
 
-1. Open the agent's room and press **Pause**.
+1. Open the agent's room, and under **How I work** press **Pause**.
 
 Result: its card says **Paused**. It takes no new task, and its running tasks wait. Nothing is lost. Press **Resume** to let it work again.
 

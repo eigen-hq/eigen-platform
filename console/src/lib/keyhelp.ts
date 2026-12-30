@@ -1,22 +1,16 @@
-// Where a login the cell needs is made, step by step: the page, what to press
-// there and what to pay attention to. Display data only: the cell speaks to
-// every provider through the same standards. Checked at the providers' own
-// documentation in December 2026.
+// The AI services people know, by name, logo and address: display data only,
+// the cell speaks to every one through the same standard. How a key is made
+// says the step ai-key, for any of them (E-1880).
 
-/** A service people know that answers the way OpenAI's does. Its pages stand in internal/api/aiprovider.go too, for what a refused key leads to. */
-export type AiService = { id: string; title: string; logo: string; baseUrl: string; keys: string; press: string; credit?: string };
+/** A service people know that answers the way OpenAI's does. */
+export type AiService = { id: string; title: string; logo: string; baseUrl: string };
 
-export const ANTHROPIC: AiService = { id: "anthropic", title: "Anthropic", logo: "claude", baseUrl: "", keys: "https://platform.claude.com/keys/api-keys", press: "Create key", credit: "https://platform.claude.com/settings/billing" };
+export const ANTHROPIC: AiService = { id: "anthropic", title: "Anthropic", logo: "claude", baseUrl: "" };
 export const AI_SERVICES: AiService[] = [
-  { id: "openai", title: "OpenAI", logo: "openai", baseUrl: "https://api.openai.com/v1", keys: "https://platform.openai.com/api-keys", press: "Create new secret key", credit: "https://platform.openai.com/settings/organization/billing" },
-  { id: "mistral", title: "Mistral", logo: "mistralai", baseUrl: "https://api.mistral.ai/v1", keys: "https://console.mistral.ai/api-keys", press: "Create new key", credit: "https://admin.mistral.ai/organization/billing" },
-  { id: "openrouter", title: "OpenRouter", logo: "openrouter", baseUrl: "https://openrouter.ai/api/v1", keys: "https://openrouter.ai/settings/keys", press: "Create API Key", credit: "https://openrouter.ai/settings/credits" },
+  { id: "openai", title: "OpenAI", logo: "openai", baseUrl: "https://api.openai.com/v1" },
+  { id: "mistral", title: "Mistral", logo: "mistralai", baseUrl: "https://api.mistral.ai/v1" },
+  { id: "openrouter", title: "OpenRouter", logo: "openrouter", baseUrl: "https://openrouter.ai/api/v1" },
 ];
 
 /** The one a provider of the cell is, "Anthropic" or by its address. */
 export const serviceOf = (p: { provider: string; baseUrl?: string }) => (p.provider === "anthropic" && (!p.baseUrl || p.baseUrl === "https://api.anthropic.com") ? ANTHROPIC : AI_SERVICES.find((s) => s.baseUrl === p.baseUrl));
-
-export const HETZNER = "https://console.hetzner.com";
-
-/** What storage there costs up to 1 TB, without VAT, as its price page said in December 2026. */
-export const STORAGE_PRICE = "about €6.50";

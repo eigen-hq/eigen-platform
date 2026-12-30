@@ -3,7 +3,7 @@ title: "Installieren"
 summary: "Ein Befehl, eine Frage, etwa 5 Minuten."
 ---
 
-[Öffne das Fenster für Befehle](server.md#fenster-für-befehle-öffnen) und melde dich auf dem Server an:
+[Melde dich auf dem Server an](server.md#anmelden):
 
 ```bash
 ssh root@203.0.113.10

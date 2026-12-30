@@ -195,7 +195,7 @@ func (s *Server) endPromise(from, to string) func(http.ResponseWriter, *http.Req
 // problem someone told an agent of (E-892), how an install asked for in a
 // conversation stands (E-895), and work an assistant left halfway.
 func (s *Server) keepWord(ctx context.Context) error {
-	return errors.Join(s.keepPromises(ctx), s.tellReports(ctx), s.tellDeploys(ctx), s.clearDesks(ctx))
+	return errors.Join(s.keepPromises(ctx), s.tellAI(ctx), s.tellReports(ctx), s.tellDeploys(ctx), s.clearDesks(ctx))
 }
 
 // keepPromises wakes each promise's task at its time (E-555), as E-109's

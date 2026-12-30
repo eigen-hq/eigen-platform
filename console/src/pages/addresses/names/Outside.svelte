@@ -6,6 +6,7 @@
   import { ago } from "../../../lib/time";
   import Failure from "../../../lib/ui/Failure.svelte";
   import { ask } from "../../../shell/ask.svelte";
+  import { provider } from "../../../shell/provider.svelte";
   import { say } from "@cell/ui/keyboard";
   import Icon from "@cell/ui/Icon.svelte";
   import Section from "../../../ds/page/Section.svelte";
@@ -34,6 +35,7 @@
   {#if doing.tried.ports}<div class="tfail"><Failure error={doing.tried.ports.error} onretry={doing.tried.ports.again} /></div>{/if}
   <div class="pline0 end">
     <button class="b" disabled={doing.busy === "ports"} onclick={check}>{doing.busy === "ports" ? "Checking …" : "Check now"}</button>
+    {#if closed.length}<button class="b p" onclick={() => provider.open("ports")}>Show me how to open {closed.length === 1 ? "it" : "them"}</button>{/if}
     {#if closed.length && ask.can}<button class="lk" onclick={() => ask.open(`From outside, the internet does not reach ${closed.map((p) => `port ${p.port} (${p.for})`).join(", ")}: `, "Addresses")}>Fix with me</button>{/if}
   </div>
   {#if ports}<Tech cells={[["Checked from", `${ports.from}, at ${ports.address}`], ...(ports.ports ?? []).map((p): [string, string] => [`Port ${p.port}, ${p.for}`, p.state === "open" ? "reached" : p.says])]} />{/if}

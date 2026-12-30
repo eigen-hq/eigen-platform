@@ -8,6 +8,7 @@
   "scripts": {
     "pages": "node pages.mjs",
     "dev": "node pages.mjs && astro dev",
+    "shots": "node shots.mjs",
     "build": "node pages.mjs && astro build && node check.mjs",
     "preview": "astro preview"
   },

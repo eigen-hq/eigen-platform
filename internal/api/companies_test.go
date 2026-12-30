@@ -43,8 +43,8 @@ func TestCompanyDomains(t *testing.T) {
 	}
 }
 
-// elsewhere answers for other companies' hosts, by host.
-func elsewhere(t *testing.T, hosts map[string]http.HandlerFunc) *http.Client {
+// fromElsewhere answers for other companies' hosts, by host.
+func fromElsewhere(t *testing.T, hosts map[string]http.HandlerFunc) *http.Client {
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { hosts[r.Host](w, r) }))
 	t.Cleanup(srv.Close)
 	c := srv.Client()
@@ -80,7 +80,7 @@ func TestMyCompanies(t *testing.T) {
 	who := h.server.Identity.(*fakeIdentity)
 	who.users["none-user"] = keycloak.User{UID: "uid-none-user", Username: "none-user", Active: true}
 	who.users["gast"] = keycloak.User{UID: "uid-gast", Username: "gast", Active: true, Groups: []string{GroupGuests}}
-	h.server.Companies = elsewhere(t, map[string]http.HandlerFunc{
+	h.server.Companies = fromElsewhere(t, map[string]http.HandlerFunc{
 		"start.bakery.example": platformAt("bakery.example", "Backhaus Krume"),
 		"start.plain.example":  platformAt("plain.example", ""),
 		"start.odd.example":    platformAt("odd.example", "Bad\u0007Name"),

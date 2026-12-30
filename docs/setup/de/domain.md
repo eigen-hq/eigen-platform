@@ -1,22 +1,31 @@
 ---
 title: "Domain verbinden"
-summary: "Ein DNS-Eintrag führt die Console und jede App zu deinem Server."
+summary: "Ein DNS-Eintrag führt jede App zu deinem Server."
 ---
+
+<!-- picture: star -->
 
 ## Adresse wählen
 
-Eigen legt alle Apps unter eine Domain: `console.cloud.example.com`, `files.cloud.example.com` und so weiter.
-
 | | |
 |---|---|
-| **Ein Teil deiner Domain**, etwa `cloud.example.com` | Die sichere Wahl. Website und Mail bleiben, wie sie sind |
-| **Die ganze Domain**, `example.com` | Kürzer: `console.example.com`. Gut für eine Domain, die sonst nichts nutzt |
+| `cloud.example.com` | Ein Teil deiner Domain. Website und Mail bleiben, wie sie sind. Die sichere Wahl |
+| `example.com` | Die ganze Domain, für kürzere Adressen. Gut, wenn sie sonst nichts nutzt |
 
-Überleg es dir gut: Später ändern heißt, in eine neue Installation umzuziehen. Mailadressen können in beiden Fällen auf `@example.com` enden. Noch unsicher? [Erst ausprobieren](try-first.md).
+Später ändern geht nur mit einem Umzug. Mailadressen können in beiden Fällen auf `@example.com` enden.
+
+<details>
+<summary>Ich will die ganze Domain, und Website oder Mail nutzen sie</summary>
+
+`*.example.com` gilt für jeden Namen ohne eigenen Eintrag. Gib `www` und den anderen vorher eigene Einträge. `example.com` selbst bleibt unberührt. [Alle Einträge im Einzelnen](website.md).
+
+`mail.example.com` muss zum neuen Server führen, wenn Eigen eure Postfächer hostet. Nutzt dein Mailanbieter diesen Namen heute schon? Dann nimm `cloud.example.com`.
+
+</details>
 
 ## Eintrag hinzufügen
 
-DNS ist das Adressbuch des Internets: Ein Eintrag sagt, zu welchem Server ein Name führt. Du machst ihn dort, wo du die Domain gekauft hast oder wo ihr DNS verwaltet wird. Such nach **DNS**, **DNS-Einstellungen**, **Zone** oder **Nameserver-Einträge**, dann **Eintrag hinzufügen**:
+Trag das dort ein, wo du deine Domain verwaltest. Öffne dort die Domain und dann DNS, und lass die anderen Einträge, wie sie sind:
 
 | Typ | Name | Wert |
 |---|---|---|
@@ -24,15 +33,28 @@ DNS ist das Adressbuch des Internets: Ein Eintrag sagt, zu welchem Server ein Na
 
 Der Stern steht für jede App, die du installierst.
 
-- Manche Anbieter hängen die Domain selbst an. Dann ist der Name nur `*.cloud`, bei der ganzen Domain nur `*`.
-- Steht beim Eintrag ein Schalter wie **Proxy** oder **CDN**? Schalte ihn aus. Der Name muss direkt zu deinem Server führen.
-- Wird eine TTL verlangt? Lass stehen, was dort steht, oder nimm 300 bis 3600.
-- Hat dein Server eine IPv6-Adresse? Dann kannst du denselben Namen auch als AAAA eintragen. Ein falscher AAAA-Eintrag verhindert die Zertifikate, lass ihn also weg, wenn du unsicher bist.
+<details>
+<summary>Ich finde nicht, wo</summary>
 
-> [!WARNING]
-> Du nimmst die ganze Domain? `*.example.com` gilt auch für jeden Namen ohne eigenen Eintrag. Laufen dort schon Website oder Mail, gib `www` und den anderen vorher eigene Einträge. `example.com` selbst bleibt unberührt. [Alle Einträge im Einzelnen](website.md).
->
-> `mail` ist besonders. Soll Eigen eure Postfächer hosten, muss `mail.example.com` zum neuen Server führen. Nutzt dein Mailanbieter diesen Namen heute schon? Dann nimm `cloud.example.com`.
+Welche Firma es ist, steht auf der jährlichen Rechnung für die Domain. Dort heißt es **DNS-Einstellungen**, **DNS-Einträge**, **Zone** oder **Nameserver-Einstellungen**.
+
+</details>
+
+<details>
+<summary>Mein Formular sieht anders aus</summary>
+
+- Es hängt die Domain selbst an: Trag nur `*.cloud` ein, bei der ganzen Domain nur `*`.
+- Es hat einen Schalter **Proxy** oder **CDN**: Schalte ihn aus. Der Name muss direkt zu deinem Server führen.
+- Es verlangt eine TTL: Lass stehen, was dort steht, oder nimm 300 bis 3600.
+
+</details>
+
+<details>
+<summary>Mein Server hat auch eine IPv6-Adresse</summary>
+
+Dann kannst du denselben Namen auch als AAAA eintragen. Ein falscher verhindert die Zertifikate, lass ihn also weg, wenn du unsicher bist.
+
+</details>
 
 ## Prüfen
 
@@ -42,8 +64,16 @@ Auf deinem Computer:
 nslookup console.cloud.example.com
 ```
 
-Die Antwort nennt die Adresse deines Servers, meist nach wenigen Minuten. Unter Windows sind die ersten zwei Zeilen dein eigener Router, sieh darunter bei `Name:` nach. Eine Domain steht doppelt im Namen, wie `example.com.example.com`? Dann lösche sie aus dem Namen des Eintrags. Warten musst du nicht: Die Installation zeigt den Eintrag noch einmal und macht weiter, sobald er da ist.
+Die Antwort nennt die Adresse deines Servers, meist nach ein paar Minuten, höchstens nach einem Tag. Warten musst du nicht: Die Installation macht weiter, sobald der Eintrag da ist.
+
+<details>
+<summary>Dort steht etwas anderes</summary>
+
+- Unter Windows sind die ersten zwei Zeilen dein eigener Router. Sieh darunter bei `Name:` nach.
+- Deine Domain steht doppelt da, wie `example.com.example.com`: Lösche sie aus dem Namen des Eintrags.
+
+</details>
 
 ## Weiter
 
-Soll Eigen eure Postfächer hosten, jetzt oder später? [Mail vorbereiten](mail.md), das kann Tage dauern. Sonst [installieren](install.md).
+Eigene Postfächer, jetzt oder später? [Mail vorbereiten](mail.md). Sonst [installieren](install.md).

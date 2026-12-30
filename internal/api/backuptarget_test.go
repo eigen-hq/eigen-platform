@@ -112,7 +112,7 @@ func TestBackupTarget(t *testing.T) {
 		t.Fatal(err)
 	}
 	d := req.StringData
-	if d["endpoint"] != "https://fsn1.your-objectstorage.com" || d["region"] != "us-east-1" || d["bucket"] != "cell-backups" || d["prefix"] != "" ||
+	if d["endpoint"] != "https://fsn1.your-objectstorage.com" || d["region"] != "fsn1" || d["bucket"] != "cell-backups" || d["prefix"] != "" ||
 		d["secretKey"] != "s3cr3t/+=" || d["requester"] != "admin-user" || d["requestedAt"] != "2026-11-19T12:00:00Z" || d["privateNetwork"] != "false" {
 		t.Errorf("request: %v", d)
 	}
