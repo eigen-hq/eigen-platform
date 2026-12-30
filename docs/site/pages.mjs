@@ -223,7 +223,7 @@ function forPeople(page, pages, lang) {
     // A page with several tasks opens on the first; each other one is a line to open. Steps that follow each other stay.
     const tasks = parts.map((p, i) => (i && /^## /.test(p) && !p.startsWith(`## ${L.problems}`) && !p.startsWith(`## ${L.details}`) ? i : 0)).filter(Boolean);
     if (tasks.length > 2 && /^\d+\. /m.test(body) && !tasks.some((i) => /^## (Step|Schritt) /.test(parts[i]))) {
-      for (const i of tasks.slice(1)) {
+      for (const i of tasks.slice(/^\d+\. /m.test(parts[0]) ? 0 : 1)) {
         const [head, ...rest] = parts[i].split("\n");
         parts[i] = `<details class="task">\n<summary>\n\n${head}\n\n</summary>\n\n${rest.join("\n").trim()}\n\n</details>`;
       }

@@ -5,7 +5,7 @@
   // with its tick. A console label shows as the control it names, a value
   // with a copy button, a console address as the page it opens. Parsed to
   // tokens and drawn as nodes, never as HTML.
-  import { consolePath, copyable, pageName, parts, problem, refs, type Callout, type GuideBlock, type Section } from "../../lib/guide";
+  import { brief, consolePath, copyable, pageName, parts, problem, refs, untilResult, type Callout, type GuideBlock, type Section } from "../../lib/guide";
   import { REF } from "../../lib/guidemarks";
   import { readGuide } from "../../lib/guidestate";
   import type { Inline } from "../../lib/prose";
@@ -20,6 +20,8 @@
   // heading, so one sees what there is and opens the one that fits.
   const chapters = $derived(compact ? [] : chunks.filter((c) => c.kind === "part"));
   const folded = $derived(chapters.length > 2);
+  // The steps stand before the first heading: then every part waits.
+  const led = $derived(chunks[0]?.kind === "intro" && chunks[0].blocks.some((b) => b.t === "ol"));
   const stepsOf = (list: GuideBlock[]) => list.reduce((n, b) => n + (b.t === "ol" ? b.items.length : 0), 0);
   // Other pages the text names open in the guide.
   let others = $state<Section[]>([]);
@@ -65,12 +67,24 @@
   {#each parts as x, i (i)}{#if x.t === "text"}{#each refs(x.v, others) as r, k (k)}{#if r.slug}<a class="ref" href="/guide/{r.slug}">{r.v}</a>{:else}{r.v}{/if}{/each}{:else if x.t === "bold"}<span class="label">{@render line(x.parts)}</span>{:else if x.t === "code" && consolePath(x.v)}{@const p = consolePath(x.v)!}<a class="page" href={p}>{pageName(p)} ›</a>{:else if x.t === "code" && x.v === boxed}{""}{:else if x.t === "code" && copyable(x.v)}<Copy value={x.v} />{:else if x.t === "code"}<code>{x.v}</code>{:else}{x.v}{/if}{/each}{#if boxed}<span class="boxed"><Copy value={boxed} box /></span>{/if}
 {/snippet}
 
+<!-- What one needs, and the rest to open. -->
+{#snippet short(it: Inline[], least: number, boxed: string | null = null)}
+  {@const b = boxed ? null : brief(it, least)}
+  {#if b}{@render line(b.now)}<details class="more"><summary>More<Icon name="caret" size={12} /></summary><span>{@render line(b.more)}</span></details>{:else}{@render line(it, boxed)}{/if}
+{/snippet}
+
+{#snippet part(list: GuideBlock[])}
+  {@const p = untilResult(list)}
+  {@render blocks(p.now)}
+  {#if p.more.length}<details class="more"><summary>More<Icon name="caret" size={12} /></summary><div class="part">{@render blocks(p.more)}</div></details>{/if}
+{/snippet}
+
 {#snippet blocks(list: GuideBlock[])}
   {#each list as b, j (j)}
     {#if b.t === "p"}
-      <p>{@render line(b.parts)}</p>
+      <div class="p">{@render short(b.parts, 26)}</div>
     {:else if b.t === "ul"}
-      <ul>{#each b.items as it, k (k)}<li>{@render line(it)}</li>{/each}</ul>
+      <ul>{#each b.items as it, k (k)}<li>{@render short(it, 22)}</li>{/each}</ul>
     {:else if b.t === "callout"}
       {@const c = calls[b.kind]}
       <aside class="callout {b.kind}" aria-label={c.label}>
@@ -86,7 +100,7 @@
         <Stops stops={path} start={b.start ?? 1} {line} />
       {:else}
         <ol class="steps" start={b.start}>
-          {#each b.items as it, k (k)}<li><span class="n" aria-hidden="true">{(b.start ?? 1) + k}</span><span class="step">{@render line(it, only(it))}</span></li>{/each}
+          {#each b.items as it, k (k)}<li><span class="n" aria-hidden="true">{(b.start ?? 1) + k}</span><div class="step">{@render short(it, 22, only(it))}</div></li>{/each}
         </ol>
       {/if}
     {/if}
@@ -127,14 +141,14 @@
       </section>
     {:else if folded && c.kind === "part"}
       {@const n = stepsOf(c.blocks)}
-      <details class="chap" id={c.id} open={c === chapters[0]}>
+      <details class="chap" id={c.id} open={!led && c === chapters[0]}>
         <summary><h2>{c.heading}</h2>{#if n}<small>{n} {n === 1 ? "step" : "steps"}</small>{/if}<Icon name="caret" size={16} /></summary>
-        <div class="part">{@render blocks(c.blocks)}</div>
+        <div class="part">{@render part(c.blocks)}</div>
       </details>
     {:else}
       <section class="part">
         {#if c.heading}<svelte:element this={compact ? "h3" : "h2"} id={compact ? undefined : c.id}>{c.heading}</svelte:element>{/if}
-        {@render blocks(c.blocks)}
+        {@render part(c.blocks)}
       </section>
     {/if}
   {/each}
@@ -194,7 +208,7 @@
     color: var(--mute);
     transition: rotate var(--d1) var(--ease);
   }
-  .chap[open] summary > :global(svg) {
+  .chap[open] > summary > :global(svg) {
     rotate: 180deg;
   }
   .chap .part {
@@ -220,7 +234,31 @@
   ol {
     margin: 0;
   }
+  .more > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 0;
+    font-size: var(--t-sm);
+    font-weight: 500;
+    color: var(--mute);
+    cursor: pointer;
+    list-style: none;
+  }
+  .more > summary::-webkit-details-marker {
+    display: none;
+  }
+  .more > summary:hover {
+    color: var(--ink);
+  }
+  .more > summary > :global(svg) {
+    transition: rotate var(--d1) var(--ease);
+  }
+  .more[open] > summary > :global(svg) {
+    rotate: 180deg;
+  }
   p,
+  .p,
   li {
     white-space: pre-line;
     text-wrap: pretty;
