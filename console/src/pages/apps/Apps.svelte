@@ -12,6 +12,7 @@
   import { ask } from "../../shell/ask.svelte";
   import { appsHead, appsWith, byUse, hardlyUsed, lastWeek, outage, perDay, workOn } from "../../lib/apps";
   import { ended, goes, headline, obj, open as isOpen, safety, type Change } from "../../lib/change";
+  import { called } from "../deploy/words";
   import { andList, deployState, ended as deployEnded, type Deploy } from "../../lib/deploy";
   import { mb } from "../../lib/container";
   import { downSaid, isDown } from "../../lib/home";
@@ -324,7 +325,7 @@
       {/if}
       {#if view === "list" && !phone.current && apps.length}
         <Table apps={found} {tasks} use={useOf} {week} />
-        {#if admin && arriving.length}<p class="more">{#each arriving as d (d.name)}<a class="lk" href="/deploys/{encodeURIComponent(d.name)}">{d.start?.name ?? d.proposedName ?? d.name}: {lower(deployState(d).label)} ›</a>{/each}</p>{/if}
+        {#if admin && arriving.length}<p class="more">{#each arriving as d (d.name)}<a class="lk" href="/deploys/{encodeURIComponent(d.name)}">{called(d)}: {lower(deployState(d).label)} ›</a>{/each}</p>{/if}
       {:else}
         <Wall apps={lie} {tasks} use={useOf} {week} {arriving} {find} {admin} />
       {/if}

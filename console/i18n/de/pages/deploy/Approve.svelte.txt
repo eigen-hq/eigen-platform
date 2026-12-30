@@ -16,6 +16,9 @@ Install ${s.title}?
 ${out.length} services
   ${out.length} Dienste
 
+Why ›
+  Warum ›
+
 Switch
   Wechseln
 

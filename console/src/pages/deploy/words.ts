@@ -1,6 +1,7 @@
 // Small words and pictures the deploy pages share: the old icon names of
 // lib/deploy and lib/change in the design's set, and a time span.
 import type { IconName } from "@cell/ui/icons";
+import type { Deploy } from "../../lib/deploy";
 
 const ICON: Record<string, IconName> = {
   database: "db",
@@ -45,3 +46,6 @@ export const WORDS: Record<string, string> = { Queued: "Queued", Reading: "Fetch
 
 /** An app's short name as people read it: campaign-board is Campaign board. */
 export const titled = (name: string) => name.replaceAll("-", " ").replace(/^./, (c) => c.toUpperCase());
+
+/** What an install's app is called: the title its manifest gives it, until there is one its short name. */
+export const called = (d: Pick<Deploy, "manifest" | "name" | "start" | "proposedName">) => (typeof d.manifest?.title === "string" && d.manifest.title) || titled(d.start?.name ?? d.proposedName ?? d.name);

@@ -27,13 +27,14 @@
   // the app again with a left-out service; absent, only asking is offered.
   let {
     d,
+    shown,
     name,
     entries,
     truncated = false,
     used,
     domain,
     onadd,
-  }: { d: Deploy; name: string; entries: Entry[] | null; truncated?: boolean; used: Map<string, string>; domain: string; onadd?: (s: AppService, helpers: AppService[]) => void } = $props();
+  }: { d: Deploy; /** Its box stands on the page; its sheets open either way. */ shown: boolean; name: string; entries: Entry[] | null; truncated?: boolean; used: Map<string, string>; domain: string; onadd?: (s: AppService, helpers: AppService[]) => void } = $props();
 
   const scan = $derived(d.detected?.scan);
   const found = $derived(d.found);
@@ -76,6 +77,7 @@
 
 {#snippet face(s: { name: string; image?: string })}<span class="sv"><AppIcon title={s.name} mark={mark(serviceKeys(s))} size={44} /><small>{s.name}</small></span>{/snippet}
 
+{#if shown}
 <section class="dsec wide" aria-label="What is inside {name}"><Fence>
   <div class="ch"><span class="ct"><Icon name="apps" /><h2>What is inside</h2></span>{#if services.length}<button class="lk" onclick={() => (open = "services")}>{plural(services.length, "service")} ›</button>{/if}</div>
   {#if inner.length}
@@ -122,7 +124,7 @@
     {#if found}
       <button onclick={() => (open = "reach")}>
         <span class="tp"><Icon name={!personal && found.login === "none" ? "globe" : "lock"} size={20} />{#each ports.slice(0, 3) as p}<em>{p.port}</em>{/each}</span>
-        <b>{personal ? "Only you" : gate[0]}</b>{#if ports.length || hosts.length}<small>{[ports.length ? plural(ports.length, "port") : "", hosts.length ? plural(hosts.length, "more name") : ""].filter(Boolean).join(", ")}</small>{/if}
+        <b>Ways in</b><small>{[personal ? "Only you" : gate[0], ports.length ? plural(ports.length, "port") : "", hosts.length ? plural(hosts.length, "more name") : ""].filter(Boolean).join(", ")}</small>
       </button>
     {/if}
     {#if d.purpose}
@@ -133,6 +135,7 @@
     {/if}
   </div>
 </Fence></section>
+{/if}
 
 {#if open === "services"}
   <Services {d} {name} {onadd} onclose={() => (open = "")} />

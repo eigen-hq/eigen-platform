@@ -32,8 +32,8 @@
     border: 0;
   }
   .warn :global(.mt.neu) {
-    background: color-mix(in oklch, var(--bad) 14%, transparent);
-    color: var(--bad);
+    background: color-mix(in oklch, var(--warn) 14%, transparent);
+    color: var(--warn-ink);
   }
   .ap-t {
     margin: 0 0 var(--s2) 44px;

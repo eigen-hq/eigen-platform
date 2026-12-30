@@ -28,8 +28,8 @@ Look and install
 Enter it
   Eintragen
 
-Run ${titled(nameOf(out))} for the company?
-  ${titled(nameOf(out))} für die ganze Firma?
+Run ${called(out)} for the company?
+  ${called(out)} für die ganze Firma?
 
 The sandbox cannot run it.
   In der Sandbox läuft sie nicht.
@@ -37,8 +37,8 @@ The sandbox cannot run it.
 It is on its way.
   Sie ist unterwegs.
 
-Let ${titled(nameOf(old))} go?
-  Kann ${titled(nameOf(old))} weg?
+Let ${called(old)} go?
+  Kann ${called(old)} weg?
 
 It still waits; its last step was ${ago(old.history.at(-1)?.at ?? old.createdAt)}.
   Sie wartet noch. Letzter Schritt: ${ago(old.history.at(-1)?.at ?? old.createdAt)}.
@@ -88,8 +88,8 @@ Can you run an app we built?
 On the way
   Unterwegs
 
-${titled(nameOf(d))}: ${says(d)}, step ${step(d).n} of ${step(d).of}
-  ${titled(nameOf(d))}: ${says(d)}, Schritt ${step(d).n} von ${step(d).of}
+${called(d)}: ${says(d)}, step ${step(d).n} of ${step(d).of}
+  ${called(d)}: ${says(d)}, Schritt ${step(d).n} von ${step(d).of}
 
 step ${step(d).n} of ${step(d).of}
   Schritt ${step(d).n} von ${step(d).of}

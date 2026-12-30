@@ -18,7 +18,7 @@
   type S = components["schemas"];
   let { cap, join = $bindable(), joined, onclose, onshow }: { cap?: S["Capacity"]; join: S["Join"] | null; /** The machine that came in with this key. */ joined?: S["Node"]; onclose: () => void; onshow: (name: string) => void } = $props();
 
-  const needs = $derived([cap?.add?.memory && `${big(cap.add.memory)} of memory`, cap?.add?.cpu && plural(cap.add.cpu, "core"), cap?.add?.disk && `${big(cap.add.disk)} of disk`].filter(Boolean).join(", "));
+  const needs = $derived([cap?.add?.memory && `${big(cap.add.memory)} of memory`, cap?.add?.cpu && plural(cap.add.cpu, "core"), cap?.add?.disk && `${big(cap.add.disk)} of disk`].filter(Boolean).join(", ").replaceAll(/(?<=\d) /g, "\u00a0"));
   let failed = $state<unknown>(null);
   let busy = $state(false);
   async function begin() {
@@ -58,7 +58,7 @@
     </Step>
     <Step n={2} title="Run one line on it" note={join && !joined ? "Open the server's window for commands, as root: most hosts have a button for it on the server's page, often called Console. Paste the first line and press Enter. When it asks for the key, paste the second one. It stays invisible, and that is right." : ""} state={joined ? "done" : join ? "now" : "later"}>
       {#if join && !joined}
-        <div class="code"><code>{join.command}</code><button class="b" onclick={() => copy(join!.command, "command")}><Icon name={copied === "command" ? "check" : "copy"} />{word("command", "Copy")}</button></div>
+        <div class="code"><code>{#each join.command.split(/(?<=\/)(?=\w)/) as part, i (i)}{part}<wbr />{/each}</code><button class="b" onclick={() => copy(join!.command, "command")}><Icon name={copied === "command" ? "check" : "copy"} />{word("command", "Copy")}</button></div>
         <div class="code"><code>{join.key}</code><button class="b" onclick={() => copy(join!.key, "key")}><Icon name={copied === "key" ? "check" : "copy"} />{word("key", "Copy key")}</button></div>
       {/if}
     </Step>
@@ -110,7 +110,7 @@
     background: var(--bg-page);
     font-family: var(--font-mono);
     font-size: var(--t-cap);
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
   .tf {
     margin-top: var(--s3);

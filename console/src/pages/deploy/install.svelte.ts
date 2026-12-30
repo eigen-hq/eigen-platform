@@ -11,7 +11,7 @@ import { newest, STALE } from "@cell/ui/newest";
 import { itemPath } from "../../lib/route";
 import { upToDate } from "../../lib/visit.svelte";
 import { failureAsk, type Task } from "../../lib/task";
-import { span, titled } from "./words";
+import { called, span } from "./words";
 
 type S = components["schemas"];
 // Agent first (E-355): a person's own deploy, freshly read, prepares by
@@ -46,7 +46,7 @@ export class Install {
 
   /** Its short name, which is its address too. */
   slug = $derived(this.d ? (this.d.start?.name ?? this.d.proposedName ?? this.d.name) : "");
-  title = $derived(titled(this.slug));
+  title = $derived(this.d ? called(this.d) : "");
   /** Stopped at packages known as malicious (E-463): nothing starts. */
   bad = $derived(this.d && !ended(this.d) ? (this.d.malware?.open ?? 0) : 0);
   prepares = $derived(!!this.d && startable(this.d) && !this.bad && !this.prepareProblem && !this.taken && this.d.requester.name === this.me && PREPARES.has(this.d.input.kind) && Date.now() - Date.parse(this.d.createdAt) < 15 * 60_000);
@@ -246,14 +246,15 @@ export class Install {
     void this.act(async () => this.go(itemPath("/agents", must(await api.POST("/v0/tasks", { body: { kind: "ask", input } })).name)));
   };
 
-  /** How long a phase ran, from its first entry to the next phase's. */
+  /** How long the work of a phase took: the time it waited for a person is not part of it. */
   lasted = (k: PhaseKey): string => {
     const d = this.d;
     const p = this.steps.find((x) => x.key === k);
-    const first = p?.entries[0]?.at;
-    if (!first || !d || k === "run") return "";
-    const end = p.entries.at(-1)!.at;
-    const after = d.history.find((h) => Date.parse(h.at) > Date.parse(end) && !p.entries.includes(h))?.at;
-    return span((after ? Date.parse(after) : p.state === "live" || p.state === "you" ? Date.now() : Date.parse(end)) - Date.parse(first));
+    if (!d || !p || k === "run") return "";
+    const worked = p.entries.filter((h) => !h.stage.startsWith("Waiting"));
+    if (!worked.length) return "";
+    const now = p.state === "live" || p.state === "you" ? Date.now() : 0;
+    const until = (h: (typeof worked)[number]) => Date.parse(d.history[d.history.indexOf(h) + 1]?.at ?? "") || now || Date.parse(h.at);
+    return span(worked.reduce((sum, h) => sum + until(h) - Date.parse(h.at), 0));
   };
 }
