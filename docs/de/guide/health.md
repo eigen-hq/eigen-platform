@@ -9,11 +9,10 @@ Die Plattform überwacht sich selbst, damit du es nicht musst. Start, die erste 
 ## Start lesen
 
 1. Öffne Start, `https://console.cloud.example.com/`.
-2. Lies die Überschrift. Sie sagt „Alles läuft“, wie viele Dinge dich brauchen, oder was als Erstes ausgefallen ist („Wiki ist ausgefallen“). Die Zeile darunter ergänzt das eine, was du wissen solltest: was am letzten Tag ausgefallen war und wieder läuft, dass deine Daten noch keine Kopie haben, oder was dich besser schützen würde, mit einem Link dorthin.
+2. Lies die Überschrift. Sie sagt „Alles läuft“, wie viele Dinge dich brauchen, oder was als Erstes ausgefallen ist („Wiki ist ausgefallen“). Die Zeile darunter ergänzt das eine, was du wissen solltest: was am letzten Tag ausgefallen war und wieder läuft, dass deine Daten noch keine Kopie haben, dass dein Umzug läuft, was der Agent in seinem Brief empfiehlt, oder was dich besser schützen würde, mit einem Link dorthin.
 3. Beantworte die Karten darunter: eine Änderung, die auf dein OK wartet (**Ja, mach das**, **Nein**, **Später**), ein To-do von einem Agenten, eine Frage, ein Recht, um das er bittet, oder eine Anfrage aus dem Team. Änderungen und To-dos beantwortest du in der Karte, die anderen öffnen sich dort, wo du antwortest. Sind es mehr als zwei, führt der Link darunter zu allen.
-4. Du wolltest etwas Bestimmtes? Die Reihe darunter führt direkt hin: **Jemanden einladen**, **App hinzufügen**, **Etwas wiederherstellen**, **Nachweis für Prüfer** (für Admins).
-5. Unter **Was passiert ist** siehst du, was ausgefallen war und was sich seit deinem letzten Besuch geändert hat, mindestens einen Tag und höchstens eine Woche zurück. Die Zeilen laufen über diese Zeit, jede mit Namen und Zahl: was ausgefallen war, die Backups, was die Agenten und was Personen geändert haben. Darunter stehen die Ausfälle in Worten. Klicke auf einen für seine Seite.
-6. Sieh dir die Kacheln an: Apps, Backups, Sicherheit, Speicher und KI, jede mit einer Aussage und einem Bild. Eine rote braucht dich. Klicke auf eine Kachel für Einzelheiten und auf **Seite öffnen ›** für die Seite dazu. Alles andere findest du in der Leiste links.
+4. Du willst etwas Bestimmtes? Schreib es in das Feld unter der Überschrift, etwa „Tom fängt am Montag an“: Der Agent erledigt es. Die Knöpfe darunter führen direkt hin: **Jemanden einladen**, **App hinzufügen**, **Etwas wiederherstellen**, **Nachweis für Prüfer** (für Admins).
+5. Sieh dir die Kacheln an: Apps, Backups, Sicherheit, Speicher und KI, jede mit einer Aussage und einem Bild. Eine rote braucht dich. Klicke auf eine Kachel für Einzelheiten und auf **Seite öffnen ›** für die Seite dazu. Alles andere findest du in der Leiste links. Was geändert wurde und von wem, steht oben unter **Änderungen**.
 
 Ergebnis: Du weißt, ob alles in Ordnung ist, und wenn nicht, was fehlt und wer sich darum kümmert.
 

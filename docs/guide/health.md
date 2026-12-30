@@ -9,11 +9,10 @@ The cell watches itself, so you do not have to. Start, the console's front page,
 ## Read Start
 
 1. Open Start, `https://console.cell.example.com/`.
-2. Read the headline. It says "Everything is running", how many things need you, or the first thing that is down ("The wiki is down"). The line under it adds the one thing worth knowing: what was down in the last day and runs again, that your data has no copy yet, or what would protect you better, with a link there.
+2. Read the headline. It says "Everything is running", how many things need you, or the first thing that is down ("The wiki is down"). The line under it adds the one thing worth knowing: what was down in the last day and runs again, that your data has no copy yet, that your move is under way, what the agent recommends in its letter, or what would protect you better, with a link there.
 3. Answer the cards under it: a change that waits for your OK (**Yes, do it**, **No**, **Later**), a to-do an agent left for you, a question from an agent, a right it asks for, or a colleague's request. Changes and to-dos are answered in the card; the others open where you answer them. More than two: the link under them lists all.
-4. You came for something? The row under it leads right there: **Invite someone**, **Add an app**, **Restore something**, **Proof for an auditor** (admins).
-5. Under **What happened** you see what was down and what changed since you were last here, a day at least and a week at most. Its lines run over that time, each with its name and its number: what was down, the backups, what the agents changed and what people changed. Below stand the outages in words; press one for its page.
-6. Look at the tiles: Apps, Backups, Security, Storage and AI, each with one statement and a picture. A red one needs you. Press a tile for its detail, and **Open page ›** for the area's page. Everything else has its place in the bar on the left.
+4. You came for something? Say it in the box under the headline, for example "Tom starts on Monday": the agent does it. The ways under it lead right there: **Invite someone**, **Add an app**, **Restore something**, **Proof for an auditor** (admins).
+5. Look at the tiles: Apps, Backups, Security, Storage and AI, each with one statement and a picture. A red one needs you. Press a tile for its detail, and **Open page ›** for the area's page. Everything else has its place in the bar on the left. What was changed, and by whom, is under **Changes** at the top.
 
 Result: you know whether the cell is fine, and if not, what is wrong and who acts on it.
 
