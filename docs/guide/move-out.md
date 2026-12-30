@@ -16,7 +16,7 @@ Before you start: you need an admin role and a backup target (see [Set where bac
 
 Result: the folder `exports/<your domain>-<date>` in the backup target holds it all, with a `README.md` that says what is where. **Download** gives the same folder as one zip: it starts among your browser's downloads at once. Only an admin who is signed in can download it; a copied address opens for nobody. For many gigabytes, copying it straight from the target is faster.
 
-The export is **not encrypted**: whoever can read your backup target or the zip can read it, the apps' keys included. Keep both closed to others.
+The export is **not encrypted**: whoever can read your backup target or the zip can read it, the apps' keys included. Keep both closed to others. Only people's own assistants are encrypted in it, down to the names of their files: this cell's backup key, on its emergency sheet, opens them in a new cell.
 
 ## What is in the folder
 
@@ -26,7 +26,7 @@ The export is **not encrypted**: whoever can read your backup target or the zip 
 - `knowledge/`: what people and agents shared, one Markdown file each.
 - `settings/settings.json`: backups, update window, sign-in rules, mail domain.
 
-**What does not move** lists what stays behind, with the next step for each: passwords and second factors (people set new ones), the keys of your model providers, DNS records, programs built in the cell, and personal apps.
+**What does not move** lists what stays behind, with the next step for each: passwords and second factors (people set new ones), the keys of your model providers, DNS records, programs built in the cell, personal apps, and what people's assistants signed in to.
 
 ## Export by itself
 
@@ -36,11 +36,11 @@ Behind **Export everything**, next to **Export now**, pick **Monthly** or **Quar
 
 1. Install the new cell with the public installer and give it the same backup target as the old one, but a **Folder** of its own in it: the old one is locked with the old cell's backup key.
 2. On the new cell, open Backups, press **Restore something**, choose **Everything**, press **Open** on **Move or bring a cell here**, and find **Bring a cell here**. The old cell's export shows up with its size.
-3. Press **Look inside**. You see which apps come with their data, which stay as they are because an app of that name runs here already, and which cannot come and why. Nothing changes yet.
+3. Press **Look inside**. You see which apps come with their data, which stay as they are because an app of that name runs here already, and which cannot come and why. Are assistants locked? Enter the **Backup key** from the old cell's emergency sheet and press **Unlock**. Without it they stay behind, and you can start the move once more with it later. Nothing changes yet.
 4. Press **Bring it all in**. Groups, people, settings, knowledge, mail and then each app come in. Each app shows its steps as one line: Install, Keys, Files, Database, Start, Opens. Once it runs, its row says how much data came and **Open** opens it. You can close the page: the move goes on, also after a restart of the platform.
 5. Press **Send the invites**. Passwords never leave a cell, so each person sets a new password, and a second factor where your cell asks for one. Apps know everyone as before. Where the cell sends no mail, and for an address on the cell's own mail domain (that mailbox opens only after the first sign-in), the list shows a one-time password to hand over.
 
-A host, or whoever installs the new cell with a settings file, can leave steps 2 to 5 to the cell itself (`CELL_MOVE_IN`, see the installation guide).
+A host, or whoever installs the new cell with a settings file, can leave steps 2 to 5 to the cell itself (`CELL_MOVE_IN`, and `CELL_MOVE_IN_KEY` with the old backup key for people's assistants; see the installation guide).
 
 Then point your DNS records at the new cell, as **What does not move** says. To a new server under the same address, move without an export: passwords, phones and built apps then come along too ([Move the whole cell to a new server, or leave for good](https://get.eigen-platform.com/docs/guide/move-or-leave.md)).
 

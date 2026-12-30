@@ -97,6 +97,8 @@ Unter **Dein Assistent**:
 - **Jetzt aktualisieren** steht da, wenn es für ihn etwas Neues gibt. Über Nacht installiert es sich ohnehin von selbst. Vorher gibt es ein Backup, er ist ein paar Minuten weg und behält sein Gedächtnis.
 - **Entfernen** fragt noch einmal nach und nennt, was gelöscht wird: was er über dich gelernt hat, seine Termine, sein Postfach und jede Mail darin. **Ja, mit Gedächtnis entfernen** lässt sich nicht rückgängig machen. Du kannst später einen neuen einschalten, der bei null anfängt.
 
+Jede Nacht gibt es von ihm ein verschlüsseltes Backup: Gespräche, Gedächtnis, Gelerntes und Einstellungen. Ein Admin kann ihn auf den Stand einer Nacht zurückholen, aber nicht darin lesen. Zieht die Firma auf einen neuen Server, kommt er mit. Nicht im Backup sind Anmeldungen in seinem Browser, die Tools, die du verbunden hast, und installierte Programme. Nach einem Umzug meldest du ihn wieder an und verbindest die Tools neu.
+
 Er steht auch unter **Mit deinem Konto angemeldet**, mit seinem Namen. Meldest du ihn dort ab, arbeitet er nicht mehr in deinen Apps, bis du auf seiner Karte auf **Wieder anmelden** klickst.
 
 ## Die Assistenten im Team

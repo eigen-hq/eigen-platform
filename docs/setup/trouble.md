@@ -88,22 +88,32 @@ With the emergency sheet: [do what it says](https://get.eigen-platform.com/docs/
 
 **There is no emergency sheet**
 
-You need the backup key and the login of your cloud storage (S3). Without the key nobody can read the backups. On the new, empty server, with your values:
+You need the backup key and the login of the storage that holds the backups. Without the key nobody can read them. [Install](https://get.eigen-platform.com/docs/setup/install.md) on the new, empty server and type `backup` where it asks for the domain. People, settings and apps [come back by themselves](https://get.eigen-platform.com/docs/guide/lost-cell.md).
+
+**The same without questions, for scripts and AI**
+
+With your values:
 
 ```bash
 (umask 077; cat > /root/cell.env) <<'END'
 CELL_DOMAIN=cell.example.com
+CELL_MOVE_IN=backups
 CELL_BACKUP_PASSWORD=<backup key>
-CELL_BACKUP_S3_ENDPOINT=https://s3.example.com
-CELL_BACKUP_S3_REGION=eu-1
-CELL_BACKUP_S3_BUCKET=<bucket>
-CELL_BACKUP_S3_ACCESS_KEY=<access key>
-CELL_BACKUP_S3_SECRET_KEY=<secret key>
+CELL_BACKUP_SFTP_HOST=<server>
+CELL_BACKUP_SFTP_USER=<user name>
+CELL_BACKUP_SFTP_PASSWORD=<password>
 END
 curl -fsSL https://get.eigen-platform.com | CELL_SETTINGS_FILE=/root/cell.env bash
 ```
 
-People and settings are back when it ends. [Then bring in the apps](https://get.eigen-platform.com/docs/guide/lost-cell.md).
+For another storage, replace the three lines with `SFTP`:
+
+| Storage | Lines |
+|---|---|
+| S3 | `CELL_BACKUP_S3_ENDPOINT`, `_REGION`, `_BUCKET`, `_ACCESS_KEY`, `_SECRET_KEY` |
+| WebDAV | `CELL_BACKUP_WEBDAV_URL`, `_USER`, `_PASSWORD` |
+| Network drive (SMB) | `CELL_BACKUP_SMB_HOST`, `_SHARE`, `_USER`, `_PASSWORD` |
+| SFTP with an SSH key | `CELL_BACKUP_SFTP_KEY_FILE` instead of `_PASSWORD` |
 
 ## Start over
 

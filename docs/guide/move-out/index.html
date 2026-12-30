@@ -90,8 +90,8 @@
 <details class="i">
 <summary><span>More</span></summary>
 <p>Only an admin who is signed in can download it; a copied address opens for nobody. For many gigabytes, copying it straight from the target is faster.</p>
+<p>The export is <strong>not encrypted</strong>: whoever can read your backup target or the zip can read it, the apps’ keys included. Keep both closed to others. Only people’s own assistants are encrypted in it, down to the names of their files: this cell’s backup key, on its emergency sheet, opens them in a new cell.</p>
 </details>
-<p>The export is <strong>not encrypted</strong>: whoever can read your backup target or the zip can read it, the apps’ keys included. Keep both closed to others.</p>
 <details class="task">
 <summary>
 <div class="sl-heading-wrapper level-h2"><h2 id="what-is-in-the-folder">What is in the folder</h2><a class="sl-anchor-link" href="#what-is-in-the-folder"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “What is in the folder”</span></a></div>
@@ -117,7 +117,7 @@
 <p><code dir="auto">settings/settings.json</code>: backups, update window, sign-in rules, mail domain.</p>
 </li>
 </ul>
-<p><strong>What does not move</strong> lists what stays behind, with the next step for each: passwords and second factors (people set new ones), the keys of your model providers, DNS records, programs built in the cell, and personal apps.</p>
+<p><strong>What does not move</strong> lists what stays behind, with the next step for each: passwords and second factors (people set new ones), the keys of your model providers, DNS records, programs built in the cell, personal apps, and what people’s assistants signed in to.</p>
 </details>
 <details class="task">
 <summary>
@@ -137,7 +137,11 @@
 <p>On the new cell, open Backups, press <strong>Restore something</strong>, choose <strong>Everything</strong>, press <strong>Open</strong> on <strong>Move or bring a cell here</strong>, and find <strong>Bring a cell here</strong>. The old cell’s export shows up with its size.</p>
 </li>
 <li>
-<p>Press <strong>Look inside</strong>. You see which apps come with their data, which stay as they are because an app of that name runs here already, and which cannot come and why. Nothing changes yet.</p>
+<p>Press <strong>Look inside</strong>. You see which apps come with their data, which stay as they are because an app of that name runs here already, and which cannot come and why. Are assistants locked? Enter the <strong>Backup key</strong> from the old cell’s emergency sheet and press <strong>Unlock</strong>.</p>
+<details class="i">
+<summary><span>More</span></summary>
+<p>Without it they stay behind, and you can start the move once more with it later. Nothing changes yet.</p>
+</details>
 </li>
 <li>
 <p>Press <strong>Bring it all in</strong>. Groups, people, settings, knowledge, mail and then each app come in. Each app shows its steps as one line: Install, Keys, Files, Database, Start, Opens. Once it runs, its row says how much data came and <strong>Open</strong> opens it.</p>
@@ -154,7 +158,7 @@
 </details>
 </li>
 </ol>
-<p>A host, or whoever installs the new cell with a settings file, can leave steps 2 to 5 to the cell itself (<code dir="auto">CELL_MOVE_IN</code>, see the installation guide).</p>
+<p>A host, or whoever installs the new cell with a settings file, can leave steps 2 to 5 to the cell itself (<code dir="auto">CELL_MOVE_IN</code>, and <code dir="auto">CELL_MOVE_IN_KEY</code> with the old backup key for people’s assistants; see the installation guide).</p>
 <p>Then point your DNS records at the new cell, as <strong>What does not move</strong> says. To a new server under the same address, move without an export: passwords, phones and built apps then come along too (<a href="/docs/guide/move-or-leave/">Move the whole cell to a new server, or leave for good</a>).</p>
 <aside aria-label="Tip" class="starlight-aside starlight-aside--tip"><p class="starlight-aside__title" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="starlight-aside__icon"><path fill-rule="evenodd" d="M1.44 8.855v-.001l3.527-3.516c.34-.344.802-.541 1.285-.548h6.649l.947-.947c3.07-3.07 6.207-3.072 7.62-2.868a1.821 1.821 0 0 1 1.557 1.557c.204 1.413.203 4.55-2.868 7.62l-.946.946v6.649a1.845 1.845 0 0 1-.549 1.286l-3.516 3.528a1.844 1.844 0 0 1-3.11-.944l-.858-4.275-4.52-4.52-2.31-.463-1.964-.394A1.847 1.847 0 0 1 .98 10.693a1.843 1.843 0 0 1 .46-1.838Zm5.379 2.017-3.873-.776L6.32 6.733h4.638l-4.14 4.14Zm8.403-5.655c2.459-2.46 4.856-2.463 5.89-2.33.134 1.035.13 3.432-2.329 5.891l-6.71 6.71-3.561-3.56 6.71-6.711Zm-1.318 15.837-.776-3.873 4.14-4.14v4.639l-3.364 3.374Z" clip-rule="evenodd"/><path d="M9.318 18.345a.972.972 0 0 0-1.86-.561c-.482 1.435-1.687 2.204-2.934 2.619a8.22 8.22 0 0 1-1.23.302c.062-.365.157-.79.303-1.229.415-1.247 1.184-2.452 2.62-2.935a.971.971 0 1 0-.62-1.842c-.12.04-.236.084-.35.13-2.02.828-3.012 2.588-3.493 4.033a10.383 10.383 0 0 0-.51 2.845l-.001.016v.063c0 .536.434.972.97.972H2.24a7.21 7.21 0 0 0 .878-.065c.527-.063 1.248-.19 2.02-.447 1.445-.48 3.205-1.472 4.033-3.494a5.828 5.828 0 0 0 .147-.407Z"/></svg>Tip</p><div class="starlight-aside__content"><p>you can also ask in the ask box, for example “is our last export complete?” The agents read the exports and tell you what is in them.</p></div></aside>
 <p>If something fails: the part or app that failed says why under its row, and the rest goes on. A part that hung stops by itself, when its copy to the backup target made no progress for 10 minutes or after 12 hours, and says so. <strong>Show for technicians</strong> shows the copy’s last log lines, <strong>Try again</strong> starts a new export, and with <strong>Fix with agent</strong> Ops looks into it. Press <strong>Export now</strong> again once the cause is fixed.</p>

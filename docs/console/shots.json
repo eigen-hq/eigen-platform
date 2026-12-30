@@ -12,10 +12,6 @@
    "route": "/catalog",
    "page": "Catalog"
   },
-  "agents": {
-   "route": "/agents",
-   "page": "Agents"
-  },
   "analytics": {
    "route": "/agents",
    "page": "Agents"
@@ -24,17 +20,21 @@
    "route": "/apps",
    "page": "Your apps"
   },
-  "app-models": {
+  "agents": {
+   "route": "/agents",
+   "page": "Agents"
+  },
+  "app-map": {
    "route": "/apps",
+   "label": "What they do",
    "page": "Your apps"
   },
   "app-problems": {
    "route": "/apps",
    "page": "Your apps"
   },
-  "app-map": {
+  "app-models": {
    "route": "/apps",
-   "label": "What they do",
    "page": "Your apps"
   },
   "app-uses-app": {
@@ -61,17 +61,17 @@
    "route": "/backups",
    "page": "Backups"
   },
-  "backup-now": {
+  "backups": {
    "route": "/backups",
-   "label": "Every backup and setting",
    "page": "Backups"
   },
   "budget": {
    "route": "/ai",
    "page": "AI"
   },
-  "backups": {
+  "backup-now": {
    "route": "/backups",
+   "label": "Every backup and setting",
    "page": "Backups"
   },
   "cell-models": {
@@ -84,15 +84,15 @@
    "label": "Team and access",
    "page": "Team"
   },
-  "databases": {
-   "route": "/databases",
-   "label": "Give a tool access",
-   "page": "Databases"
-  },
   "data-protection": {
    "route": "/privacy",
    "label": "Find it out for me",
    "page": "Data protection"
+  },
+  "databases": {
+   "route": "/databases",
+   "label": "Give a tool access",
+   "page": "Databases"
   },
   "devices": {
    "route": "/devices",
@@ -103,14 +103,14 @@
    "route": "/changes",
    "page": "Changes"
   },
-  "duty": {
-   "route": "/ai",
-   "page": "AI"
-  },
   "dns-records": {
    "route": "/addresses",
    "label": "Connect",
    "page": "Addresses"
+  },
+  "duty": {
+   "route": "/ai",
+   "page": "AI"
   },
   "end-the-cell": {
    "route": "/backups",
@@ -149,12 +149,12 @@
    "route": "/machines",
    "page": "Machines"
   },
-  "mail": {
+  "mail-domain": {
    "route": "/mail",
    "label": "Address and sending",
    "page": "Mail"
   },
-  "mail-domain": {
+  "mail": {
    "route": "/mail",
    "label": "Address and sending",
    "page": "Mail"
@@ -168,14 +168,14 @@
    "label": "A key for a program",
    "page": "AI"
   },
-  "move-access-by-hand": {
-   "route": "/move",
-   "page": "Bring your company here"
-  },
   "models": {
    "route": "/ai",
    "label": "Change ›",
    "page": "AI"
+  },
+  "move-access-by-hand": {
+   "route": "/move",
+   "page": "Bring your company here"
   },
   "move-or-leave": {
    "route": "/backups",
@@ -205,13 +205,13 @@
    "label": "Your own app",
    "page": "Your apps"
   },
-  "own-tools": {
-   "route": "/assistant",
-   "page": "Your assistant"
-  },
   "own-assistant": {
    "route": "/assistant",
    "label": "Turn on",
+   "page": "Your assistant"
+  },
+  "own-tools": {
+   "route": "/assistant",
    "page": "Your assistant"
   },
   "phones": {
@@ -223,13 +223,13 @@
    "label": "Team and access",
    "page": "Team"
   },
-  "ports": {
-   "route": "/apps",
-   "page": "Your apps"
-  },
   "planned-work": {
    "route": "/machines",
    "page": "Machines"
+  },
+  "ports": {
+   "route": "/apps",
+   "page": "Your apps"
   },
   "reach-rules": {
    "route": "/apps",
@@ -392,15 +392,15 @@
    "label": "Ändern ›",
    "page": "KI"
   },
-  "company-name": {
-   "route": "/team",
-   "label": "Deine Firma",
-   "page": "Team"
-  },
   "data-protection": {
    "route": "/privacy",
    "label": "Finde es für mich heraus",
    "page": "Datenschutz"
+  },
+  "company-name": {
+   "route": "/team",
+   "label": "Deine Firma",
+   "page": "Team"
   },
   "databases": {
    "route": "/databases",
@@ -495,14 +495,14 @@
    "label": "Server wechseln",
    "page": "Backups"
   },
-  "move-your-company": {
-   "route": "/move",
-   "page": "Hol deine Firma hierher"
-  },
   "move-out": {
    "route": "/backups",
    "label": "Alles exportieren",
    "page": "Backups"
+  },
+  "move-your-company": {
+   "route": "/move",
+   "page": "Hol deine Firma hierher"
   },
   "office-devices": {
    "route": "/apps",
@@ -536,13 +536,13 @@
    "route": "/apps",
    "page": "Deine Apps"
   },
-  "ports": {
-   "route": "/apps",
-   "page": "Deine Apps"
-  },
   "planned-work": {
    "route": "/machines",
    "page": "Server"
+  },
+  "ports": {
+   "route": "/apps",
+   "page": "Deine Apps"
   },
   "reach-rules": {
    "route": "/apps",

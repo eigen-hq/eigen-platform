@@ -88,22 +88,32 @@ Mit dem Notfallblatt: [Tu, was darauf steht](https://get.eigen-platform.com/docs
 
 **Es gibt kein Notfallblatt**
 
-Du brauchst den Backup-Schlüssel und den Zugang zu deinem Cloud-Speicher (S3). Ohne den Schlüssel kann niemand die Backups lesen. Auf dem neuen, leeren Server, mit deinen Werten:
+Du brauchst den Backup-Schlüssel und den Zugang zum Speicher mit den Backups. Ohne den Schlüssel kann niemand sie lesen. [Installiere](https://get.eigen-platform.com/docs/de/setup/install.md) auf dem neuen, leeren Server und tippe bei der Frage nach der Domain `backup`. Personen, Einstellungen und Apps [kommen von selbst zurück](https://get.eigen-platform.com/docs/de/guide/lost-cell.md).
+
+**Dasselbe ohne Fragen, für Skripte und KI**
+
+Mit deinen Werten:
 
 ```bash
 (umask 077; cat > /root/cell.env) <<'END'
 CELL_DOMAIN=cloud.example.com
+CELL_MOVE_IN=backups
 CELL_BACKUP_PASSWORD=<Backup-Schlüssel>
-CELL_BACKUP_S3_ENDPOINT=https://s3.example.com
-CELL_BACKUP_S3_REGION=eu-1
-CELL_BACKUP_S3_BUCKET=<Bucket>
-CELL_BACKUP_S3_ACCESS_KEY=<Access Key>
-CELL_BACKUP_S3_SECRET_KEY=<Secret Key>
+CELL_BACKUP_SFTP_HOST=<Server>
+CELL_BACKUP_SFTP_USER=<Benutzername>
+CELL_BACKUP_SFTP_PASSWORD=<Passwort>
 END
 curl -fsSL https://get.eigen-platform.com | CELL_SETTINGS_FILE=/root/cell.env bash
 ```
 
-Danach sind Personen und Einstellungen zurück. [Hol dann die Apps herein](https://get.eigen-platform.com/docs/de/guide/lost-cell.md).
+Für einen anderen Speicher ersetzt du die drei Zeilen mit `SFTP`:
+
+| Speicher | Zeilen |
+|---|---|
+| S3 | `CELL_BACKUP_S3_ENDPOINT`, `_REGION`, `_BUCKET`, `_ACCESS_KEY`, `_SECRET_KEY` |
+| WebDAV | `CELL_BACKUP_WEBDAV_URL`, `_USER`, `_PASSWORD` |
+| Netzlaufwerk (SMB) | `CELL_BACKUP_SMB_HOST`, `_SHARE`, `_USER`, `_PASSWORD` |
+| SFTP mit SSH-Key | `CELL_BACKUP_SFTP_KEY_FILE` statt `_PASSWORD` |
 
 ## Noch einmal von vorn
 

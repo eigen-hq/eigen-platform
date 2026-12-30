@@ -72,7 +72,7 @@
 <p><strong>Memory.</strong> On 8 GB the platform takes most of it: the malware scan, voice input and reading aloud wait until a second machine brings room. The cell decides that by itself.</p>
 <p><strong>IPv6.</strong> Every cell runs IPv6 from its installation on, also on a server that has no IPv6 address yet. Once a machine gets one, from the provider or the office router, the cell uses it without a new installation: within minutes apps reach the devices in your network at their IPv6 addresses and the internet over IPv6, and with the next update (the same command, see Updates) the cell answers on the server’s IPv6 address from outside. The machines still talk to each other over IPv4, so their network needs nothing more. IPv6 must only be switched on in the server’s system, which it is by default; the installation says what to change if it is not. <code dir="auto">CELL_IPV6=0</code> installs a cell with IPv4 only, for good.</p>
 <p><strong>The sandbox.</strong> Every machine gets gVisor, the sandbox that people’s own apps and all image builds run in (<a href="/docs/guide/personal-apps/">personal apps</a>). The installation downloads it, checks it against its checksum and tries it on the machine; an update brings it to machines already in the cell, without restarting what runs. It needs no setting and no virtual machines. If it does not run on a machine, the installation stops and says so.</p>
-<p><strong>A lost cell.</strong> The same command on a new server brings it back: paste the code from the emergency sheet where it asks for the domain (<a href="/docs/guide/lost-cell/">Restore a lost cell</a>). Without a terminal, put <code dir="auto">CELL_RECOVERY_CODE=&lt;the code&gt;</code> into the <a href="#the-file-and-the-command">settings file</a>, alone: the sheet knows the domain. The person writes that file, since the code opens all backups. Without a sheet, the settings are the domain, <code dir="auto">CELL_BACKUP_PASSWORD</code> and <code dir="auto">CELL_BACKUP_S3_*</code>.</p>
+<p><strong>A lost cell.</strong> The same command on a new server brings it back: paste the code from the emergency sheet where it asks for the domain (<a href="/docs/guide/lost-cell/">Restore a lost cell</a>). Without a terminal, put <code dir="auto">CELL_RECOVERY_CODE=&lt;the code&gt;</code> into the <a href="#the-file-and-the-command">settings file</a>, alone: the sheet knows the domain. The person writes that file, since the code opens all backups. Without a sheet, type <code dir="auto">backup</code> there, or set the domain, <code dir="auto">CELL_MOVE_IN=backups</code>, <code dir="auto">CELL_BACKUP_PASSWORD</code> and the storage (<a href="/docs/setup/trouble/#the-server-is-lost">an example</a>).</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="the-command-and-its-options">The command and its options</h2><a class="sl-anchor-link" href="#the-command-and-its-options"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “The command and its options”</span></a></div>
 <div class="expressive-code"><link rel="stylesheet" href="/docs/_astro/ec.jd6ze.css"><script type="module" src="/docs/_astro/ec.0vx5m.js"></script><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="bash" class="wrap" style="--ecMaxLine:103ch"><code><div class="ec-line"><div class="code"><span style="--0:#FFA657;--1:#953800">curl</span><span style="--0:#F0F6FC;--1:#1F2328"> </span><span style="--0:#79C0FF;--1:#0550AE">-fsSL</span><span style="--0:#F0F6FC;--1:#1F2328"> </span><span style="--0:#A5D6FF;--1:#0A3069">https://get.eigen-platform.com</span><span style="--0:#F0F6FC;--1:#1F2328"> </span><span style="--0:#FF7B72;--1:#CA212D">|</span><span style="--0:#F0F6FC;--1:#1F2328"> </span><span style="--0:#FFA657;--1:#953800">bash</span><span style="--0:#F0F6FC;--1:#1F2328"> </span><span style="--0:#79C0FF;--1:#0550AE">-s</span><span style="--0:#F0F6FC;--1:#1F2328"> </span><span style="--0:#79C0FF;--1:#0550AE">--</span><span style="--0:#F0F6FC;--1:#1F2328"> </span><span style="--0:#79C0FF;--1:#0550AE">--on</span><span style="--0:#F0F6FC;--1:#1F2328"> </span><span style="--0:#A5D6FF;--1:#0A3069">root@203.0.113.10</span><span style="--0:#F0F6FC;--1:#1F2328"> </span><span style="--0:#79C0FF;--1:#0550AE">--domain</span><span style="--0:#F0F6FC;--1:#1F2328"> </span><span style="--0:#A5D6FF;--1:#0A3069">cell.example.com</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="curl -fsSL https://get.eigen-platform.com | bash -s -- --on root@203.0.113.10 --domain cell.example.com"><div></div></button></div></figure></div>
 <p>In a terminal it asks for what is missing. Without one, or with <code dir="auto">--no-input</code>, it stops before it changes anything and names what is missing.</p>
@@ -668,6 +668,21 @@
 <td>none, set it up in the console</td>
 </tr>
 <tr>
+<td><code dir="auto">CELL_BACKUP_SFTP_*</code></td>
+<td>A storage box or another SFTP server instead (<code dir="auto">HOST</code>, <code dir="auto">PORT</code>, <code dir="auto">USER</code>, and <code dir="auto">PASSWORD</code>, <code dir="auto">KEY_FILE</code> or <code dir="auto">KEY</code>, the key’s file in base64), at the first installation only. Before anything is installed it signs in there. If <code dir="auto">CELL_BACKUP_PASSWORD</code> opens backups of the same domain, that cell comes back, with S3 too (E-1786); with <code dir="auto">CELL_MOVE_IN=backups</code> one of any domain</td>
+<td>none; port 22</td>
+</tr>
+<tr>
+<td><code dir="auto">CELL_BACKUP_WEBDAV_*</code></td>
+<td>WebDAV instead: <code dir="auto">URL</code>, <code dir="auto">USER</code>, <code dir="auto">PASSWORD</code>, <code dir="auto">VENDOR</code> (<code dir="auto">nextcloud</code>, <code dir="auto">owncloud</code> or <code dir="auto">other</code>)</td>
+<td>none; <code dir="auto">other</code></td>
+</tr>
+<tr>
+<td><code dir="auto">CELL_BACKUP_SMB_*</code></td>
+<td>A share in the same network instead: <code dir="auto">HOST</code> (its address), <code dir="auto">PORT</code>, <code dir="auto">SHARE</code>, <code dir="auto">USER</code>, <code dir="auto">PASSWORD</code>, <code dir="auto">DOMAIN</code></td>
+<td>none; port 445</td>
+</tr>
+<tr>
 <td><code dir="auto">CELL_BACKUP_PREFIX</code></td>
 <td>The folder in the target. On a new cell name only an empty one, or the one a lost cell with the same backup key used (E-1784)</td>
 <td>the domain and a mark of the backup key, such as <code dir="auto">cell.example.com-4f2a9c</code>; kept by later runs</td>
@@ -699,7 +714,12 @@
 </tr>
 <tr>
 <td><code dir="auto">CELL_MOVE_IN</code></td>
-<td>The export the new cell brings in by itself (E-650): <code dir="auto">newest</code>, or an export’s folder in the backup target. A later run with the same value does nothing</td>
+<td>The export the new cell brings in by itself (E-650): <code dir="auto">newest</code>, or an export’s folder in the backup target. <code dir="auto">backups</code> stands for a lost cell’s backups, and stops the installation when the key opens none. A later run with the same value does nothing</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code dir="auto">CELL_MOVE_IN_KEY</code></td>
+<td>Secret. The backup key of the cell the export comes from, or the recovery code of its emergency sheet (E-1669): it opens people’s assistants, which lie encrypted in the export. Without it, or with a wrong one, everything else comes in and an admin enters it later under Backups</td>
 <td>none</td>
 </tr>
 <tr>

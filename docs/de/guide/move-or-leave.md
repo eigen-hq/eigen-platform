@@ -21,7 +21,9 @@ Du kannst auch im Fragefeld fragen, etwa „Wir wollen auf einen neuen Server, w
 
 Die Adresse, alle Apps mit ihren Daten und Schlüsseln, auch die auf der Plattform gebauten, alle Konten mit Passwort und Handy, die Postfächer, das Wissen, die Einstellungen und die Backups. Mails von außen warten solange und kommen auf dem neuen Server an.
 
-Zwei Dinge bleiben: Apps, die jemand für sich ausprobiert, und der Platz einer App. Lief eine App nur auf Servern an einem Standort oder auf vertrauenswürdigen und hat die neue Plattform keinen davon, läuft sie auf denen, die da sind. Die Mail am Ende nennt sie.
+Die persönlichen Assistenten ziehen mit Gesprächen, Gedächtnis, Gelerntem und Einstellungen um. Alle melden ihren auf dem neuen Server wieder an und verbinden seine Tools neu. Anmeldungen in seinem Browser und installierte Programme bleiben zurück.
+
+Zwei weitere Dinge bleiben: Apps, die jemand für sich ausprobiert, und der Platz einer App. Lief eine App nur auf Servern an einem Standort oder auf vertrauenswürdigen und hat die neue Plattform keinen davon, läuft sie auf denen, die da sind. Die Mail am Ende nennt sie.
 
 Die Apps sind weg, von dem Moment an, in dem die Plattform sie schließt, bis der neue Server läuft: etwa eine Stunde. Nimm einen Abend.
 
@@ -80,7 +82,7 @@ Was auf dem neuen Server gemacht wurde, und Mails, die dort ankamen, bleiben dor
 
 ## Mit einem Export umziehen
 
-Nimm diesen Weg, wenn die Plattform eine neue Adresse bekommt oder ein Hoster die neue installiert und den Speicher für Backups mitbringt. Klicke im Plan auf **Mit einem Export umziehen**. Alle legen dann neue Passwörter fest, und auf der Plattform gebaute Apps und persönliche Assistenten bleiben zurück.
+Nimm diesen Weg, wenn die Plattform eine neue Adresse bekommt oder ein Hoster die neue installiert und den Speicher für Backups mitbringt. Klicke im Plan auf **Mit einem Export umziehen**. Alle legen dann neue Passwörter fest, auf der Plattform gebaute Apps bleiben zurück, und persönliche Assistenten kommen nur mit dem Backup-Schlüssel der alten Plattform mit, der auf ihrem Notfallblatt steht.
 
 ### Den letzten Export machen
 
@@ -99,13 +101,13 @@ Nimm diesen Weg, wenn die Plattform eine neue Adresse bekommt oder ein Hoster di
 ### Alles hereinholen
 
 1. Klicke unter Backups auf **Etwas wiederherstellen**, dann auf **Alles**, dann auf **Plattform hierher holen**.
-2. Klicke bei deinem Export auf **Hineinsehen**. Du siehst, was mitkommt.
+2. Klicke bei deinem Export auf **Hineinsehen**. Du siehst, was mitkommt. Für die Assistenten gibst du den **Backup-Schlüssel** der alten Plattform ein und klickst auf **Entsperren**.
 3. Klicke auf **Alles hierher holen** und warte, bis jede App da ist. Die Seite kannst du schließen.
 4. Klicke auf **Einladungen senden**. Alle wählen ein neues Passwort und verbinden ihr Handy neu. Für alle, die nur ein Postfach auf dieser Plattform haben, zeigt die Liste ein Einmalpasswort: Gib es selbst weiter.
 5. Melde dich mit deinem alten Konto an und entferne das für den Umzug.
 6. Rolle die Apps, die auf der alten Plattform gebaut wurden, neu aus ([Eine eigene App installieren](https://get.eigen-platform.com/docs/de/guide/own-apps.md)). Behalte die alte Plattform, bis ihre Daten dort sind, wo du sie brauchst.
 7. Mit eigenem Mailserver: Öffne Mail und ändere beim DNS-Anbieter jeden Eintrag, der nicht **Eingetragen** ist. Verschickt der alte Server noch Mail, etwa für deine Website, nenne in SPF beide Adressen. Erstelle neue Mail-Passwörter für die Mailprogramme im Team ([Postfächer einrichten](https://get.eigen-platform.com/docs/de/guide/mailboxes.md)).
-8. Beende die alte Plattform mit `sudo cell-remove --purge` und lösche den Export aus dem Speicher. Er ist nicht verschlüsselt.
+8. Beende die alte Plattform mit `sudo cell-remove --purge` und lösche den Export aus dem Speicher. Bis auf die Assistenten ist er nicht verschlüsselt.
 
 Du willst auf der alten Plattform bleiben? Richte die Adresse zurück und klicke auf der Seite Mail oder im ersten Schritt des Plans auf **Mails wieder annehmen**.
 
@@ -115,7 +117,7 @@ Du ziehst mit einem Export um, mit diesen Unterschieden:
 
 - Liegen deine Backups im Speicher des Hosters, beginnt der Plan mit einem eigenen Backup-Ziel: Jener Speicher endet mit deinem Vertrag, und der letzte Export darin auch. Klicke auf **Eigenen Speicherort wählen**. Der Schritt verschwindet, sobald die Backups dorthin gehen.
 - Zugriff auf den Server brauchst du nicht. Den Namen der Plattform, falls er vom Namensdienst stammt, lädst du im Plan mit **names.env herunterladen** herunter. Leg die Datei auf dem neuen Server als `/etc/cell/names.env` ab, bevor du dort installierst. Wer sie hat, bestimmt, wohin deine Adresse führt.
-- Der Hoster kann die neue Plattform schon bei der Installation alles hereinholen lassen (`CELL_MOVE_IN`). Dann bekommen alle ihre Einladung per Mail, und die Admins eine Mail, was kam und was fehlt.
+- Der Hoster kann die neue Plattform schon bei der Installation alles hereinholen lassen (`CELL_MOVE_IN`, mit dem alten Backup-Schlüssel in `CELL_MOVE_IN_KEY`). Dann bekommen alle ihre Einladung per Mail, und die Admins eine Mail, was kam und was fehlt.
 - Statt die Plattform selbst zu entfernen, kündigst du im letzten Schritt beim Hoster. Er löscht sie dann mitsamt den Servern. Hast du einen eigenen Server hinzugefügt, führe dort vorher `sudo cell-remove` aus.
 
 Übernimmst du den Server mitsamt der Plattform, und nur der Hoster geht, führt er die Installation noch einmal mit `CELL_HOSTING=none` aus. Sein Vertrag und sein Support-Konto sind dann von der Plattform verschwunden, und am Ende steht, was vielleicht noch ihm gehört: SSH-Schlüssel auf dem Server, das Backup-Ziel und der Zugang zum Mailserver. Ersetze, was nicht dir gehört.

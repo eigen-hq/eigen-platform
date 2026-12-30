@@ -16,7 +16,7 @@ Bevor du anfängst: Du brauchst die Rolle Admin und ein Backup-Ziel (siehe [Den 
 
 Ergebnis: Der Ordner `exports/<your domain>-<date>` im Backup-Ziel enthält alles, mit einer `README.md`, die sagt, was wo liegt. **Herunterladen** gibt dir denselben Ordner als ein Zip, sofort bei den Downloads deines Browsers. Herunterladen kann ihn nur ein angemeldeter Admin, eine kopierte Adresse öffnet sich für niemanden. Bei vielen Gigabyte ist es schneller, ihn direkt aus dem Ziel zu kopieren.
 
-Der Export ist **unverschlüsselt**: Wer dein Backup-Ziel oder das Zip lesen kann, liest auch ihn, mitsamt den Schlüsseln der Apps. Halte beide unter Verschluss.
+Der Export ist **unverschlüsselt**: Wer dein Backup-Ziel oder das Zip lesen kann, liest auch ihn, mitsamt den Schlüsseln der Apps. Halte beide unter Verschluss. Nur die persönlichen Assistenten sind darin verschlüsselt, bis hin zu den Namen ihrer Dateien: Auf einer neuen Plattform öffnet sie der Backup-Schlüssel dieser Plattform, der auf ihrem Notfallblatt steht.
 
 ## Was in dem Ordner ist
 
@@ -26,7 +26,7 @@ Der Export ist **unverschlüsselt**: Wer dein Backup-Ziel oder das Zip lesen kan
 - `knowledge/`: was Personen und Agenten geteilt haben, je eine Markdown-Datei.
 - `settings/settings.json`: Backups, Zeitfenster für Updates, Regeln für die Anmeldung, Mail-Domain.
 
-**Was nicht mitkommt** führt auf, was zurückbleibt, jeweils mit dem nächsten Schritt: Passwörter und zweite Faktoren (alle legen neue fest), die Schlüssel deiner Modellanbieter, DNS-Einträge, auf der Plattform gebaute Programme und persönliche Apps.
+**Was nicht mitkommt** führt auf, was zurückbleibt, jeweils mit dem nächsten Schritt: Passwörter und zweite Faktoren (alle legen neue fest), die Schlüssel deiner Modellanbieter, DNS-Einträge, auf der Plattform gebaute Programme, persönliche Apps und die Anmeldungen der Assistenten.
 
 ## Von selbst exportieren
 
@@ -36,11 +36,11 @@ Wähle unter **Alles exportieren** neben **Jetzt exportieren** **Monatlich** ode
 
 1. Installiere die neue Plattform mit dem öffentlichen Installer und gib ihr dasselbe Backup-Ziel wie der alten, darin aber einen eigenen **Ordner**: Der alte ist mit dem Backup-Schlüssel der alten Plattform verschlossen.
 2. Öffne dort Backups, klicke auf **Etwas wiederherstellen**, wähle **Alles**, klicke bei **Umziehen oder hierher holen** auf **Öffnen** und geh zu **Plattform hierher holen**. Der Export der alten erscheint mit seiner Größe.
-3. Klicke auf **Hineinsehen**. Du siehst, welche Apps mit ihren Daten kommen, welche bleiben, wie sie sind, weil hier schon eine App mit dem Namen läuft, und welche nicht kommen können und warum. Noch ändert sich nichts.
+3. Klicke auf **Hineinsehen**. Du siehst, welche Apps mit ihren Daten kommen, welche bleiben, wie sie sind, weil hier schon eine App mit dem Namen läuft, und welche nicht kommen können und warum. Sind Assistenten gesperrt, gib den **Backup-Schlüssel** vom Notfallblatt der alten Plattform ein und klicke auf **Entsperren**. Ohne ihn bleiben sie zurück, und du kannst den Umzug später mit ihm noch einmal starten. Noch ändert sich nichts.
 4. Klicke auf **Alles hierher holen**. Gruppen, Personen, Einstellungen, Wissen, Mail und dann jede App kommen herein. Jede App zeigt ihre Schritte in einer Zeile: Installieren, Schlüssel, Dateien, Datenbank, Start, Bereit. Läuft sie, sagt ihre Zeile, wie viele Daten kamen, und **Öffnen** öffnet sie. Du kannst die Seite schließen: Es geht weiter, auch nach einem Neustart der Plattform.
 5. Klicke auf **Einladungen senden**. Passwörter verlassen eine Plattform nie, deshalb legen alle ein neues fest, und einen zweiten Faktor, wo ihr einen verlangt. Die Apps kennen alle wie bisher. Verschickt die Plattform keine Mails, oder liegt eine Adresse auf ihrer eigenen Mail-Domain (das Postfach öffnet sich erst nach der ersten Anmeldung), zeigt die Liste ein Einmalpasswort zum Weitergeben.
 
-Ein Hoster, oder wer die neue Plattform mit einer Einstellungsdatei installiert, kann die Schritte 2 bis 5 ihr selbst überlassen (`CELL_MOVE_IN`, siehe die Installationsanleitung).
+Ein Hoster, oder wer die neue Plattform mit einer Einstellungsdatei installiert, kann die Schritte 2 bis 5 ihr selbst überlassen (`CELL_MOVE_IN`, und `CELL_MOVE_IN_KEY` mit dem alten Backup-Schlüssel für die Assistenten, siehe die Installationsanleitung).
 
 Richte danach deine DNS-Einträge auf die neue Plattform, wie es **Was nicht mitkommt** sagt. Auf einen neuen Server mit derselben Adresse ziehst du ohne Export um: Dann kommen auch Passwörter, Handys und selbst gebaute Apps mit ([Den Server wechseln oder ganz aufhören](https://get.eigen-platform.com/docs/de/guide/move-or-leave.md)).
 
