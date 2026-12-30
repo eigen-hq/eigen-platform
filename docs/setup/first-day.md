@@ -12,6 +12,8 @@ Your account, your apps, backups and mail. Then it runs by itself.
 
 ## Your apps
 
+Coming from another server with Eigen? Press **We have a cell already** and [bring everything in](https://get.eigen-platform.com/docs/guide/move-or-leave.md).
+
 Say in one sentence what your company does, for example "We are a carpentry with 12 people, we write quotes and need a place for files." You get a list of apps that fit. Leave out what you do not want and say yes. They install while you go on.
 
 It then asks for three logins only you have. You can skip each one and do it later.
