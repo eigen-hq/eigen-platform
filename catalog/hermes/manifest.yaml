@@ -1524,7 +1524,7 @@ spec:
 
 
             def look_around(told=False):
-                """Whether there was something new, and whether something waits for its turn. told: mail came."""
+                """Whether there was something new, and in how many seconds it has to look once more for what waits, or 0. told: mail came."""
                 from cron.executions import live_executions
                 from cron.jobs import list_jobs, trigger_job
                 from tools.registry import registry
@@ -1532,19 +1532,19 @@ spec:
                 jobs = list_jobs(include_disabled=True)
                 job = next((j for j in jobs if j.get("name") == LOOK), None)
                 if not job or not job.get("enabled", True) or job.get("state") == "paused" or not awake():
-                    return False, False
+                    return False, 0
                 theirs = "; ".join(f'{j.get("name")}: {str(j.get("prompt"))[:200]}' for j in jobs if j.get("name") not in SHIPPED and j.get("enabled", True))[:1500]
                 was = kept(WATCH, {})
                 # At the weekend only for what they asked for, and for what it said it would come back to.
                 if datetime.now().weekday() > 4 and not theirs and not was.get("due") and not any(w.get("again") and w["again"] <= time.time() for w in pieces()):
-                    return False, False
+                    return False, 0
                 today = f"{datetime.now():%Y-%m-%d}"
                 if was.get("day") != today:
                     was = {"day": today, "wakes": 0, "asks": 0, "seen": was.get("seen", {}), "came": was.get("came", [])}
                 # The brief tells of the night: what comes before it only counts as seen.
                 brief = next((j for j in jobs if j.get("name") == "Morning brief" and j.get("enabled", True) and j.get("state") != "paused"), None)
                 if live_executions([j["id"] for j in jobs if j is brief or j.get("name") == "Welcome"]):
-                    return False, True
+                    return False, 3 * SETTLES
                 comes = brief and brief.get("next_run_at")
                 later = bool(comes) and datetime.fromisoformat(comes).astimezone().date() == datetime.now().date()
                 news, seen = [], {}
@@ -1577,7 +1577,8 @@ spec:
                     owed, waited = owed and unseen, waited and unseen
                 elif news:
                     owed = waited = False
-                if waited and not later and not was["came"] and was.get("blind", 0) < 2:
+                blind = waited and not later and not was["came"] and was.get("blind", 0) < 2
+                if blind:
                     was["blind"], owed = was.get("blind", 0) + 1, False
                     was["came"] = ["Mail came for your person, and nothing you read so far shows it: look for it in their mailbox."]
                 if owed and not was["came"]:
@@ -1594,13 +1595,18 @@ spec:
                     if due:
                         keep(WORK, all)
                 was["due"] = was.get("due", []) + due
-                go = (was["due"] or was["came"] and was["wakes"] < WAKES) and time.time() - was.get("woke", 0) > APART and not live_executions([job["id"]])
+                owes = bool(was["due"] or was["came"] and was["wakes"] < WAKES)
+                rests = was.get("woke", 0) + APART - time.time()
+                # A start takes up to a minute to begin, and until then what it is for still stands here.
+                go = owes and rests <= 0 and time.time() - was.get("starts", 0) > 600 and not live_executions([job["id"]])
                 if go:
-                    was.update(wakes=was["wakes"] + 1, woke=time.time())
+                    # One that looks for a mail nobody saw yet may not find it. The mail itself then starts
+                    # it at once and not twenty minutes later (E-1663).
+                    was.update(wakes=was["wakes"] + 1, starts=time.time(), **({} if blind else {"woke": time.time()}))
                 keep(WATCH, was)
                 if go:
                     trigger_job(job["id"])
-                return bool(news) and not was.get("mail"), bool(not go and (was["due"] or was["came"] and was["wakes"] < WAKES))
+                return bool(news) and not was.get("mail"), max(rests, 3 * SETTLES) if owes and not go else 3 * SETTLES if go and blind else 0
 
 
             def came(id):
@@ -1613,7 +1619,7 @@ spec:
                 if not was.get("came") and not was.get("due"):
                     return ""
                 due = "".join(f"\n\n[{x}]" for x in was.get("due", []))
-                keep(WATCH, {**was, "came": [], "due": []})
+                keep(WATCH, {**was, "came": [], "due": [], "starts": 0})
                 if not was.get("came"):
                     return due
                 return due + "\n\n[This just came in the apps of your person, and it is why you start now; the rest waits for your next look:\n" + "\n".join(was["came"]) + "]"
@@ -1647,7 +1653,7 @@ spec:
                         news, waits = look_around(told)
                         gap = SOON if news or told else min(gap * 2, SELDOM)
                         if waits:
-                            then = [APART or 1]
+                            then = [waits, *then]
                         elif told and not news:
                             then = [60, 300]
                         elif news:
