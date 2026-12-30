@@ -45,7 +45,7 @@ Behind **Export everything**, next to **Export now**, pick **Monthly** or **Quar
 
 A host, or whoever installs the new cell with a settings file, can leave steps 2 to 5 to the cell itself (`CELL_MOVE_IN`, see the installation guide).
 
-Then point your DNS records at the new cell, as **What does not move** says. For the whole move with its plan, from the final export to ending the old cell, see Guide: Move the whole cell to a new server, or leave for good.
+Then point your DNS records at the new cell, as **What does not move** says. To a new server under the same address, move without an export: passwords, phones and built apps then come along too (Guide: Move the whole cell to a new server, or leave for good).
 
 Tip: you can also ask in the ask box, for example "is our last export complete?" The agents read the exports and tell you what is in them.
 

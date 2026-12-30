@@ -187,6 +187,12 @@ Take the machine {name} out of the cell
 What runs on it moves to the other machines first. After that nothing of the cell is on it.
   Was darauf läuft, zieht zuerst auf die anderen Server um. Danach liegt darauf nichts mehr von euch.
 
+Move the whole cell to the new server
+  Die ganze Plattform auf den neuen Server umziehen
+
+Every app, the sign-in and the mail are away from the last step on until the new server is up. Nothing is deleted: this server keeps its data, and you can go back to it.
+  Alle Apps, die Anmeldung und die Mail sind vom letzten Schritt an weg, bis der neue Server läuft. Gelöscht wird nichts: Dieser Server behält seine Daten, und ihr könnt zu ihm zurück.
+
 Give up the machine {name} for good
   Den Server {name} endgültig aufgeben
 

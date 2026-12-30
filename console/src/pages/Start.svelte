@@ -311,7 +311,7 @@
     // What happens inside an app wears its sign, whoever asks (E-1216).
     const inApp = i.kind === "app" || i.inApp;
     const a = inApp ? d?.apps.find((x) => x.name === i.app) : undefined;
-    const lead: Row["lead"] = inApp ? { app: { title: i.appTitle ?? a?.title ?? i.app ?? "", mark: a && markOf(a), state: "" } } : i.by.kind === "person" ? { face: initials(nameOf(i.by.name)) } : i.kind === "alert" || i.kind === "attack" || i.kind === "breach" ? { icon: "shield" } : i.kind === "hold" || i.kind === "pause" ? { icon: "mail" } : { agent: true };
+    const lead: Row["lead"] = inApp ? { app: { title: i.appTitle ?? a?.title ?? i.app ?? "", mark: a && markOf(a), state: "" } } : i.by.kind === "person" ? { face: initials(nameOf(i.by.name)) } : i.kind === "alert" || i.kind === "attack" || i.kind === "breach" ? { icon: "shield" } : i.id === "move-arrives" ? { icon: "server" } : i.kind === "hold" || i.kind === "pause" ? { icon: "mail" } : { agent: true };
     if (c) return { q: named(c, title(c.app)), means: goes(c), why: c.reason || (c.removal ? "" : safety(c)), lead };
     const t = todoOf(i);
     if (t) return { q: t.title, why: `${t.why}${t.who ? ` For ${t.who}.` : ""}`, lead };

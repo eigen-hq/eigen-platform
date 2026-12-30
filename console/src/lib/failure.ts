@@ -49,6 +49,7 @@ const PAGES: Record<string, [href: string, label: string]> = {
   getModels: ["/ai", "Open AI"],
   setMail: ["/mail", "Set up mail"],
   getMail: ["/mail", "Open Mail"],
+  getMoveIn: ["/backups", "See how far it is"],
   listUpdates: ["/updates", "See the updates"],
 };
 

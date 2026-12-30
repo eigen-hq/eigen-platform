@@ -64,6 +64,9 @@ Set up mail
 Open Mail
   Mail öffnen
 
+See how far it is
+  Stand ansehen
+
 See the updates
   Updates ansehen
 

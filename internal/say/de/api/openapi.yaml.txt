@@ -787,14 +787,29 @@ deletes the export for good
 A complete export as one zip, streamed from the backup target: nothing of it is kept on the cell
   Ein vollständiger Export als eine ZIP-Datei, direkt vom Ziel der Backups: Hier bleibt nichts davon liegen
 
-The plan for moving the whole cell to a new server, or for leaving for good, worked out from the cell: what goes along (from the newest complete export), about how long people cannot work, what they notice, what is at risk, what does not move, and the steps from the final export to the end of this cell, each with who does it (`where`) and, outside the cell, what to type
-  Der Plan für den Umzug der ganzen Plattform auf einen neuen Server oder für den Abschied, ausgearbeitet für diese hier: was mitkommt (aus dem neuesten vollständigen Export), wie lange etwa niemand arbeiten kann, was alle davon merken, was schiefgehen kann, was nicht umzieht, und die Schritte vom letzten Export bis zum Ende hier, jeweils damit, wer ihn tut (`where`), und außerhalb der Plattform damit, was einzutippen ist
+The plan for moving the whole cell to a new server, or for leaving for good, worked out from the cell, and how far the move is
+  Der Plan für den Umzug der ganzen Plattform auf einen neuen Server oder für den Abschied, und wie weit der Umzug ist
+
+Starts the move to a new server
+  Startet den Umzug auf einen neuen Server
+
+shuts every app for about an hour
+  schließt alle Apps für etwa eine Stunde
+
+Calls the move off: the apps open again and mail comes in
+  Bricht den Umzug ab: Die Apps gehen wieder auf, und Mail kommt an
 
 Ends the whole cell: every app, the sign-in, the mail and this API stop within a few minutes
   Beendet die ganze Plattform: Alle Apps, die Anmeldung, die Mails und diese Schnittstelle hören in wenigen Minuten auf
 
 ends the whole cell for everyone
   beendet die ganze Plattform für alle
+
+Mails everyone with an account when the apps are away for the move to a new server and for how long, each in their language
+  Schreibt allen mit einem Konto, wann und wie lange die Apps wegen des Umzugs auf einen neuen Server nicht erreichbar sind, jedem in seiner Sprache
+
+Mails everyone who was told of a move that the apps stay up
+  Schreibt allen, denen ein Umzug angekündigt wurde, dass die Apps erreichbar bleiben
 
 The cell's name from the naming service as the file names.env, which the new server needs as /etc/cell/names.env before the cell is installed there, so the address stays
   Der Name der Plattform vom Namensdienst als Datei names.env, die der neue Server als /etc/cell/names.env braucht, bevor die Plattform dort installiert wird, damit die Adresse bleibt
@@ -986,7 +1001,7 @@ deletes the file for good
   löscht die Datei endgültig
 
 Connects a tool outside the cell with the caller's own account there, or signs it in again: by the name it has in the list of tools, or by its MCP address
-  Verbindet ein Tool außerhalb der Zelle mit dem eigenen Konto dort oder meldet es neu an: über seinen Namen aus der Liste oder über seine MCP-Adresse
+  Verbindet ein Tool außerhalb der Plattform mit dem eigenen Konto dort oder meldet es neu an: über seinen Namen aus der Liste oder über seine MCP-Adresse
 
 Disconnects a tool of the caller: their assistants no longer reach it, and its access is given back
   Trennt ein eigenes Tool: Die eigenen Assistenten erreichen es nicht mehr, und der Zugang wird zurückgegeben

@@ -119,6 +119,38 @@ func TestIdle(t *testing.T) {
 	}
 }
 
+// A server that fails for a moment is asked again; what it refuses is not.
+func TestAsksAgain(t *testing.T) {
+	was := waits
+	waits = []time.Duration{time.Millisecond, time.Millisecond}
+	defer func() { waits = was }()
+	asked := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked++
+		b, _ := io.ReadAll(r.Body)
+		switch {
+		case r.URL.Path == "/b/refused":
+			w.WriteHeader(http.StatusForbidden)
+		case r.URL.Path == "/b/down" || asked < 3:
+			w.WriteHeader(http.StatusInternalServerError)
+		case string(b) != "hello":
+			t.Errorf("the last try brought %q", b)
+		}
+	}))
+	defer srv.Close()
+	c := &Client{URL: srv.URL, KeyID: "k", Secret: "s"}
+	for _, tc := range []struct {
+		key  string
+		asks int
+		ok   bool
+	}{{"moment", 3, true}, {"refused", 1, false}, {"down", 3, false}} {
+		asked = 0
+		if err := c.PutBytes(context.Background(), "b", tc.key, []byte("hello")); (err == nil) != tc.ok || asked != tc.asks {
+			t.Errorf("%s: %v after %d requests", tc.key, err, asked)
+		}
+	}
+}
+
 // A rule of the bucket counts when it takes away what lies under the folder,
 // and the soonest of them (E-1064).
 func TestTakes(t *testing.T) {

@@ -2279,6 +2279,9 @@ source "$here/remove.sh"
 # Where people look for their backups once the cell is gone (E-1860).
 check "the place of the backups names the storage and the folder" "https://s3.example/acme/cell" \
   "$(remove_secret() { case $2 in root) printf acme/cell ;; *) printf '[target]\ntype = s3\nendpoint = https://s3.example\n' ;; esac; }; remove_where)"
+# Deleting the old server on the new one by mistake (E-1864).
+check "a cell that came from another server says since when" "2026-12-30" "$(remove_kube() { printf 2026-12-30T17:04:05Z; }; remove_moved)"
+check "a cell that began here says nothing" "" "$(remove_kube() { :; }; remove_moved)"
 r=$tmp/machine
 mkdir -p "$r/etc/cell" "$r/usr/local/sbin" "$r/etc/systemd/system" "$r/var/lib/longhorn/replicas" "$r/etc/iscsi" "$r/usr/local/bin" "$r/etc/apparmor.d/disable"
 touch "$r/etc/cell/install.env" "$r/usr/local/sbin/cell-watchdog" "$r/etc/systemd/system/cell-watchdog.timer" "$r/var/log-not-ours"

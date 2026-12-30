@@ -27,7 +27,7 @@ It then asks for three logins only you have. Each can wait.
 <details>
 <summary>You come from another server with Eigen</summary>
 
-Press **Look around first** and [bring everything in](../guide/move-or-leave.md).
+You entered the code of your old one? Sign in as before, everything comes by itself. With an export, press **Look around first** and [bring everything in](../guide/move-or-leave.md).
 
 </details>
 

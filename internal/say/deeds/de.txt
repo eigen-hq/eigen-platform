@@ -28,6 +28,8 @@ allowDeploy
   Über Verbindungen von der Plattform nach außen entscheiden
 allowDevice
   Einen unsicheren Computer zulassen
+announceMove
+  Den Umzug allen ankündigen
 answerAssistantWork
   Dem eigenen Assistenten ein Ja oder Nein geben
 answerMyRequest
@@ -708,10 +710,14 @@ startExportDownload
   Einen Export von allem herunterladen
 startMoveIn
   Den Einzug beginnen
+startMoveOut
+  Den Umzug auf einen neuen Server starten
 startMyTalk
   Dem eigenen Assistenten schreiben
 startSwitchover
   Den Umzug vom alten Anbieter beginnen
+stopMoveOut
+  Den Umzug auf einen neuen Server stoppen
 stopMyTalk
   Den eigenen Assistenten stoppen
 stopSwitchover
@@ -796,5 +802,7 @@ uploadAttachment
 uploadDeploy
   Die Dateien von {on} hochladen
   Die Dateien von der Plattform hochladen
+withdrawMove
+  Den Umzug bei allen absagen
 withdrawMyRequest
   Die eigene Anfrage zurückziehen

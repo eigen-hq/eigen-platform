@@ -1,0 +1,62 @@
+This server goes on as before
+  Dieser Server läuft weiter wie bisher
+
+The mail server does not stop
+  Der Mailserver hält nicht an
+
+Look at the Mail page, then start the move again
+  Sieh auf der Seite Mail nach und starte den Umzug dann noch einmal
+
+what arrives now would stay behind here
+  was jetzt ankommt, bliebe hier zurück
+
+The program of {called} could not be saved
+  Das Programm von {called} ließ sich nicht sichern
+
+Start the move again in a few minutes
+  Starte den Umzug in ein paar Minuten noch einmal
+
+it was built here and lies nowhere else
+  es wurde hier gebaut und liegt sonst nirgends
+
+{called} is paused and has no backup
+  {called} ist pausiert und hat kein Backup
+
+Start {called}, or remove it, then start the move again
+  Starte {called} oder entferne sie, dann starte den Umzug noch einmal
+
+its data would not arrive on the new server
+  ihre Daten kämen auf dem neuen Server nicht an
+
+before the move to a new server
+  vor dem Umzug auf einen neuen Server
+
+The backup of {broken} did not work
+  Das Backup von {broken} hat nicht geklappt
+
+without it the data would not arrive on the new server
+  ohne es kämen die Daten nicht auf dem neuen Server an
+
+Open its page and set it right, then start the move again
+  Öffne die Seite der App, behebe das und starte den Umzug dann noch einmal
+
+The mailboxes could not be saved
+  Die Postfächer ließen sich nicht sichern
+
+without them the mail would not arrive on the new server
+  ohne sie käme die Mail nicht auf dem neuen Server an
+
+The cell has no place for backups any more
+  Die Plattform hat keinen Speicherort für Backups mehr
+
+Set one under Backups, then start the move again
+  Wähle unter Backups einen und starte den Umzug dann noch einmal
+
+the new server starts from what lies there
+  der neue Server beginnt mit dem, was dort liegt
+
+The accounts and settings could not be saved
+  Die Konten und Einstellungen ließen sich nicht sichern
+
+without them nobody could sign in on the new server
+  ohne sie könnte sich auf dem neuen Server niemand anmelden

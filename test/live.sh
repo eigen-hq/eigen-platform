@@ -66,4 +66,4 @@ export KEYCLOAK_TEST_URL=http://127.0.0.1:25433 KEYCLOAK_TEST_SECRET=throwaway S
   STALWART_TEST_URL=http://127.0.0.1:25434 STALWART_TEST_PASSWORD=throwaway STALWART_TEST_SMTP=127.0.0.1:25435 \
   STALWART_TEST_MX=127.0.0.1:25436 STALWART_TEST_SMTP25=127.0.0.1:25436 STALWART_TEST_IMAP=127.0.0.1:25437 NO_PROXY="127.0.0.1,${NO_PROXY:-}"
 go test -count=1 "$@" ./internal/keycloak ./internal/stalwart ./internal/s3 ./internal/health
-RCLONE_TEST_CONTAINER=cell-live-s3 go test -count=1 -run '^TestLive' ./internal/controller
+RESTIC_TEST_IMAGE=$(loaded "restic/restic:$(sed -n 's/^RESTIC_VERSION=//p' deploy/versions.env)") RCLONE_TEST_CONTAINER=cell-live-s3 go test -count=1 -run '^TestLive' ./internal/controller

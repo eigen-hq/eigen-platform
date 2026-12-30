@@ -1,0 +1,23 @@
+Every mailbox comes back from the backups
+  Alle Postfächer kommen aus den Backups zurück
+
+The mailboxes did not come back. Their backups are kept: restore the newest one on the Mail page
+  Die Postfächer sind nicht zurückgekommen. Ihre Backups bleiben erhalten: Stelle das neueste auf der Seite Mail wieder her
+
+Every mailbox is here
+  Alle Postfächer sind da
+
+The new server sends no mail yet
+  Der neue Server verschickt noch keine Mail
+
+The cell tries again every few minutes and goes on by itself once it works.
+  Die Plattform versucht es alle paar Minuten noch einmal und macht von selbst weiter, sobald es geht.
+
+The cell looks for them in your backups.
+  Die Plattform sucht sie in euren Backups.
+
+{#here} of {#all} are here. The admins get a mail once all are.
+  {here} von {all} sind da. Die Admins bekommen eine Mail, sobald alle da sind.
+
+The apps are coming back
+  Die Apps kommen zurück
