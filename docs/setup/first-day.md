@@ -28,7 +28,7 @@ Press **Look around first** and [bring everything in](https://get.eigen-platform
 
 **My mailbox refuses the password**
 
-Gmail and some others want an app password. You make it in the settings of your mailbox. Do you want a mail server of your own instead? Skip this.
+With a second step at sign-in, make an app password in the settings of your mailbox and use that. Do you want a mail server of your own instead? Skip this.
 
 ## Before real data goes in
 
@@ -44,7 +44,7 @@ On paper and on a USB stick, for example. Not only in a passwords app on this se
 
 Only if you [prepared mail](https://get.eigen-platform.com/docs/setup/mail.md):
 
-1. In the console, open Mail, then **Address and sending**. Add SPF, DKIM and DMARC from **Records of your domain** at your domain provider: they prove that your mail is yours. There is an SPF record already? Add to it, never make a second one. Each turns to **Set** once it works.
+1. In the console, open Mail, then **Address and sending**. Add SPF, DKIM and DMARC from **Records of your domain** at your domain provider: they prove that your mail is really from you. There is an SPF record already? Add to it, never make a second one. Each turns to **Set** once it works.
 2. Press **Use the cell's own**.
 3. [Give everyone a mailbox](https://get.eigen-platform.com/docs/guide/mailboxes.md).
 4. **Replace** the MX record of your domain with the one the console shows. Write the old one down first.

@@ -21,13 +21,17 @@ Später ändern geht nur mit einem Umzug. Mailadressen können in beiden Fällen
 
 ## Eintrag hinzufügen
 
-Dort, wo du die Domain gekauft hast oder wo ihr DNS verwaltet wird:
+Trag das dort ein, wo du deine Domain verwaltest. Öffne dort die Domain und dann DNS, und lass die anderen Einträge, wie sie sind:
 
 | Typ | Name | Wert |
 |---|---|---|
 | A | `*.cloud.example.com` | `203.0.113.10` |
 
 Der Stern steht für jede App, die du installierst.
+
+**Ich finde nicht, wo**
+
+Welche Firma es ist, steht auf der jährlichen Rechnung für die Domain. Dort heißt es **DNS-Einstellungen**, **DNS-Einträge**, **Zone** oder **Nameserver-Einstellungen**.
 
 **Mein Formular sieht anders aus**
 
@@ -47,7 +51,7 @@ Auf deinem Computer:
 nslookup console.cloud.example.com
 ```
 
-Die Antwort nennt die Adresse deines Servers, meist nach wenigen Minuten. Warten musst du nicht: Die Installation macht weiter, sobald der Eintrag da ist.
+Die Antwort nennt die Adresse deines Servers, meist nach ein paar Minuten, höchstens nach einem Tag. Warten musst du nicht: Die Installation macht weiter, sobald der Eintrag da ist.
 
 **Dort steht etwas anderes**
 

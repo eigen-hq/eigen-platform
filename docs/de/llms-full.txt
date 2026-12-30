@@ -94,7 +94,7 @@ Nimm diesen Namen, etwa `ubuntu@203.0.113.10`, und tippe nach dem Anmelden `sudo
 
 ## Ports öffnen
 
-Öffne beim Anbieter die Firewall deines Servers (auch **Sicherheitsgruppe** oder **Richtlinien** genannt). Es gibt keine? Dann ist alles offen, und du bist fertig.
+Öffne dort, wo du den Server mietest, den Server und dann seine Firewall (auch **Sicherheitsgruppe** oder **Eingehende Regeln** genannt). Im Büro leitest du die Ports im Router weiter. Es gibt keine Firewall? Dann ist alles offen, und du bist fertig.
 
 Lass das herein, von überall, IPv4 und IPv6:
 
@@ -147,13 +147,17 @@ Später ändern geht nur mit einem Umzug. Mailadressen können in beiden Fällen
 
 ## Eintrag hinzufügen
 
-Dort, wo du die Domain gekauft hast oder wo ihr DNS verwaltet wird:
+Trag das dort ein, wo du deine Domain verwaltest. Öffne dort die Domain und dann DNS, und lass die anderen Einträge, wie sie sind:
 
 | Typ | Name | Wert |
 |---|---|---|
 | A | `*.cloud.example.com` | `203.0.113.10` |
 
 Der Stern steht für jede App, die du installierst.
+
+**Ich finde nicht, wo**
+
+Welche Firma es ist, steht auf der jährlichen Rechnung für die Domain. Dort heißt es **DNS-Einstellungen**, **DNS-Einträge**, **Zone** oder **Nameserver-Einstellungen**.
 
 **Mein Formular sieht anders aus**
 
@@ -173,7 +177,7 @@ Auf deinem Computer:
 nslookup console.cloud.example.com
 ```
 
-Die Antwort nennt die Adresse deines Servers, meist nach wenigen Minuten. Warten musst du nicht: Die Installation macht weiter, sobald der Eintrag da ist.
+Die Antwort nennt die Adresse deines Servers, meist nach ein paar Minuten, höchstens nach einem Tag. Warten musst du nicht: Die Installation macht weiter, sobald der Eintrag da ist.
 
 **Dort steht etwas anderes**
 
@@ -194,7 +198,7 @@ Nur für Postfächer wie `anna@example.com` auf dem eigenen Server. Unsicher? La
 
 ## 1. Reverse DNS setzen
 
-Beim **Server**anbieter, auf der Seite des Servers, bei seiner IPv4-Adresse (heißt auch **rDNS** oder **PTR**):
+Gmail und Outlook lehnen Mails oft ab, wenn der Server nicht den richtigen Namen trägt. Trag ihn dort ein, wo du den **Server** mietest: Öffne dort den Server, dann Netzwerk oder IP-Adressen. Er steht neben der IPv4-Adresse und heißt auch **rDNS** oder **PTR**:
 
 | Adresse | Reverse DNS |
 |---|---|
@@ -210,7 +214,7 @@ DNS führt vom Namen zur Adresse. Das hier geht andersherum, daher Reverse DNS. 
 
 **Ich finde es nicht**
 
-Dann trägt es der Support ein:
+Dann trägt ihn der Support für dich ein. Bei einem Server im Büro macht das euer Internetanbieter.
 
 ```text
 Bitte setzen Sie den Reverse DNS von 203.0.113.10 auf mail.cloud.example.com.
@@ -232,7 +236,7 @@ Unter Windows sind die ersten zwei Zeilen dein eigener Router. Sieh darunter nac
 
 ## 2. Port 25 öffnen
 
-Viele Anbieter sperren ihn für ausgehende Mail, um Spammer fernzuhalten. Prüfe es auf dem Server:
+Dein Server verschickt Mails über Port 25. Viele Anbieter sperren ihn bei neuen Servern. Prüfe es auf dem Server:
 
 ```bash
 timeout 5 bash -c '</dev/tcp/gmail-smtp-in.l.google.com/25' 2>/dev/null && echo open || echo closed
@@ -250,11 +254,11 @@ Installiere solange. Bis er offen ist, kann Eigen über ein Postfach verschicken
 
 **Er sagt, der Port ist offen**
 
-Sieh beim Anbieter in die Firewall deines Servers. Vielleicht sperrt dort eine Regel ausgehende Mail oder Port 25. Lösche sie.
+Entferne in der Firewall deines Servers eine Regel, die ausgehende Mails sperrt.
 
 **Er lehnt ab**
 
-Manche Anbieter öffnen ihn erst, wenn das Konto ein paar Wochen alt oder die erste Rechnung bezahlt ist. Frag, was fehlt.
+Manche öffnen ihn erst nach der ersten bezahlten Rechnung oder wenn das Konto ein paar Wochen alt ist. Frag, was fehlt.
 
 SPF, DKIM, DMARC und MX kommen nach der Installation. Die Console zeigt jeden Eintrag mit seinem Wert: [Mailversand einrichten](https://get.eigen-platform.com/docs/de/guide/mail.md).
 
@@ -352,7 +356,7 @@ Klicke auf **Erst mal umsehen** und [hol alles herein](https://get.eigen-platfor
 
 **Mein Postfach lehnt das Passwort ab**
 
-Gmail und manche andere wollen ein App-Passwort. Du erstellst es in den Einstellungen deines Postfachs. Lieber ein eigener Mailserver? Überspring das hier.
+Meldest du dich dort mit zweitem Faktor an, lege in den Einstellungen deines Postfachs ein App-Passwort an und nimm das. Lieber ein eigener Mailserver? Überspring das hier.
 
 ## Bevor echte Daten hineinkommen
 
@@ -368,7 +372,7 @@ Zum Beispiel auf Papier und auf einem USB-Stick. Nicht nur in einer Passwort-App
 
 Nur, wenn du [Mail vorbereitet](https://get.eigen-platform.com/docs/de/setup/mail.md) hast:
 
-1. Öffne in der Console Mail, dann **Adresse und Versand**. Trage SPF, DKIM und DMARC aus **Einträge deiner Domain** beim Domain-Anbieter ein: Sie beweisen, dass eure Mail von euch ist. Gibt es schon einen SPF-Eintrag? Ergänze ihn, erstelle nie einen zweiten. Sobald ein Eintrag wirkt, steht dort **Eingetragen**.
+1. Öffne in der Console Mail, dann **Adresse und Versand**. Trage SPF, DKIM und DMARC aus **Einträge deiner Domain** beim Domain-Anbieter ein: Sie beweisen, dass deine Mails wirklich von dir sind. Gibt es schon einen SPF-Eintrag? Ergänze ihn, erstelle nie einen zweiten. Sobald ein Eintrag wirkt, steht dort **Eingetragen**.
 2. Klicke auf **Eigenen Server nehmen**.
 3. [Gib allen ein Postfach](https://get.eigen-platform.com/docs/de/guide/mailboxes.md).
 4. **Ersetze** den MX-Eintrag deiner Domain durch den aus der Console. Schreib dir den alten vorher auf.

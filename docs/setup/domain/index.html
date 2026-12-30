@@ -92,9 +92,13 @@
 <p><code dir="auto">mail.example.com</code> has to lead to your new server if Eigen hosts your mailboxes. Does your mail provider use that name today? Then take <code dir="auto">cell.example.com</code>.</p>
 </details>
 <div class="sl-heading-wrapper level-h2"><h2 id="add-the-record">Add the record</h2><a class="sl-anchor-link" href="#add-the-record"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Add the record”</span></a></div>
-<p>Where you bought the domain, or where its DNS is managed:</p>
+<p>Enter this where you manage your domain. Open the domain there, then DNS, and leave the other entries as they are:</p>
 <div class="record not-content"><div><span>Type</span><code>A</code><button type="button" aria-label="Copy: Type"></button></div><div><span>Name</span><code>*.cell.example.com</code><button type="button" aria-label="Copy: Name"></button></div><div><span>Value</span><code>203.0.113.10</code><button type="button" aria-label="Copy: Value"></button></div></div>
 <p>The star stands for every app you will install.</p>
+<details>
+<summary>I cannot find where</summary>
+<p>The yearly bill for the domain names the company. There it is called <strong>DNS settings</strong>, <strong>DNS records</strong>, <strong>Zone</strong> or <strong>Name server settings</strong>.</p>
+</details>
 <details>
 <summary>My form looks different</summary>
 <ul>
@@ -110,7 +114,7 @@
 <div class="sl-heading-wrapper level-h2"><h2 id="check-it">Check it</h2><a class="sl-anchor-link" href="#check-it"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Check it”</span></a></div>
 <p>On your computer:</p>
 <div class="expressive-code"><link rel="stylesheet" href="/docs/_astro/ec.jd6ze.css"><script type="module" src="/docs/_astro/ec.0vx5m.js"></script><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="bash" class="wrap" style="--ecMaxLine:33ch"><code><div class="ec-line"><div class="code"><span style="--0:#FFA657;--1:#953800">nslookup</span><span style="--0:#F0F6FC;--1:#1F2328"> </span><span style="--0:#A5D6FF;--1:#0A3069">console.cell.example.com</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="nslookup console.cell.example.com"><div></div></button></div></figure></div>
-<p>It names your server’s address, usually within minutes. You need not wait: the installation goes on once the record is there.</p>
+<p>It names your server’s address, mostly within a few minutes, at worst a day. You need not wait: the installation goes on once the record is there.</p>
 <details>
 <summary>It shows something else</summary>
 <ul>

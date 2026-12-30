@@ -59,7 +59,7 @@ Nimm diesen Namen, etwa `ubuntu@203.0.113.10`, und tippe nach dem Anmelden `sudo
 
 ## Ports öffnen
 
-Öffne beim Anbieter die Firewall deines Servers (auch **Sicherheitsgruppe** oder **Richtlinien** genannt). Es gibt keine? Dann ist alles offen, und du bist fertig.
+Öffne dort, wo du den Server mietest, den Server und dann seine Firewall (auch **Sicherheitsgruppe** oder **Eingehende Regeln** genannt). Im Büro leitest du die Ports im Router weiter. Es gibt keine Firewall? Dann ist alles offen, und du bist fertig.
 
 Lass das herein, von überall, IPv4 und IPv6:
 
