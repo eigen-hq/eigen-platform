@@ -43,9 +43,6 @@ a small file, written and deleted again; at most two minutes
 asked by ${byWhom(check.by)}, ${ago(check.at)}
   angefragt von ${byWhom(check.by)}, ${ago(check.at)}
 
-the cell's domain
-  die Domain der Plattform
-
 Hourly check
   Stündliche Prüfung
 

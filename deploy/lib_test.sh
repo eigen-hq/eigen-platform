@@ -388,6 +388,10 @@ while read -r endpoint private want; do
   case $endpoint in '' | '#'*) continue ;; esac
   check "endpoint $endpoint (private network: $private)" "$want" "$(backup_endpoint_ok "$endpoint" "$private" && echo ok || echo refused)"
 done <"$here/../internal/cell/testdata/endpoints.txt"
+while IFS=$'\t' read -r name key want; do
+  [ -n "$want" ] || continue # the comment
+  check "the own folder of $name with the key $key" "$want" "$(own_backup_folder "$name" "$key")"
+done <"$here/../internal/cell/testdata/folders.txt"
 inject=$'https://s3.example.com\nendpoint = http://203.0.113.5'
 check "an endpoint with a line break is refused" "refused" "$(backup_endpoint_ok "$inject" false && echo ok || echo refused)"
 s3ok() { env CELL_BACKUP_S3_ACCESS_KEY=AK CELL_BACKUP_S3_SECRET_KEY=sk "$@" bash -c 'source "$1"; s3_env_ok' _ "$here/lib.sh" >/dev/null 2>&1 && echo ok || echo refused; }

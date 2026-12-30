@@ -136,8 +136,7 @@ exported() {
 within 20 "the export does not end" exported
 [ -f "$work/target/cell-backups/exports/$folder/export.json" ] || fail "the export is not in the target: $(ls "$work/target/cell-backups" "$work/target/cell-backups/exports")"
 log "3. the old cell goes from its machine, the backups stay"
-at() { kc -n cell-system get secret backup-target -o jsonpath='{.data.root}' | base64 -d; }
-before=$(at)
+before=$(backups_at)
 cell-remove --purge --yes || fail "the cell did not go"
 [ ! -e /etc/cell ] && [ ! -e /var/lib/rancher ] && [ ! -e /var/lib/longhorn ] && [ ! -e /opt/cell ] || fail "something of the old cell is still here"
 [ -n "$(find "$work/target/$before/apps" -type f | head -n 1)" ] || fail "the backups went with the machine"
@@ -165,13 +164,22 @@ person ask POST /v0/apps/umami/restore "$(printf '{"backup":"%s","reason":"as it
 within 20 "the new cell's backup does not come back" holds_note
 within 20 "the app does not run on what came back" ready
 [ "$(former)" = "$stay" ] || fail "the new cell changed the backups of the old one: $(diff <(echo "$stay") <(former) | head -n 20)"
+log "3. they send its backups into the old cell's folder, and it keeps its own beside them"
+first=$(backups_at)
+person ask PUT /v0/backup-target "$(printf '{"endpoint":"%s","region":"us-east-1","bucket":"cell-backups","accessKey":"%s","secretKey":"%s","privateNetwork":true,"prefix":"%s"}' \
+  "$target_url" "$CELL_BACKUP_S3_ACCESS_KEY" "$CELL_BACKUP_S3_SECRET_KEY" "${before#*/}")" >/dev/null || fail "the old folder could not be asked for"
+beside() { [[ $(backups_at) == "$before"-?????? ]] && [ "$(person ask GET /v0/backup-target | field check.state)" = passed ]; }
+within 15 "the cell does not keep its backups beside the old ones: $(person ask GET /v0/backup-target)" beside
+backup_now >/dev/null
+[ "$(former)" = "$stay" ] || fail "the new cell changed the backups of the old one: $(diff <(echo "$stay") <(former) | head -n 20)"
 
 log "4. everything goes, the backups and exports too"
 person ask POST /v0/exports '{}' >/dev/null || fail "no second export could be asked for"
 sleep 20
 [ "$(person ask GET /v0/end | field exports)" = 2 ] || fail "the plan does not count both exports: $(person ask GET /v0/end)"
 cell-remove --purge-backups --yes || fail "the cell did not go with its backups"
-left=$(cd "$work/target" && find . -path "./$before" -prune -o -type f -print | head -n 20)
+# What a cell kept before its backups moved stays there, too (E-403).
+left=$(cd "$work/target" && find . \( -path "./$before" -o -path "./$first" \) -prune -o -type f -print | head -n 20)
 [ -z "$left" ] || fail "the target still holds: $left"
 [ "$(former)" = "$stay" ] || fail "the backups of the cell before it changed: $(diff <(echo "$stay") <(former) | head -n 20)"
 [ ! -e /etc/cell ] && [ ! -e /var/lib/rancher ] && [ ! -e /var/lib/longhorn ] || fail "something of the cell is still here"
