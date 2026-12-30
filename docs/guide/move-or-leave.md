@@ -9,6 +9,8 @@ page: /backups
 
 Use this when the company moves its cell to a new server, or leaves the platform for good. The cell works out the plan from what it holds, before anything changes: what goes along, how long people wait, what they notice and what stays.
 
+You only need more room? You need not move. Most providers make a server bigger in place: back up, shut it down, pick the next size, start it; address and data stay. Or add a second one (Guide: Add a machine).
+
 Before you start: you need an admin role and a backup target (see Guide: Set where backups go). The new server starts from what lies there.
 
 ## See the plan
@@ -36,7 +38,9 @@ With the cell's own mail server, set the reverse DNS of the new address at its p
 
 ## Step 2: Save the page for the new server
 
-Press **Download the page** and save it on your own computer. It has every further step, the command and the code, and the console is away while you need them. Whoever has the page can read all your backups: send it to nobody.
+Press **Download the page** and save it on your own computer. It has every further step, the command and the code, and the console is away while you need them.
+
+Warning: whoever has the page can read all your backups. Send it to nobody.
 
 Then tell your people: pick the day and time in the plan and press **Send the mail**. Everyone reads when the apps are away and for how long. **Another time** and **Tell them it is off** reach the same people.
 

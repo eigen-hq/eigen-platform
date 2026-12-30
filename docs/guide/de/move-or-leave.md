@@ -1,10 +1,12 @@
 ---
 title: "Den Server wechseln oder ganz aufhören"
 summary: "Alles kommt mit: Apps, Daten, Konten mit Passwort und die Mails. Jeder Schritt steht auf einer Seite."
-english: e5188cea9564
+english: a3ec29b81552
 ---
 
 Nutze das, wenn die Firma mit ihrer Plattform auf einen neuen Server zieht oder die Plattform endgültig verlässt. Die Plattform erstellt den Plan aus dem, was sie enthält, bevor sich etwas ändert: was mitkommt, wie lange alle warten, was sie merken und was bleibt.
+
+Du brauchst nur mehr Platz? Dafür musst du nicht umziehen. Die meisten Anbieter vergrößern einen Server an Ort und Stelle: Backup machen, herunterfahren, nächste Größe wählen, starten. Adresse und Daten bleiben. Oder nimm einen zweiten dazu (Anleitung: Einen Server hinzufügen).
 
 Bevor du anfängst: Du brauchst die Rolle Admin und ein Backup-Ziel (siehe Anleitung: Den Speicherort für Backups festlegen). Der neue Server beginnt mit dem, was dort liegt.
 
@@ -33,7 +35,9 @@ Mit eigenem Mailserver: Setze beim Anbieter den Reverse DNS der neuen Adresse au
 
 ## Schritt 2: Die Seite für den neuen Server speichern
 
-Klicke auf **Seite herunterladen** und speichere sie auf deinem eigenen Computer. Darauf steht jeder weitere Schritt mit Befehl und Code, denn die Console ist weg, wenn du sie brauchst. Wer die Seite hat, kann alle eure Backups lesen: Schick sie niemandem.
+Klicke auf **Seite herunterladen** und speichere sie auf deinem eigenen Computer. Darauf steht jeder weitere Schritt mit Befehl und Code, denn die Console ist weg, wenn du sie brauchst.
+
+Achtung: Wer die Seite hat, kann alle eure Backups lesen. Schick sie niemandem.
 
 Sag dann deinem Team Bescheid: Wähle im Plan Tag und Uhrzeit und klicke auf **Mail senden**. Alle lesen, wann und wie lange die Apps nicht erreichbar sind. **Anderer Zeitpunkt** und **Absage senden** erreichen dieselben Leute.
 
