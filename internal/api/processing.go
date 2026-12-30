@@ -259,12 +259,12 @@ func (s *Server) processing(ctx context.Context) (*processingView, error) {
 	// What the apps hold.
 	apps := slices.DeleteFunc(list.Items, func(a cellv1.App) bool { return !mapped(&a) })
 	slices.SortFunc(apps, func(a, b cellv1.App) int {
-		return strings.Compare(strings.ToLower(titleOf(&a)), strings.ToLower(titleOf(&b)))
+		return strings.Compare(strings.ToLower(a.Called()), strings.ToLower(b.Called()))
 	})
 	lang := languageOf(ctx)
 	for i := range apps {
 		a := &apps[i]
-		p := processingActivity{Key: "app/" + a.Name, App: a.Name, Title: titleOf(a), To: append([]string{}, modelOf[a.Name]...), Says: "nobody", Said: true, Keeps: "Until somebody deletes it in the app"}
+		p := processingActivity{Key: "app/" + a.Name, App: a.Name, Title: a.Called(), To: append([]string{}, modelOf[a.Name]...), Says: "nobody", Said: true, Keeps: "Until somebody deletes it in the app"}
 		p.Purpose = appWords(entries).usedFor(a, lang)
 		if a.Backed() {
 			p.To = append(p.To, backup...)

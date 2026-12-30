@@ -118,7 +118,7 @@ func (s *Server) climbing(ctx context.Context) ([]noticed, error) {
 		by := s.now().Add(left)
 		out = append(out, noticed{Kind: "memory", App: a.Name, By: &by, Open: refp("appUsage", "name", a.Name),
 			Says: fmt.Sprintf("%s needs more memory every day: %s six days ago, %s now. At this pace it reaches its limit of %s around %s, and then it is stopped and starts anew.",
-				cmp.Or(a.Spec.Title, a.Name), inwords.Size(int64(before)), inwords.Size(int64(now)), inwords.Size(limit), by.Format("2 January"))})
+				a.Called(), inwords.Size(int64(before)), inwords.Size(int64(now)), inwords.Size(limit), by.Format("2 January"))})
 	}
 	slices.SortFunc(out, func(a, b noticed) int { return a.By.Compare(*b.By) })
 	return out, nil

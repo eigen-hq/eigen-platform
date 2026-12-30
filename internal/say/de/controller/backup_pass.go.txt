@@ -5,11 +5,11 @@
 Nothing in the app changed
   In der App hat sich nichts geändert
 
-The backup of {title}
-  Das Backup von {title}
+The backup of {called}
+  Das Backup von {called}
 
-The backup of {title} did not finish
-  Das Backup von {title} ist nicht fertig geworden
+The backup of {called} did not finish
+  Das Backup von {called} ist nicht fertig geworden
 
 Back it up again from the app's page; if it fails again, ask an agent
   Sichere die App auf ihrer Seite erneut. Klappt das wieder nicht, frag einen Agenten

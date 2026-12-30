@@ -358,7 +358,7 @@ func (x alertsAround) view(a *cellv1.Alert) alertView {
 	}
 	cutOff, gone := false, app == nil || string(app.UID) != a.Spec.AppUID
 	if !gone {
-		v.Title = cmp.Or(app.Spec.Title, app.Name)
+		v.Title = app.Called()
 		cutOff = a.Status.Cut != "" && app.Annotations[cellv1.AnnotationCutOff] == a.Status.Cut
 		if x.allowed.Allows(app, a.Spec.Rule) {
 			v.State = "allowed"
@@ -450,7 +450,7 @@ func (s *Server) listAlerts(w http.ResponseWriter, r *http.Request, c *Caller) e
 		a := &apps.Items[i]
 		byName[a.Name] = a
 		if rules := allowed.Rules(a); len(rules) > 0 && (only == "" || only == a.Name) {
-			out.Allowed = append(out.Allowed, allowedView{App: a.Name, Title: cmp.Or(a.Spec.Title, a.Name), Rules: rules})
+			out.Allowed = append(out.Allowed, allowedView{App: a.Name, Title: a.Called(), Rules: rules})
 		}
 	}
 	left, err := s.dataLeft(ctx, alerts.Items, byName)
@@ -645,7 +645,7 @@ func (s *Server) setSensorAllowed(w http.ResponseWriter, r *http.Request, c *Cal
 	}
 	affects(ctx, "app/"+app.Name)
 	actionDetail(ctx, "sensor allows: "+cmp.Or(strings.Join(req.Allowed, ", "), "nothing"))
-	writeJSON(w, http.StatusOK, allowedView{App: app.Name, Title: cmp.Or(app.Spec.Title, app.Name), Rules: req.Allowed})
+	writeJSON(w, http.StatusOK, allowedView{App: app.Name, Title: app.Called(), Rules: req.Allowed})
 	return nil
 }
 

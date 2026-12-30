@@ -4,8 +4,8 @@ How much memory the apps use could not be read, so nobody knows whether it climb
 // {size}: …
 // {size2}: …
 // {size3}: …
-{title} needs more memory every day: {~size} six days ago, {~size2} now. At this pace it reaches its limit of {~size3} around {@by}, and then it is stopped and starts anew.
-  {title} braucht jeden Tag mehr Arbeitsspeicher: vor sechs Tagen {size}, jetzt {size2}. Geht das so weiter, erreicht die App um den {by} ihr Limit von {size3}. Dann wird sie gestoppt und startet neu.
+{called} needs more memory every day: {~size} six days ago, {~size2} now. At this pace it reaches its limit of {~size3} around {@by}, and then it is stopped and starts anew.
+  {called} braucht jeden Tag mehr Arbeitsspeicher: vor sechs Tagen {size}, jetzt {size2}. Geht das so weiter, erreicht die App um den {by} ihr Limit von {size3}. Dann wird sie gestoppt und startet neu.
 
 has not signed in since {@last}
   hat sich seit dem {last} nicht angemeldet

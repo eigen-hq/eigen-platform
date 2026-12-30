@@ -1,7 +1,6 @@
 package controller
 
 import (
-	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -239,7 +238,7 @@ func (k *RoomKeeper) growApp(ctx context.Context, app *cellv1.App, full []cell.V
 		Spec: cellv1.ChangeRequestSpec{
 			App: app.Name, Action: actionUpdate, Risk: "low", Patch: &apiextensionsv1.JSON{Raw: patch},
 			Requester: cellv1.Requester{Kind: "Operator", Name: operatorName},
-			Reason:    fmt.Sprintf("%s was running out of room, so it got more: %s.", cmp.Or(app.Spec.Title, app.Name), strings.Join(said, ", ")),
+			Reason:    fmt.Sprintf("%s was running out of room, so it got more: %s.", app.Called(), strings.Join(said, ", ")),
 			Approval: cellv1.Approval{Required: true, Decision: "Approved", By: cellv1.PolicyRoom, At: ptr(metav1.NewTime(now)),
 				AppUID: string(app.UID)},
 		},

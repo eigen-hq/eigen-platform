@@ -241,7 +241,7 @@ func (p *restorePass) begin(ctx context.Context) (ctrl.Result, error) {
 			return ctrl.Result{}, err
 		}
 		if len(brokenRestores(restores.Items, p.app)) == 0 {
-			return p.complete(ctx, "nothing was restored: "+cmp.Or(p.app.Spec.Title, p.app.Name)+" has its data again already")
+			return p.complete(ctx, "nothing was restored: "+p.app.Called()+" has its data again already")
 		}
 	}
 	p.rs.Status.Phase, p.rs.Status.StartedAt, p.rs.Status.AppUID = cellv1.RunRunning, ptr(metav1.NewTime(p.now())), string(p.app.UID)
@@ -379,7 +379,7 @@ func (p *restorePass) findBackup(ctx context.Context) (ctrl.Result, error) {
 		found, done, err := p.lookup(ctx, p.rs, p.app, name)
 		if err != nil {
 			if done && former {
-				return p.fail(ctx, cell.Failure{What: cmp.Or(p.app.Spec.Title, p.app.Name) + " did not move off " + p.rs.Spec.Machine,
+				return p.fail(ctx, cell.Failure{What: p.app.Called() + " did not move off " + p.rs.Spec.Machine,
 					Why:   "its newest backup lies in the place for backups the cell used before, and nothing is read from there any more",
 					State: "The app was not started without its data",
 					Next:  "Set that place again under Backups, then declare " + p.rs.Spec.Machine + " gone again", Raw: err.Error()}.String())
@@ -656,7 +656,7 @@ func (p *restorePass) fillFailed(ctx context.Context, job *batchv1.Job, cause er
 		if job.Status.StartTime != nil {
 			after = p.now().Sub(job.Status.StartTime.Time)
 		}
-		f := cell.TimedOut("The restore of "+cmp.Or(p.app.Spec.Title, p.app.Name), after, hit.Why, state, "Try again, or ask Ops")
+		f := cell.TimedOut("The restore of "+p.app.Called(), after, hit.Why, state, "Try again, or ask Ops")
 		f.Raw = hit.Evidence
 		p.rs.Status.Blocked = true
 		msg = f.String()
@@ -814,7 +814,7 @@ func (p *restorePass) preparing(ctx context.Context) (ctrl.Result, error) {
 	if c := apimeta.FindStatusCondition(p.app.Status.Conditions, condReady); p.app.Status.PausedBy == "" && c != nil && c.Status == metav1.ConditionFalse {
 		why, raw = cell.PlainCause(c.Message)
 	}
-	f := cell.TimedOut("The restore of "+cmp.Or(p.app.Spec.Title, p.app.Name), after,
+	f := cell.TimedOut("The restore of "+p.app.Called(), after,
 		"the platform could not prepare the app for its spec ("+why+"), so it was not started",
 		"Its data is back from "+p.rs.Status.Resolved.Backup+"; the app starts once the platform can prepare it",
 		"Fix the cause on the app's page, or ask an agent")

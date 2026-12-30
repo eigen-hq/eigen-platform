@@ -864,7 +864,7 @@ func databaseOf(db *unstructured.Unstructured, apps []cellv1.App) string {
 	}
 	for _, a := range apps {
 		if a.Name == name {
-			return cmp.Or(a.Spec.Title, name)
+			return a.Called()
 		}
 	}
 	return name
