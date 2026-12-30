@@ -12,7 +12,7 @@
 
 - [Eigen auf dem eigenen Server](https://get.eigen-platform.com/docs/de/setup/overview.md): Vom leeren Server bis zur ersten App: was du brauchst, in welcher Reihenfolge und wie lange es dauert.
 - [Server vorbereiten](https://get.eigen-platform.com/docs/de/setup/server.md): Größe wählen, Ubuntu installieren, einmal anmelden und die Ports öffnen.
-- [Mail vorbereiten](https://get.eigen-platform.com/docs/de/setup/mail.md): Reverse DNS und Port 25: was das ist, ob du es brauchst und wo du es bei deinem Anbieter findest.
+- [Mail vorbereiten](https://get.eigen-platform.com/docs/de/setup/mail.md): Reverse DNS und Port 25: was das ist, ob du es brauchst und wie du es bei jedem Anbieter einstellst.
 - [Domain verbinden](https://get.eigen-platform.com/docs/de/setup/domain.md): Ein DNS-Eintrag führt die Console und jede App zu deinem Server.
 - [Installieren](https://get.eigen-platform.com/docs/de/setup/install.md): Ein Befehl, eine Frage, etwa 5 Minuten.
 - [Einrichten](https://get.eigen-platform.com/docs/de/setup/first-day.md): Dein Konto, deine Apps, Backups und Mail. Danach läuft es von selbst.
@@ -72,6 +72,7 @@
 - [Eine App unter deiner eigenen Domain](https://get.eigen-platform.com/docs/de/guide/app-domain.md): Öffne eine App unter Adressen deiner Firma, etwa wiki.example.com und shop.example.org, so vielen du willst, und zieh sie später um, ohne dass Links kaputtgehen.
 - [Festlegen, wer eine App erreicht und womit sie sich verbindet](https://get.eigen-platform.com/docs/de/guide/reach-rules.md): Regeln in deinen Worten: eine App nur aus euren Büros öffnen, den Server eines Partners an einen Port lassen, eine App auf die wenigen nötigen Dienste begrenzen, ein Land aussperren, einen Pfad nur für bestimmte Orte öffnen.
 - [Apps auf Handy und Computer nutzen](https://get.eigen-platform.com/docs/de/guide/phones.md): Finde die Apps des Herstellers für Handy und Computer, die Adresse, die man dort einträgt, und wie die Anmeldung mit dem Firmenkonto geht.
+- [Eigene Apps aktualisieren](https://get.eigen-platform.com/docs/de/guide/own-app-updates.md): Eine neue Version einer App aus deinem Team übernehmen, von Hand oder von selbst, oder eine App aus dem Katalog ihrem eigenen Repository folgen lassen.
 - [Apps aktuell halten](https://get.eigen-platform.com/docs/de/guide/updates.md): Wähle, wann Apps und Plattform nachts aktualisiert werden, halte eine App auf ihrer Version, aktualisiere von Hand, stelle eine App auf ihr Repository um, übernimm neue Versionen deiner eigenen Apps und mach ein Update rückgängig.
 - [Eine App mit Problemen reparieren](https://get.eigen-platform.com/docs/de/guide/app-problems.md): Sieh, was mit einer App nicht stimmt, starte sie neu, lass den Agenten Ops den Grund finden, oder probiere eine Lösung an einer Kopie aus.
 - [Einen Port für eine App öffnen](https://get.eigen-platform.com/docs/de/guide/ports.md): Öffne einen Port für eine App, die mehr als das Web braucht, etwa Anrufe, einen Spieleserver oder einen Git-Client, und sieh, ob auch eine Firewall vor der Plattform angepasst werden muss.

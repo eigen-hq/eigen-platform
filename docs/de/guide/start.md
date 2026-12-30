@@ -46,6 +46,7 @@ Auf einer Plattform aus der Zeit vor diesem Link ist das erste Konto das eingeba
 
 ## Wie es weitergeht
 
+- Lade dein Notfallblatt herunter, sobald die Backups eingerichtet sind, und bewahre es außerhalb der Plattform auf. Mit dieser einen Seite kommt alles zurück, falls der Server verloren geht ([Wie Backups deine Daten schützen](https://get.eigen-platform.com/docs/de/guide/how-backups.md)).
 - [Von Microsoft 365 oder Google Workspace umziehen](https://get.eigen-platform.com/docs/de/guide/move-your-company.md), falls ihr heute dort arbeitet.
 - [Deinen eigenen Assistenten verbinden](https://get.eigen-platform.com/docs/de/guide/assistant.md). Danach steuerst du die Plattform aus Claude oder Claude Code, in deinen eigenen Worten.
 - [Was die Plattform ist](https://get.eigen-platform.com/docs/de/guide/cell.md), wenn du erst das ganze Bild willst.

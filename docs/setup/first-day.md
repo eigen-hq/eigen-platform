@@ -51,3 +51,14 @@ Bringing mail and files from Microsoft 365 or Google Workspace? [Move your compa
 ## From now on
 
 Updates, backups and repairs happen by themselves. When something needs you, you get a mail. For everything else, ask in the console, or [connect your own assistant](https://get.eigen-platform.com/docs/guide/assistant.md).
+
+| When | |
+|---|---|
+| Someone starts | [Add a person](https://get.eigen-platform.com/docs/guide/people.md) |
+| Someone leaves | [Remove a person](https://get.eigen-platform.com/docs/guide/remove-person.md) |
+| Someone cannot sign in, or lost their phone | [Help them](https://get.eigen-platform.com/docs/guide/account-help.md) |
+| An app does not work | [Fix it](https://get.eigen-platform.com/docs/guide/app-problems.md) |
+| Something was deleted | [Restore it](https://get.eigen-platform.com/docs/guide/restore.md) |
+| An app must not change right now | [Hold its version](https://get.eigen-platform.com/docs/guide/updates.md) |
+| The console does not open | [What to do first](https://get.eigen-platform.com/docs/guide/app-problems.md) |
+| The server is gone | [Restore everything](https://get.eigen-platform.com/docs/guide/lost-cell.md) with the emergency sheet |

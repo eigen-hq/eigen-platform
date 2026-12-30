@@ -8,6 +8,18 @@ Sind die Daten einer App durch ein Versehen oder ein fehlerhaftes Update weg ode
 
 Bevor du anfängst: Du brauchst die Rolle Admin.
 
+## Was ist passiert?
+
+- Eine Datei oder ein Ordner ist weg oder überschrieben: Hol nur das zurück. Die App läuft weiter.
+- Ein einzelner Eintrag fehlt, etwa eine Notiz, ein Kontakt oder eine Bestellung: Öffne eine Kopie des Backups und hol ihn von dort.
+- Die ganze App zeigt falsche Daten: Setz die App auf einen Zeitpunkt davor zurück.
+- In der Datenbank ging etwas schief, und du kennst die Minute: Stell die Datenbank auf die Minute davor wieder her.
+- Der Server ist weg: [Eine verlorene Plattform wiederherstellen](https://get.eigen-platform.com/docs/de/guide/lost-cell.md).
+
+Du bist unsicher? Öffne zuerst eine Kopie. Das ändert nichts.
+
+Eine App oder Datenbank wiederherzustellen, lässt sich rückgängig machen: Die Plattform sichert vorher den heutigen Stand.
+
 ## Die Daten einer App wiederherstellen
 
 1. Öffne Backups, `https://console.cloud.example.com/backups`, klicke auf **Etwas wiederherstellen**, wähle **Eine App** und dann die App.
@@ -75,13 +87,6 @@ Achtung: Mails, die nach der Kopie ankamen, sind verloren, und danach erstellte 
 ## Wenn ein Server weg ist
 
 Erklärt ein Admin einen Server für endgültig verloren ([Einen Server herausnehmen](https://get.eigen-platform.com/docs/de/guide/remove-machine.md)), stellt die Plattform jede App, deren Daten nur dort lagen, aus ihrem neuesten fertigen Backup wieder her, von selbst und ohne neue Genehmigung, als Änderung mit dem Namen `moved-<app>-<time>`. Daten ohne Backup beginnen leer.
-
-## Das Richtige wählen
-
-- Du weißt nicht genau, was du brauchst: Nimm zuerst **Kopie öffnen**. Das kostet etwas Speicherplatz und Arbeitsspeicher, solange die Kopie da ist, und riskiert nichts.
-- Nur die Datenbank ist betroffen, und du kennst die Minute: Stell die Datenbank auf die Minute davor wieder her. Rückgängig machst du es wie jede Wiederherstellung.
-- Du kennst den letzten guten Zeitpunkt: Klicke bei diesem Backup auf **Wiederherstellen**. War es das falsche, öffne die Wiederherstellung unter Änderungen und klicke auf **Änderung rückgängig machen**: Das holt den Stand von kurz davor zurück ([Entscheiden, was auf dich wartet](https://get.eigen-platform.com/docs/de/guide/changes.md)).
-- Die Plattform ist verloren: Nimm dein Notfallblatt und folge ihm ([Eine verlorene Plattform wiederherstellen](https://get.eigen-platform.com/docs/de/guide/lost-cell.md)).
 
 ## Wenn es nicht klappt
 

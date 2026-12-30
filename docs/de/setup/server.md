@@ -39,11 +39,11 @@ Weitere Server kannst du später hinzufügen.
 Du siehst eine Zeile wie `root@server:~#`. Mit `exit` gehst du wieder hinaus.
 
 > [!NOTE]
-> Bei netcup stehen die Einstellungen des Servers im [Server Control Panel](https://www.servercontrolpanel.de), nicht im Kundenkonto.
+> Im Kundenkonto deines Anbieters fehlen Firewall und Netzwerk? Manche haben dafür eine eigene Verwaltung nur für den Server. Ihre Adresse steht in der Mail, die mit dem Server kam.
 
 ## Ports öffnen
 
-Das stellst du in der Firewall deines Anbieters ein. Gibt es dort keine? Dann ist schon alles offen, und du kannst weitermachen.
+Eine Firewall vor dem Server entscheidet, wer durchkommt. Du findest sie beim Anbieter auf der Seite des Servers, als **Firewall**, **Sicherheitsgruppe** oder **Richtlinien**. Gibt es dort keine? Dann ist schon alles offen, und du kannst weitermachen.
 
 Eingehend, von überall (IPv4 und IPv6):
 
@@ -66,7 +66,7 @@ Ausgehend bleibt alles offen. Öffne 6443 und 51820 nie zum Internet.
 Deine eigene Adresse wechselt, wie bei den meisten Anschlüssen zu Hause? Dann lass Port 22 für alle offen und melde dich nur mit SSH-Schlüssel an. Oder öffne ihn nur für einen eigenen Server mit fester Adresse und geh über den: `ssh -J root@198.51.100.7 root@203.0.113.10`.
 
 > [!NOTE]
-> Manche Firewalls verwerfen die Antworten auf UDP-Anfragen, auch die von netcup. Lege dort zwei weitere Regeln für eingehendes UDP an: eine mit **Quellport** 53 (DNS), eine mit **Quellport** 123 (Uhrzeit), beide zu jedem Zielport. Ohne sie findet der Server keinen anderen Server beim Namen, und die Installation bleibt stehen.
+> Manche Firewalls verwerfen die Antworten auf UDP-Anfragen (oft „stateless“ genannt). Du merkst es, wenn `getent hosts ubuntu.com` auf dem Server nichts anzeigt. Lege dort zwei weitere Regeln für eingehendes UDP an: eine mit **Quellport** 53 (DNS), eine mit **Quellport** 123 (Uhrzeit), beide zu jedem Zielport. Ohne sie findet der Server keinen anderen Server beim Namen, und die Installation bleibt stehen.
 
 Apps mit eigenen Ports, etwa große Videokonferenzen oder ein Spieleserver, zeigen sie nach der Installation auf ihrer Seite.
 

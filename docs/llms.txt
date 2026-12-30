@@ -12,7 +12,7 @@
 
 - [Run Eigen on your own server](https://get.eigen-platform.com/docs/setup/overview.md): From an empty server to your first app: what you need, in which order, and how long it takes.
 - [Get a server ready](https://get.eigen-platform.com/docs/setup/server.md): Pick a size, install Ubuntu, sign in once and open the ports.
-- [Prepare mail](https://get.eigen-platform.com/docs/setup/mail.md): Reverse DNS and port 25: what they are, whether you need them, and where to find them at your provider.
+- [Prepare mail](https://get.eigen-platform.com/docs/setup/mail.md): Reverse DNS and port 25: what they are, whether you need them, and how to set them at any provider.
 - [Point your domain to it](https://get.eigen-platform.com/docs/setup/domain.md): One DNS record brings the console and every app to your server.
 - [Install](https://get.eigen-platform.com/docs/setup/install.md): One command, one question, about 5 minutes.
 - [Set it up](https://get.eigen-platform.com/docs/setup/first-day.md): Your account, your apps, backups and mail. Then it runs by itself.
@@ -72,6 +72,7 @@
 - [Put an app on your own domains](https://get.eigen-platform.com/docs/guide/app-domain.md): Open an app at names of your company, such as wiki.example.com and shop.example.org, as many as you want, and move it later without breaking links.
 - [Say who reaches an app and where it connects](https://get.eigen-platform.com/docs/guide/reach-rules.md): Rules in your own words: open an app only from your offices, let a partner's server reach one port, keep an app to the few services it needs, keep a country out, close a path to everyone but some places.
 - [Use apps on phones and computers](https://get.eigen-platform.com/docs/guide/phones.md): Find the vendor's apps for phones and computers, the address people type in, and how they sign in with their cell account.
+- [Update your own apps](https://get.eigen-platform.com/docs/guide/own-app-updates.md): Bring a new version of an app your team makes into the cell, by hand or by itself, or let a catalog app follow its own repository.
 - [Keep apps up to date](https://get.eigen-platform.com/docs/guide/updates.md): Choose when apps and the platform update at night, hold an app at its version, update by hand, move an app to its repository, take new builds of your own apps, and undo an update.
 - [Fix an app that has a problem](https://get.eigen-platform.com/docs/guide/app-problems.md): See what is wrong with an app, restart it, let the ops agent find out why, or try a fix on a copy.
 - [Open a port for an app](https://get.eigen-platform.com/docs/guide/ports.md): Open a port for an app that speaks more than the web, such as calls, a game server or a Git client, and know whether a firewall in front of the cell has to follow.

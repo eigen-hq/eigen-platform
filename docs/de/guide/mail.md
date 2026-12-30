@@ -13,7 +13,7 @@ Bevor du anfängst: Du brauchst die Rolle Admin. Wähle einen Weg:
 
 ## Den eigenen Mailserver nutzen
 
-1. Bitte deinen Hoster, für deinen Server ausgehende Mail auf Port 25 zu erlauben. Viele, auch Hetzner, sperren ihn bei neuen Servern. Bei Hetzner kannst du darum bitten, sobald das Konto einen Monat alt und die erste Rechnung bezahlt ist. Bei netcup löschst du die Regel „netcup Mail block“ in der Firewall des Servers selbst.
+1. Bitte deinen Hoster, für deinen Server ausgehende Mail auf Port 25 zu erlauben. Viele sperren ihn bei neuen Servern, manche, bis das Konto ein paar Wochen alt oder die erste Rechnung bezahlt ist. Sieh dort zuerst in die Firewall des Servers: Eine Regel, die Mail sperrt, löschst du selbst.
 2. Setze beim Hoster den Reverse-DNS-Eintrag (PTR) des Servers auf `mail.cloud.example.com`.
 3. Öffne Mail, `https://console.cloud.example.com/mail`. Klicke auf **Adresse und Versand**. Dort steht bei **Einträge deiner Domain** jeder DNS-Eintrag, den deine Domain braucht, mit seinem genauen Wert. Läuft der Server, zeigt sie **Einträge** unter **Zustellung**.
 4. Trag sie bei deinem Domain-Anbieter ein: SPF, DKIM und DMARC. Bekommt dein Team Postfächer, trag MX zuletzt ein, wenn alle eines haben: Ab dann kommt Mail an deine Domain hier an und nicht mehr beim bisherigen Anbieter. Ergänze einen vorhandenen SPF-Eintrag, erstelle nie einen zweiten. Verschickt auch deine Website oder ein Newsletter Mails mit deiner Domain, gehört deren Server ebenfalls in den SPF-Eintrag. Den Wert nennt der Anbieter. Bei jedem steht **Eingetragen**, sobald das DNS damit antwortet. Nimmt dein DNS dynamische Updates an, setzt die Plattform sie selbst ([DNS-Einträge von der Plattform setzen lassen](https://get.eigen-platform.com/docs/de/guide/dns-records.md)).
@@ -65,7 +65,7 @@ Das sind die Einträge unter **Einträge** bei **Zustellung**, jeder mit **Einge
 - DKIM, TXT bei dem Selektor aus der Liste, gefolgt von `._domainkey.cloud.example.com`: `v=DKIM1; k=rsa; p=<the key>`.
 - DMARC, TXT bei `_dmarc.cloud.example.com`: `v=DMARC1; p=quarantine`.
 - A bei `mail.cloud.example.com`, auf die Adresse des Servers. Meist deckt ihn der Wildcard-Eintrag aus der Installation ab. Mail läuft nur über IPv4: Andere Mailserver, die zuerst den AAAA-Eintrag des Wildcards versuchen, machen über IPv4 weiter.
-- PTR, nur beim Hoster (Hetzner Cloud Console: der Server, Networking, der Knopf zum Bearbeiten neben der IP-Adresse). Empfänger prüfen, ob Name und Adresse zueinander führen.
+- PTR, nur beim Hoster (auf der Seite des Servers, in den Netzwerkeinstellungen bei der IP-Adresse, als Reverse DNS, rDNS oder PTR). Empfänger prüfen, ob Name und Adresse zueinander führen.
 - MX bei `cloud.example.com`: `10 mail.cloud.example.com`. Nur für Postfächer, nicht zum Verschicken.
 
 - Die Prüfung von Port 25 braucht eine Person mit einer Adresse außerhalb der Domain der Plattform, bei einer Domain, die Mail annimmt. Sie verschickt keine Mail. Mit eigener Mail-Domain ist der Absender `cell@` diese Domain.

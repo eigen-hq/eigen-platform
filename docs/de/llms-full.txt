@@ -24,7 +24,7 @@ Du kannst es auch [deine KI machen lassen](https://get.eigen-platform.com/docs/d
 |---|---|
 | Server | 4 Kerne, 16 GB Arbeitsspeicher, 80 GB Festplatte, x86. Bei einem beliebigen Anbieter oder bei dir im Haus |
 | Domain | Eine eigene, mit Zugang zu ihren DNS-Einstellungen |
-| Speicherort für Backups | Cloud-Speicher (S3), eine Hetzner Storage Box, ein NAS oder ein SFTP-Server. Geht auch nach der Installation |
+| Speicherort für Backups | Cloud-Speicher (S3), eine Storage Box, ein NAS oder ein SFTP-Server. Geht auch nach der Installation |
 | KI-Modell | Ein Schlüssel oder Abo für die Agenten. Geht auch später |
 
 ## Was es kostet
@@ -72,11 +72,11 @@ Weitere Server kannst du später hinzufügen.
 Du siehst eine Zeile wie `root@server:~#`. Mit `exit` gehst du wieder hinaus.
 
 > [!NOTE]
-> Bei netcup stehen die Einstellungen des Servers im [Server Control Panel](https://www.servercontrolpanel.de), nicht im Kundenkonto.
+> Im Kundenkonto deines Anbieters fehlen Firewall und Netzwerk? Manche haben dafür eine eigene Verwaltung nur für den Server. Ihre Adresse steht in der Mail, die mit dem Server kam.
 
 ## Ports öffnen
 
-Das stellst du in der Firewall deines Anbieters ein. Gibt es dort keine? Dann ist schon alles offen, und du kannst weitermachen.
+Eine Firewall vor dem Server entscheidet, wer durchkommt. Du findest sie beim Anbieter auf der Seite des Servers, als **Firewall**, **Sicherheitsgruppe** oder **Richtlinien**. Gibt es dort keine? Dann ist schon alles offen, und du kannst weitermachen.
 
 Eingehend, von überall (IPv4 und IPv6):
 
@@ -99,7 +99,7 @@ Ausgehend bleibt alles offen. Öffne 6443 und 51820 nie zum Internet.
 Deine eigene Adresse wechselt, wie bei den meisten Anschlüssen zu Hause? Dann lass Port 22 für alle offen und melde dich nur mit SSH-Schlüssel an. Oder öffne ihn nur für einen eigenen Server mit fester Adresse und geh über den: `ssh -J root@198.51.100.7 root@203.0.113.10`.
 
 > [!NOTE]
-> Manche Firewalls verwerfen die Antworten auf UDP-Anfragen, auch die von netcup. Lege dort zwei weitere Regeln für eingehendes UDP an: eine mit **Quellport** 53 (DNS), eine mit **Quellport** 123 (Uhrzeit), beide zu jedem Zielport. Ohne sie findet der Server keinen anderen Server beim Namen, und die Installation bleibt stehen.
+> Manche Firewalls verwerfen die Antworten auf UDP-Anfragen (oft „stateless“ genannt). Du merkst es, wenn `getent hosts ubuntu.com` auf dem Server nichts anzeigt. Lege dort zwei weitere Regeln für eingehendes UDP an: eine mit **Quellport** 53 (DNS), eine mit **Quellport** 123 (Uhrzeit), beide zu jedem Zielport. Ohne sie findet der Server keinen anderen Server beim Namen, und die Installation bleibt stehen.
 
 Apps mit eigenen Ports, etwa große Videokonferenzen oder ein Spieleserver, zeigen sie nach der Installation auf ihrer Seite.
 
@@ -111,7 +111,7 @@ Soll Eigen eure Postfächer hosten? [Mail vorbereiten](https://get.eigen-platfor
 
 # Mail vorbereiten
 
-Reverse DNS und Port 25: was das ist, ob du es brauchst und wo du es bei deinem Anbieter findest.
+Reverse DNS und Port 25: was das ist, ob du es brauchst und wie du es bei jedem Anbieter einstellst.
 
 ## Brauchst du das?
 
@@ -145,14 +145,10 @@ mail.cloud.example.com
 
 Das ist `mail.` und die Domain, unter der du Eigen installierst. IPv6 braucht keinen.
 
-| Anbieter | Wo |
-|---|---|
-| Hetzner Cloud | Dein Server, **Networking**, die IPv4-Adresse ([Hilfe](https://docs.hetzner.com/de/cloud/servers/cloud-server-rdns)) |
-| netcup | [Server Control Panel](https://www.servercontrolpanel.de), dein Server, **Netzwerk**, **Reverse-DNS** bei der IPv4-Adresse, dann speichern ([Hilfe](https://www.netcup.com/de/helpcenter/dokumentation/server/netzwerk)) |
-| IONOS | Cloud Panel, **Öffentliche IP**, die Adresse, der Stift neben **Reverse DNS** ([Hilfe](https://www.ionos.de/hilfe/server-cloud-infrastructure/ip-adressen/uebersicht-oeffentliche-ip/)) |
-| OVHcloud | **Network**, **Öffentliche IP-Adressen**, die Adresse, **Reverse DNS**. [Verbinde zuerst die Domain](https://get.eigen-platform.com/docs/de/setup/domain.md), OVH prüft sie ([Hilfe](https://docs.ovhcloud.com/de/guides/bare-metal-cloud/virtual-private-servers/configuring-reverse-dns)) |
-| Contabo | Kundenbereich, **Reverse DNS Management**, der Stift neben der Adresse ([Hilfe](https://contabo.freshdesk.com/en/support/solutions/articles/103000336144-dns-and-rdns-managment-with-contabo)) |
-| Andere | Such bei der IP-Adresse nach „Reverse DNS“, „rDNS“ oder „PTR“, oder frag den Support |
+**Wo du es findest.** Öffne beim Anbieter die Seite deines Servers und dort die Netzwerkeinstellungen, bei der IPv4-Adresse. Es heißt **Reverse DNS**, **rDNS**, **PTR** oder **Reverse Lookup**. Oft öffnet es ein Stift oder ein Menü neben der Adresse. Dort steht schon etwas wie `static.10.113.0.203.provider.example`: Ersetze es.
+
+- Nicht zu finden? Der Support trägt es ein: „Bitte setzen Sie den Reverse DNS von 203.0.113.10 auf mail.cloud.example.com.“
+- Abgelehnt, weil der Name nicht zum Server führt? [Verbinde zuerst die Domain](https://get.eigen-platform.com/docs/de/setup/domain.md) und versuch es dann noch einmal.
 
 Prüfe es auf deinem Computer. Bis der neue Name erscheint, kann es etwas dauern:
 
@@ -166,20 +162,18 @@ Die Antwort nennt `mail.cloud.example.com`.
 
 Mailserver sprechen über Port 25 miteinander. Viele Anbieter sperren ihn für ausgehende Mail, bis du fragst. So halten sie Spammer fern.
 
-| Anbieter | Was zu tun ist |
-|---|---|
-| Hetzner Cloud | Gesperrt. Beantragen kannst du ihn nach einem Monat und der ersten bezahlten Rechnung ([Hilfe](https://docs.hetzner.com/cloud/servers/faq/#why-can-i-not-send-any-mails-from-my-server)) |
-| netcup | Server Control Panel, **Firewall**, die Policy **netcup Mail block** löschen, speichern ([Hilfe](https://www.netcup.com/de/helpcenter/dokumentation/server/firewall)) |
-| IONOS | Gesperrt. Ruf den Support an. Er will vorher Reverse DNS und einen SPF-Eintrag sehen ([Hilfe](https://www.ionos.de/hilfe/server-cloud-infrastructure/firewall-richtlinien/port-25-fuer-den-e-mail-versand-freischalten/)) |
-| Andere | Führe die Prüfung unten aus. Steht dort closed, frag den Support |
-
 Prüfe es auf dem Server:
 
 ```bash
 timeout 5 bash -c '</dev/tcp/gmail-smtp-in.l.google.com/25' 2>/dev/null && echo open || echo closed
 ```
 
-Noch gesperrt? Installiere trotzdem. Bis er offen ist, kann Eigen über ein Postfach verschicken, das du schon hast.
+Steht dort `open`, bist du fertig. Steht dort `closed`:
+
+1. Sieh beim Anbieter in die Firewall deines Servers. Vielleicht sperrt dort eine Regel ausgehende Mail oder Port 25. Lösche sie.
+2. Keine solche Regel? Schreib dem Support: „Bitte öffnen Sie den ausgehenden Port 25 für 203.0.113.10. Dort läuft der Mailserver meiner Firma. Reverse DNS ist gesetzt.“ Manche Anbieter öffnen ihn erst, wenn das Konto ein paar Wochen alt oder die erste Rechnung bezahlt ist.
+
+Installiere solange trotzdem. Bis er offen ist, kann Eigen über ein Postfach verschicken, das du schon hast.
 
 ## Später in der Console
 
@@ -204,7 +198,7 @@ Eigen legt alle Apps unter eine Domain: `console.cloud.example.com`, `files.clou
 
 ## Eintrag hinzufügen
 
-Melde dich an, wo du deine Domain verwaltest, öffne die DNS-Einstellungen und trage ein:
+DNS ist das Adressbuch des Internets: Ein Eintrag sagt, zu welchem Server ein Name führt. Du machst ihn dort, wo du die Domain gekauft hast oder wo ihr DNS verwaltet wird. Such nach **DNS**, **DNS-Einstellungen**, **Zone** oder **Nameserver-Einträge**, dann **Eintrag hinzufügen**:
 
 | Typ | Name | Wert |
 |---|---|---|
@@ -213,7 +207,8 @@ Melde dich an, wo du deine Domain verwaltest, öffne die DNS-Einstellungen und t
 Der Stern steht für jede App, die du installierst.
 
 - Manche Anbieter hängen die Domain selbst an. Dann ist der Name nur `*.cloud`, bei der ganzen Domain nur `*`.
-- Stell den Eintrag bei Cloudflare auf **Nur DNS** (graue Wolke).
+- Steht beim Eintrag ein Schalter wie **Proxy** oder **CDN**? Schalte ihn aus. Der Name muss direkt zu deinem Server führen.
+- Wird eine TTL verlangt? Lass stehen, was dort steht, oder nimm 300 bis 3600.
 - Hat dein Server eine IPv6-Adresse? Dann kannst du denselben Namen auch als AAAA eintragen. Ein falscher AAAA-Eintrag verhindert die Zertifikate, lass ihn also weg, wenn du unsicher bist.
 
 > [!WARNING]
@@ -347,6 +342,17 @@ Mails und Dateien liegen bei Microsoft 365 oder Google Workspace? [Mit der Firma
 
 Updates, Backups und Reparaturen laufen von selbst. Braucht etwas dich, bekommst du eine Mail. Alles andere fragst du in der Console, oder du [verbindest deinen eigenen Assistenten](https://get.eigen-platform.com/docs/de/guide/assistant.md).
 
+| Wenn | |
+|---|---|
+| Jemand anfängt | [Person hinzufügen](https://get.eigen-platform.com/docs/de/guide/people.md) |
+| Jemand geht | [Person entfernen](https://get.eigen-platform.com/docs/de/guide/remove-person.md) |
+| Jemand sich nicht anmelden kann oder das Handy weg ist | [So hilfst du](https://get.eigen-platform.com/docs/de/guide/account-help.md) |
+| Eine App nicht funktioniert | [Reparieren](https://get.eigen-platform.com/docs/de/guide/app-problems.md) |
+| Etwas gelöscht wurde | [Wiederherstellen](https://get.eigen-platform.com/docs/de/guide/restore.md) |
+| Eine App sich gerade nicht ändern darf | [Auf ihrer Version halten](https://get.eigen-platform.com/docs/de/guide/updates.md) |
+| Die Console nicht aufgeht | [Was du zuerst tust](https://get.eigen-platform.com/docs/de/guide/app-problems.md) |
+| Der Server weg ist | [Alles wiederherstellen](https://get.eigen-platform.com/docs/de/guide/lost-cell.md), mit dem Notfallblatt |
+
 ---
 
 # Wenn die Installation stehen bleibt
@@ -359,7 +365,7 @@ Führe zuerst denselben Befehl noch einmal aus. Er macht dort weiter, wo er aufg
 
 **„führt noch nirgendwohin“**: Der DNS-Eintrag fehlt oder gilt noch nicht. [Prüfe ihn](https://get.eigen-platform.com/docs/de/setup/domain.md#prüfen), warte ein paar Minuten und führe den Befehl noch einmal aus.
 
-**„führt zu einem anderen Server“**: Im Eintrag steht eine andere Adresse. Ändere sie auf die deines Servers. Stell den Eintrag bei Cloudflare auf **Nur DNS**.
+**„führt zu einem anderen Server“**: Im Eintrag steht eine andere Adresse. Ändere sie auf die deines Servers. Ist beim Eintrag ein Proxy oder CDN eingeschaltet? Schalte es aus.
 
 **Der AAAA-Eintrag führt woandershin**: Ändere ihn auf die IPv6-Adresse des Servers oder lösche ihn.
 

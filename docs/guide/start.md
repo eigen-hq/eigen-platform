@@ -46,6 +46,7 @@ On a cell from before that link, the first account is the built-in `admin`, whic
 
 ## Next
 
+- Download your emergency sheet as soon as backups are set, and keep it outside the cell. It is the one page that brings everything back if the server is lost: [How backups keep your data safe](https://get.eigen-platform.com/docs/guide/how-backups.md).
 - [Bring your company over from Microsoft 365 or Google Workspace](https://get.eigen-platform.com/docs/guide/move-your-company.md), if that is where you work today.
 - [Connect your own assistant](https://get.eigen-platform.com/docs/guide/assistant.md). Then you can run the cell from Claude or Claude Code, in your own words.
 - [What your cell is](https://get.eigen-platform.com/docs/guide/cell.md), if you want the picture first.

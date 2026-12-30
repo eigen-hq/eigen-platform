@@ -2,7 +2,7 @@
 
 # Prepare mail
 
-Reverse DNS and port 25: what they are, whether you need them, and where to find them at your provider.
+Reverse DNS and port 25: what they are, whether you need them, and how to set them at any provider.
 
 ## Do you need this?
 
@@ -36,14 +36,10 @@ mail.cell.example.com
 
 That is `mail.` and the domain you will install Eigen under. IPv6 needs none.
 
-| Provider | Where |
-|---|---|
-| Hetzner Cloud | Your server, **Networking**, the IPv4 address ([help](https://docs.hetzner.com/cloud/servers/cloud-server-rdns)) |
-| netcup | [Server Control Panel](https://www.servercontrolpanel.de), your server, **Network**, **Reverse DNS** next to the IPv4 address, then save ([help](https://www.netcup.com/de/helpcenter/dokumentation/server/netzwerk)) |
-| IONOS | Cloud Panel, **Public IP**, the address, the pencil next to **Reverse DNS** ([help](https://www.ionos.com/help/server-cloud-infrastructure/ip-addresses/overview-public-ip)) |
-| OVHcloud | **Network**, **Public IP addresses**, the address, **Reverse DNS**. [Set the domain](https://get.eigen-platform.com/docs/setup/domain.md) first, OVH checks it ([help](https://docs.ovhcloud.com/en/guides/bare-metal-cloud/virtual-private-servers/configuring-reverse-dns.md)) |
-| Contabo | Customer panel, **Reverse DNS Management**, the pencil next to the address ([help](https://contabo.freshdesk.com/en/support/solutions/articles/103000336144-dns-and-rdns-managment-with-contabo)) |
-| Others | Look for "reverse DNS", "rDNS" or "PTR" next to the IP address, or ask support |
+**Where it is.** Open the page of your server at the provider and look at the network settings, next to the IPv4 address. It is called **Reverse DNS**, **rDNS**, **PTR** or **reverse lookup**. Often a pencil or a menu beside the address opens it. Something like `static.10.113.0.203.provider.example` stands there already: replace it.
+
+- Not there? The support sets it for you: "Please set the reverse DNS of 203.0.113.10 to mail.cell.example.com."
+- Refused, because the name does not lead to the server? [Set the domain](https://get.eigen-platform.com/docs/setup/domain.md) first, then try again.
 
 Check it on your computer. It can take a while until the new name shows:
 
@@ -57,20 +53,18 @@ The answer names `mail.cell.example.com`.
 
 Mail servers talk to each other on port 25. Many providers keep it closed for outgoing mail until you ask, to stop spammers.
 
-| Provider | What to do |
-|---|---|
-| Hetzner Cloud | Closed. You can request it after one month and your first paid invoice ([help](https://docs.hetzner.com/cloud/servers/faq/#why-can-i-not-send-any-mails-from-my-server)) |
-| netcup | Server Control Panel, **Firewall**, delete the policy **netcup Mail block**, save ([help](https://www.netcup.com/de/helpcenter/dokumentation/server/firewall)) |
-| IONOS | Closed. Call support. They want to see reverse DNS and an SPF record first ([help](https://www.ionos.com/help/server-cloud-infrastructure/firewall-policies/unblocking-port-25-for-sending-emails/)) |
-| Others | Run the check below. If it says closed, ask support |
-
 Check it on the server:
 
 ```bash
 timeout 5 bash -c '</dev/tcp/gmail-smtp-in.l.google.com/25' 2>/dev/null && echo open || echo closed
 ```
 
-Still closed? Install anyway. Until it opens, Eigen can send through a mailbox you already have.
+It says `open`? Then you are done. It says `closed`:
+
+1. Look at the firewall of your server at the provider. A rule there may block outgoing mail or port 25. Delete it.
+2. No such rule? Ask the support: "Please open outgoing port 25 for 203.0.113.10. I run the mail server of my company there. Reverse DNS is set." Some providers open it only for accounts that are a few weeks old or have paid their first invoice.
+
+Install anyway in the meantime. Until it opens, Eigen can send through a mailbox you already have.
 
 ## Later, in the console
 

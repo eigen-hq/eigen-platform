@@ -32,6 +32,7 @@ The first two can take days, so start them early. Nothing here touches the runni
 - Have the backup target's login at hand. The new cell has to read the folder the old one writes to, so give it the same login. A new sub-account that sees only its own folder does not find the export.
 - With the cell's own mail server: write down the SPF and DKIM records of your domain as they are now. You need them if you go back.
 - Want to see first whether everything arrives? Rehearse it under a test address, while the old cell runs on: `https://get.eigen-platform.com/docs/setup/try-first/`.
+- The day before, set the TTL of your domain's records to 300 seconds or "5 minutes". Everyone then finds the new server within minutes.
 - Keep the emergency sheet at hand ([Restore a lost cell](https://get.eigen-platform.com/docs/guide/lost-cell.md)), and tell people when it starts.
 
 ## Step 1: Take the final export
@@ -95,6 +96,15 @@ The mail that waited arrives by itself, mostly within hours.
 ## Step 8: End the cell here
 
 Wait until everything runs over there and the data of your own apps is safe. Until then you can go back: see "Stay after all".
+
+Check on the new one:
+
+- You and one colleague can sign in.
+- Each app opens and shows what you last worked on.
+- With the cell's own mail server: a mail to you arrives, and one from you reaches an address outside.
+- Backups says that everything is backed up, and you downloaded the new emergency sheet.
+
+In doubt, switch the old server off for a few days before you delete anything on it.
 
 1. On the old server, run `sudo cell-remove --purge`. It ends with its proof that nothing of the cell is left there.
 2. Keep the old emergency sheet as long as you may want something from before. Only it opens the old backups.

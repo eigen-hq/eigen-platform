@@ -51,3 +51,14 @@ Mails und Dateien liegen bei Microsoft 365 oder Google Workspace? [Mit der Firma
 ## Ab jetzt
 
 Updates, Backups und Reparaturen laufen von selbst. Braucht etwas dich, bekommst du eine Mail. Alles andere fragst du in der Console, oder du [verbindest deinen eigenen Assistenten](https://get.eigen-platform.com/docs/de/guide/assistant.md).
+
+| Wenn | |
+|---|---|
+| Jemand anfängt | [Person hinzufügen](https://get.eigen-platform.com/docs/de/guide/people.md) |
+| Jemand geht | [Person entfernen](https://get.eigen-platform.com/docs/de/guide/remove-person.md) |
+| Jemand sich nicht anmelden kann oder das Handy weg ist | [So hilfst du](https://get.eigen-platform.com/docs/de/guide/account-help.md) |
+| Eine App nicht funktioniert | [Reparieren](https://get.eigen-platform.com/docs/de/guide/app-problems.md) |
+| Etwas gelöscht wurde | [Wiederherstellen](https://get.eigen-platform.com/docs/de/guide/restore.md) |
+| Eine App sich gerade nicht ändern darf | [Auf ihrer Version halten](https://get.eigen-platform.com/docs/de/guide/updates.md) |
+| Die Console nicht aufgeht | [Was du zuerst tust](https://get.eigen-platform.com/docs/de/guide/app-problems.md) |
+| Der Server weg ist | [Alles wiederherstellen](https://get.eigen-platform.com/docs/de/guide/lost-cell.md), mit dem Notfallblatt |

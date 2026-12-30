@@ -17,7 +17,7 @@ Eigen legt alle Apps unter eine Domain: `console.cloud.example.com`, `files.clou
 
 ## Eintrag hinzufügen
 
-Melde dich an, wo du deine Domain verwaltest, öffne die DNS-Einstellungen und trage ein:
+DNS ist das Adressbuch des Internets: Ein Eintrag sagt, zu welchem Server ein Name führt. Du machst ihn dort, wo du die Domain gekauft hast oder wo ihr DNS verwaltet wird. Such nach **DNS**, **DNS-Einstellungen**, **Zone** oder **Nameserver-Einträge**, dann **Eintrag hinzufügen**:
 
 | Typ | Name | Wert |
 |---|---|---|
@@ -26,7 +26,8 @@ Melde dich an, wo du deine Domain verwaltest, öffne die DNS-Einstellungen und t
 Der Stern steht für jede App, die du installierst.
 
 - Manche Anbieter hängen die Domain selbst an. Dann ist der Name nur `*.cloud`, bei der ganzen Domain nur `*`.
-- Stell den Eintrag bei Cloudflare auf **Nur DNS** (graue Wolke).
+- Steht beim Eintrag ein Schalter wie **Proxy** oder **CDN**? Schalte ihn aus. Der Name muss direkt zu deinem Server führen.
+- Wird eine TTL verlangt? Lass stehen, was dort steht, oder nimm 300 bis 3600.
 - Hat dein Server eine IPv6-Adresse? Dann kannst du denselben Namen auch als AAAA eintragen. Ein falscher AAAA-Eintrag verhindert die Zertifikate, lass ihn also weg, wenn du unsicher bist.
 
 > [!WARNING]
