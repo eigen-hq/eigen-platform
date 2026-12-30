@@ -75,7 +75,7 @@
         "Changes page": {"max": {"cluster": 42, "identity": 0, "other": 4, "kB": 340}, "why": "Nearly all of it from memory."},
         "Security page": {"max": {"cluster": 25, "identity": 65, "other": 5, "kB": 350}, "why": "People, second factors and sign-ins; the list of people is shared."},
         "Team page": {"max": {"cluster": 16, "identity": 55, "other": 0, "kB": 200}, "why": "Four of its reads need the people and share one answer."},
-        "Map page": {"max": {"cluster": 25, "identity": 75, "other": 5, "kB": 200}, "why": "As long as the boundary takes."}
+        "Map page": {"max": {"cluster": 50, "identity": 75, "other": 5, "kB": 200}, "why": "As long as the boundary takes. Since the map shows which server each app runs on (E-1830) it reads the machines too: the pods of each app, at once. Measured 47, and 25 allowed before."}
       }
     },
     {

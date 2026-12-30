@@ -620,13 +620,20 @@ func (s *Server) listDeploys(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if err := s.Kube.List(r.Context(), &list); err != nil {
 		return err
 	}
+	var apps cellv1.AppList
+	if err := s.Kube.List(r.Context(), &apps); err != nil {
+		return err
+	}
 	out := make([]deployView, 0, len(list.Items))
 	for i := range list.Items {
 		// A person who is no admin sees their own deploys (E-500).
 		if c.Role != RoleAdmin && !memberOwns(&list.Items[i], c) {
 			continue
 		}
-		v := s.viewDeployFor(r.Context(), c, &list.Items[i])
+		v := viewDeployAs(c, &list.Items[i])
+		for j := range apps.Items {
+			v.name(&apps.Items[j])
+		}
 		// A list stays light: the scan is on the deploy's own page.
 		if v.Detected != nil && v.Detected.Scan != nil {
 			det := *v.Detected
@@ -660,14 +667,25 @@ func (s *Server) getDeploy(w http.ResponseWriter, r *http.Request, c *Caller) er
 // viewDeployFor is d as c reads it: what an agent reads reaches the model
 // provider, so a secret's value in the text given stays back (E-103).
 func (s *Server) viewDeployFor(ctx context.Context, c *Caller, d *cellv1.Deploy) deployView {
-	v := viewDeploy(d)
-	// Once the app is there it says itself what it is called: people rename it,
-	// and it has one name on every page. Without an answer the console takes
-	// the name from the manifest.
+	v := viewDeployAs(c, d)
 	var a cellv1.App
-	if d.Status.App != "" && s.Kube.Get(ctx, client.ObjectKey{Name: d.Status.App}, &a) == nil && (d.Status.AppUID == "" || d.Status.AppUID == string(a.UID)) {
-		v.Title = titleOf(&a)
+	if d.Status.App != "" && s.Kube.Get(ctx, client.ObjectKey{Name: d.Status.App}, &a) == nil {
+		v.name(&a)
 	}
+	return v
+}
+
+// name gives the install the title of its app. Once the app is there it says
+// itself what it is called: people rename it, and it has one name on every
+// page. Without it the console takes the name from the manifest.
+func (v *deployView) name(a *cellv1.App) {
+	if v.App == a.Name && (v.AppUID == "" || v.AppUID == string(a.UID)) {
+		v.Title = titleOf(a)
+	}
+}
+
+func viewDeployAs(c *Caller, d *cellv1.Deploy) deployView {
+	v := viewDeploy(d)
 	if c.toModel() {
 		v.Input.Text = cell.WithholdText(v.Input.Text)
 		v.Manifest = cell.WithholdJSON(v.Manifest)

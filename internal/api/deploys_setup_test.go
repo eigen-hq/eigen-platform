@@ -1,6 +1,8 @@
 package api
 
 import (
+	"fmt"
+	"strings"
 	"testing"
 
 	apiextv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
@@ -14,11 +16,11 @@ import (
 func TestDeploySetupWithheldFromAgents(t *testing.T) {
 	d := &cellv1.Deploy{Spec: cellv1.DeploySpec{Start: &cellv1.DeployStart{Name: "app", Setup: &cellv1.DeploySetup{
 		Settings: []cellv1.SetupSetting{{Name: "SMTP_PASSWORD", Value: "hunter2-secret"}, {Name: "TZ", Value: "UTC"}}}}}}
-	agent := (&Server{}).viewDeployFor(t.Context(), &Caller{Role: RoleAgent}, d).Start.Setup.Settings
+	agent := viewDeployAs(&Caller{Role: RoleAgent}, d).Start.Setup.Settings
 	if agent[0].Value == "hunter2-secret" || agent[1].Value != "UTC" {
 		t.Errorf("agent reads %+v", agent)
 	}
-	if person := (&Server{}).viewDeployFor(t.Context(), &Caller{Role: "admin"}, d).Start.Setup.Settings; person[0].Value != "hunter2-secret" {
+	if person := viewDeployAs(&Caller{Role: "admin"}, d).Start.Setup.Settings; person[0].Value != "hunter2-secret" {
 		t.Errorf("person reads %+v", person)
 	}
 	if d.Spec.Start.Setup.Settings[0].Value != "hunter2-secret" {
@@ -34,6 +36,9 @@ func TestAnInstallIsCalledLikeItsApp(t *testing.T) {
 			Manifest: &apiextv1.JSON{Raw: []byte(`{"title":"Board of old"}`)}}}
 	}
 	h := newHarness(t, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "board", UID: "one"}, Spec: cellv1.AppSpec{Title: "Our board"}}, of("dep-now", "one"), of("dep-before", "zero"))
+	if code, body := h.do("GET", "/v0/deploys", "admin", nil); code != 200 || !strings.Contains(fmt.Sprint(body), "title:Our board") {
+		t.Errorf("the list: %d, %v", code, body)
+	}
 	for name, want := range map[string]any{"dep-now": "Our board", "dep-before": nil} {
 		if code, body := h.do("GET", "/v0/deploys/"+name, "admin", nil); code != 200 || body.(map[string]any)["title"] != want {
 			t.Errorf("%s: %d, %v, want %v", name, code, body, want)

@@ -359,7 +359,7 @@
         <div class="ds-b"><b>{lines.title}</b></div>
         {#if night}
           <Nights {nights} bind:pick={() => pick, (v) => (picked = v)} title="{full(night.at)}{new Date(night.at).toDateString() === new Date().toDateString() ? ', today' : ''}" said={told.said} kept={inCopy} out={told.out.map(tile)} soon={told.soon.map(tile)} places={spots} onadd={adds} onapp={admin ? (a) => ((picked = pick), bring(a, "app")) : undefined}>
-            {#snippet trail()}{#if admin && inCopy.length}<button class="b" onclick={() => ((picked = pick), bring("", "app"))}><Icon name="undo" size={14} />Restore from this night</button>{/if}{/snippet}
+            {#snippet trail()}{#if admin && inCopy.length}<button class="b" onclick={() => ((picked = pick), bring("", "app"))}><Icon name="undo" size={14} />{phone.current ? "Restore" : "Restore from this night"}</button>{/if}{/snippet}
           </Nights>
         {/if}
       {:else}<div class="ds-b"><b>{cop.statement}</b><span>{target && !target.configured ? "Each night shows here once the backups have a place." : d.backups.some(running) ? "The first backup is being made right now." : "The first backup comes as soon as an app runs."}</span></div>{/if}
