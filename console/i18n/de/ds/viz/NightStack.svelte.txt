@@ -1,8 +1,0 @@
-The night before
-  Die Nacht davor
-
-The next night
-  Die nächste Nacht
-
-{a.title} is not in this copy
-  {a.title} fehlt in dieser Kopie

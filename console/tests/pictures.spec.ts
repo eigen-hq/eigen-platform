@@ -25,7 +25,7 @@ async function watched(page: Page): Promise<void> {
 test("no page draws a solid picture itself, and each one arrives", async ({ page }) => {
   test.setTimeout(120_000);
   await watched(page);
-  for (const path of ["/apps/nextcloud", "/machines", "/storage", "/databases", "/own", "/deploys", "/map"]) {
+  for (const path of ["/apps/nextcloud", "/machines", "/storage", "/databases", "/own", "/deploys", "/map", "/backups"]) {
     await page.goto(path);
     await expect.poll(async () => (await seen(page)).arrived, { message: path, timeout: 20_000 }).toBeGreaterThan(0);
     expect((await seen(page)).here, path).toEqual([]);

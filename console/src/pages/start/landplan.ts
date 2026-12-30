@@ -1,7 +1,7 @@
 // The cell as it stands (E-1830), as numbers: at the back the sign-in, before
 // it the servers with their apps, in front the services they share. One scale
 // for all; the ways between them run in the ground. Pure.
-import { RISE, seen, TURN } from "../../ds/viz/view.ts";
+import { RISE, road, seen, spotOf, TURN } from "../../ds/viz/view.ts";
 
 export type Server = { key: string; /** How much memory it has: its plate is as wide as that. */ size: number; apps: string[]; /** It does not answer. */ dead?: boolean };
 export type Slab = { key: string; x: number; z: number; a: number; b: number; dead?: boolean };
@@ -33,7 +33,7 @@ const c = Math.cos(TURN), s = Math.sin(TURN), e = Math.sin(RISE), u = Math.cos(R
 const HID = u / e;
 
 /** Where a point is on the picture, seen from its middle. */
-export const spot = (x: number, up: number, z: number): [number, number] => [x * c + z * s, (z * c - x * s) * e - (up - UP) * u];
+export const spot = (x: number, up: number, z: number) => spotOf(x, up, z, UP);
 
 type Ask = { servers: Server[]; shared: string[]; wide: number; /** Without the sign-in, the services and what is outside: a narrow screen. */ bare?: boolean; tallest?: number };
 export function land({ servers, shared, wide, bare, tallest = 540 }: Ask): Land {
@@ -82,23 +82,8 @@ export function land({ servers, shared, wide, bare, tallest = 540 }: Ask): Land 
   return { k, a: at(a), b: at(best.deep), servers: slabs, apps, tile: at(T), base, shared: all, block: at(BLOCK), wall: bare ? undefined : { x: 0, z: at(-best.deep / 2 + 5), w: at(a) }, width: wide, high: Math.ceil(q.h * k) + (bare ? 44 : 76) };
 }
 
-/** A way along the ground, its corners rounded, as an SVG path seen from the picture's corner. */
-export function way(points: P[], l: Land, r = 9): string {
-  const q: [number, number][] = [];
-  for (const p of points) {
-    const [x, y] = spot(...p), at: [number, number] = [x + l.width / 2, y + l.high / 2], was = q.at(-1);
-    // Two points in line of sight are one on the picture.
-    if (!was || Math.hypot(at[0] - was[0], at[1] - was[1]) > 0.05) q.push(at);
-  }
-  const f = (n: number) => n.toFixed(1);
-  return q.map((p, i) => {
-    const a = q[i - 1], b = q[i + 1];
-    if (!a) return `M${f(p[0])} ${f(p[1])}`;
-    if (!b) return `L${f(p[0])} ${f(p[1])}`;
-    const da = Math.hypot(p[0] - a[0], p[1] - a[1]), db = Math.hypot(b[0] - p[0], b[1] - p[1]), t = Math.min(r * l.k, da / 2, db / 2);
-    return `L${f(p[0] + ((a[0] - p[0]) * t) / da)} ${f(p[1] + ((a[1] - p[1]) * t) / da)}Q${f(p[0])} ${f(p[1])} ${f(p[0] + ((b[0] - p[0]) * t) / db)} ${f(p[1] + ((b[1] - p[1]) * t) / db)}`;
-  }).join("");
-}
+/** A way along the ground, as an SVG path. */
+export const way = (points: P[], l: Land) => road(points, { width: l.width, high: l.high, mid: UP, round: 9 * l.k });
 
 /** What is on a plate starts where the ground before its back edge is still seen. */
 const climb = (x: number, z: number, up = UP): P => [x + up * HID * s, 0, z - up * HID * c];
