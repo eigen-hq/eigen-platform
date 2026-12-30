@@ -490,7 +490,7 @@ spec:
                 ctx.register_hook("pre_tool_call", lambda tool_name="", args=None, tool_call_id="", **_: outside(tool_name, args) or ready(tool_name, tool_call_id))
                 ctx.register_hook("pre_llm_call", lambda user_message="", conversation_history=(), task_id=None, session_id="", **_: goes_on(session_id) or soon(user_message, conversation_history, task_id) or {"context": now() + shown() + last_time(session_id)})
                 ctx.register_hook("post_tool_call", lambda tool_name="", **_: done(tool_name))
-                ctx.register_hook("transform_tool_result", lambda tool_name="", args=None, result="", status="", tool_call_id="", session_id="", **_: asked_first(tool_name, args, result, status, tool_call_id, session_id) or again(tool_name, args, result, status, tool_call_id))
+                ctx.register_hook("transform_tool_result", lambda tool_name="", args=None, result="", status="", tool_call_id="", session_id="", **_: recalled(tool_name, result) or asked_first(tool_name, args, result, status, tool_call_id, session_id) or again(tool_name, args, result, status, tool_call_id))
                 # Not called cell: a set with the name of the apps' server takes its place, and the apps are gone.
                 ctx.register_tool("mailPerson", "person", MAIL, lambda args, **_: mail_person(**args))
                 ctx.register_tool("showWork", "person", SHOW, lambda args, session_id="", **_: show_work(**{**args, "talk": session_id}))
@@ -1212,6 +1212,25 @@ spec:
                                 w.update(sent=time.time(), looked=False)
                         keep(WORK, all)
                 return None
+
+
+            # An earlier conversation it reads came with the long answers of apps from
+            # back then, a third of what a run read (E-1664). What was said stays as
+            # it is; an answer has its beginning, and its id to read on.
+            def recalled(what, result):
+                if what != "session_search":
+                    return None
+                try:
+                    said = json.loads(result)
+                    if said.get("mode") != "read":
+                        return None
+                    for m in said["messages"]:
+                        text = m.get("content")
+                        if m.get("role") == "tool" and isinstance(text, str) and len(text) > 300:
+                            m.update(content=text[:300] + "…", content_truncated=True, original_content_chars=m.get("original_content_chars", len(text)))
+                    return json.dumps(said, ensure_ascii=False)
+                except (ValueError, KeyError, TypeError, AttributeError):
+                    return None
 
 
             def open_question(request):
