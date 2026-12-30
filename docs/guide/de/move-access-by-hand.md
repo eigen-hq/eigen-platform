@@ -1,7 +1,7 @@
 ---
 title: "Den Zugang für den Umzug von Hand erstellen"
 summary: "Wenn eure Regeln weder den Code noch den Befehl erlauben: eine Registrierung bei Microsoft oder ein Schlüssel bei Google, erstellt von eurer IT."
-english: 85e56cdff14d
+english: af00314ed75b
 ---
 
 Das brauchst du nur, wenn der einfache Weg in deiner Firma nicht erlaubt ist (Anleitung: Von Microsoft 365 oder Google Workspace umziehen). Wer sich dort um Microsoft oder Google kümmert, braucht rund zehn Minuten. Der Zugang kann nur lesen.

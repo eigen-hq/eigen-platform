@@ -1,6 +1,6 @@
 ---
 title: "Keep apps up to date"
-summary: "Choose when apps and the platform update at night, hold an app at its version, update by hand, move an app to its repository, take new builds of your own apps, and undo an update."
+summary: "Choose when apps update at night, hold an app at its version, update by hand, and undo an update."
 area: Apps
 order: 8
 icon: restart
@@ -9,7 +9,7 @@ page: /updates
 
 Apps from the catalog update by themselves at night, in a window you choose. Every update takes a backup first and rolls back by itself if the app is not healthy afterwards, or crashes within the ten minutes after (Guide: How changes happen). The new version is downloaded while the old one still runs: if it cannot be had, nothing changes, the app stays up, and the update tries again the next night.
 
-You have nothing to do. This page is for when you want to look, choose the time or keep an app as it is.
+You have nothing to do. This page is for when you want to look, choose the time or keep an app as it is. The platform has a page of its own: Guide: Updates of the platform itself.
 
 ## See what updates this week
 
@@ -44,19 +44,6 @@ Result: the update stands in its new night, with who moved it and why. To undo t
 Result: **Update window** draws the hours on a clock, with the place they count in, such as "Berlin time", and your own time beside it when yours differs.
 
 Your machines restart in this window too, one after the other, when an update of their system needs it and everything is well. The apps on one are away for a few minutes. To do it yourself, choose **By hand** under **Restarts of your machines**.
-
-## The platform's own updates
-
-The platform updates itself too, in the same window. **The platform itself** on Updates says which version runs, when the next one comes and how the last ones went. There is nothing to do: a new version has run elsewhere for a while before your cell takes it, your apps keep running, and the console stays open. What somebody changes in the middle of it may wait a few seconds and then goes through by itself; the console says so. Now and then a version takes the console away for less than a minute. When the console, the sign-in or one of your apps does not come back, the version before returns by itself and nothing is lost.
-
-To keep it away from a bad week, or to have it sooner (admins only):
-
-- **Not now** moves it past tonight, three windows or a week, with your reason beside it.
-- **Hold this version** keeps the version until you press **Let it update by itself**. Hold it only for a short time: security fixes come this way too. After many months it may need two or three nights to catch up, one version after the other.
-- **Update now** starts it within a few minutes, at any time of day.
-- **What changes?** shows what the version brings.
-
-Your assistant can do all of this for you: "keep the platform as it is until January".
 
 ## Which apps update by themselves
 
@@ -96,23 +83,17 @@ Result: a new update puts back the settings the update replaced, with a backup f
 ## If it does not work
 
 - A city finds nothing under **Where your company is**: type the nearest large city in the same time zone.
-- "The registry has no image for version ...": nothing changed. Look up the exact tag on the app's release page (`v2.21.1` or `2.21.1`) and try again.
-- "The registry did not answer for version ...": nothing changed. Try again in a minute.
+- There is no image for the version: nothing changed. Look up the exact tag on the app's release page (`v2.21.1` or `2.21.1`) and try again.
+- The registry did not answer: nothing changed. Try again in a minute.
 - The drawer names the machines an image needs: none of the cell's machines can run that version.
 - An app never updates by itself: it holds its version, did not come from the catalog, or has letters in its version, which the cell cannot compare. Update it by hand.
 - An update rolled back: the app was not healthy with the new version. The change says why, and the ops agent looks into it (Guide: Fix an app that has a problem).
 - Undo is refused: undo the later changes of the app first, newest first.
 
-- **The platform itself** says that it stayed on its version: the new one did not start here and went back. Nothing is lost, and the next version comes as usual. **Try it again now** takes the same one once more.
-- **The platform itself** says that the last update got stuck: going back failed too. The first machine tries again every hour; on it, `sudo journalctl -u cell-update` says why. A newer version may solve it: the cell takes one as soon as it is out, and **Update now** starts it at once.
-- A warning says that the platform cannot update itself: its update did not even begin three nights in a row. The warning names the reason and what to do: free room on the first machine or give it a larger disk, let it reach github.com and ghcr.io, or switch its updates on again (`sudo systemctl enable --now cell-update.timer`). Everything runs on the version before meanwhile. When it says that the update did not finish, it hangs: the machine stops it after six hours and goes on from there by itself, and `sudo tail /var/log/cell-install.log` shows what it waits for.
-- The power went out in the middle of a platform update: nothing to do. It goes on by itself when the machine is back, and if it does not work, the version before returns.
-
 ## Details
 
 - **What changes?** reads the release notes when you press it, from the project's feed (the address in the catalog plus `/releases.atom`, as GitHub, Forgejo and Gitea serve it), and shows them as written. Without notes for a version the page says so.
 - An app that asks for the company's time zone gets it as a value of its settings, by the placeholder `.cell.timeZone` in its manifest, for example Paperless-ngx for the day of a document. After a change under **Where your company is**, it takes the new one on in the update window.
-- The platform: `GET /v0/platform-update` has the version, the state, when the next one comes and the last updates; `PUT /v0/platform-update` takes `do` (`now`, `later` with `windows`, `hold`, `auto`) and a `reason`; `GET /v0/platform-update/notes` reads the release notes. Each cell takes a new version on one of the three nights after it is out, at most a week later, and never while a backup, a restore or a change runs. A version that closes a security hole comes the next night.
 - Releases of a catalog app are the version tags at its image's registry; pre-releases, variants and builds named by a date do not count, and the image must be there for every kind of machine the catalog names. `GET /v0/apps/{name}` lists the rule, the newest version and the one that waits under `catalog.follows`. Only the version changes; a release that needs a new setting comes with the catalog. An app that comes as a chart, such as Forgejo, gets new versions with the catalog alone.
 - The list under `GET /v0/updates` has every waiting update with its state (window, postponed, holds or went back) and the moment it may start; `GET /v0/updates/{name}/notes` reads the release notes; `PUT` and `DELETE /v0/updates/{name}/postponement` move an update and take that back. A postponement lasts to the end of the last window skipped. It sits in the cell's update settings and does not stop an update someone asks for by hand.
 - Window: 01:00 for 4 hours on a new cell; 1 to 24 hours from a whole hour, following daylight saving. The cell checks every 5 minutes whether an app is due. Its time zone comes from the first admin's browser; one that reports UTC leaves it unset until an admin picks one.
@@ -121,4 +102,4 @@ Result: a new update puts back the settings the update replaced, with a backup f
 - An update by hand is fixed to the image of that version when you ask (Guide: Decide what waits for you). Further containers (a worker, a scheduler) keep theirs. A chart app's version is its chart version. A manager may approve an update of an app open only to their departments.
 - An agent's update to a new version applies itself, with a backup first; one of an app you hold at its version waits for you, unless you ask for it. Admins can make an agent ask first (Guide: Control what the agents may do).
 - A rollback after an update by the update rule or from a repository puts the backup back. So does one after an agent's new version. After an agent changed only settings, it puts the earlier ones back and keeps the data.
-- Restarts, restores and installs have no undo; removing an app undoes its install (Guide: Remove an app).
+- Restarts and installs have no undo; removing an app undoes its install (Guide: Remove an app). A restore has one (Guide: Restore data from a backup).

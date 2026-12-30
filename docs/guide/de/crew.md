@@ -1,7 +1,7 @@
 ---
 title: "Festlegen, was die Agenten dürfen"
 summary: "Pausiere einen Agenten, lass ihn vorher fragen oder ändere sein Modell, seine Anweisungen, seine Aufgaben und seine Tools."
-english: 9f85beed3203
+english: 1dce6ec5c176
 ---
 
 Jeder Agent der Plattform hat ein eigenes Konto mit genau den Rechten, die du ihm gibst, und die Plattform prüft jeden seiner Aufrufe. Du kannst einen Agenten pausieren, ihn vor jeder Änderung fragen lassen oder einschränken, was er tun darf.

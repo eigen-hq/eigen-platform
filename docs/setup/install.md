@@ -4,7 +4,7 @@ summary: "One command, one question, about 5 minutes."
 order: 5
 ---
 
-[Open the window for commands](server.md#open-a-window-for-commands) and sign in to the server:
+[Sign in to the server](server.md#sign-in):
 
 ```bash
 ssh root@203.0.113.10

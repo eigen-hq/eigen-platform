@@ -53,6 +53,21 @@ const q = encodeURIComponent(say.prompt);
     }
     setTimeout(() => (button.textContent = label), 2000);
   });
+  for (const b of document.querySelectorAll<HTMLButtonElement>(".record button")) {
+    b.addEventListener("click", async () => {
+      await navigator.clipboard.writeText(b.previousElementSibling!.textContent!);
+      b.toggleAttribute("data-done", true);
+      setTimeout(() => b.removeAttribute("data-done"), 1600);
+    });
+  }
+  // A link into a page opens what it leads to.
+  const open = () => {
+    const at = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    for (let d = at && at.closest("details"); d; d = d.parentElement?.closest("details") ?? null) d.open = true;
+    if (at) at.scrollIntoView();
+  };
+  addEventListener("hashchange", open);
+  open();
   const is = own();
   for (const field of document.querySelectorAll<HTMLInputElement>("[data-own]")) {
     const kind = field.dataset.own as keyof Own;

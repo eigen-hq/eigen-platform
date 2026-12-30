@@ -51,7 +51,7 @@ The program needs no cell account for this, the key is enough. An AI you only us
 
 ## If it does not work
 
-- "AI in this cell" stays empty: the agents have finished nothing in the last 30 days, or Langfuse is not ready yet. Its page in the console says how it is. What it missed arrives once it runs.
+- The page AI in this cell in Langfuse stays empty: the agents have finished nothing in the last 30 days, or Langfuse is not ready yet. Its page in the console says how it is. What it missed arrives once it runs.
 - A task shows without its words: it was a private one. Langfuse gets its times and its cost, nothing of what was said.
 - Langfuse says it cannot reach a model of a provider: it reaches nothing outside the cell. For answers scored by a model, make a key (Guide: Let outside tools use the cell's models) and enter it in Langfuse with the address `https://models.{{domain}}/v1`.
 
