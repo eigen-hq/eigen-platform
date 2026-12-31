@@ -37,8 +37,11 @@ var closedToAI = []string{
 	"startExportDownload", "serveTools",
 }
 
-// secret is a field that looks like one.
+// secret is a field that looks like one. A key somebody sends is one too; in
+// an answer the word names an entry.
 var secret = regexp.MustCompile(`(?i)^(password|secret|token|apiKey|privateKey|secretKey|accessKey|credentials?|passphrase)$`)
+
+func sendsSecret(name string) bool { return secret.MatchString(name) || name == "key" }
 
 var saysNoAI = regexp.MustCompile(`(?i)not\s+for\s+assistants|\bno\s+(?:agent\s+and\s+no\s+)?assistant\s+(?:or|decides)|never\s+(?:an\s+agent|through\s+an\s+assistant\s+or)|assistant\s+or\s+an\s+app\s+is\s+refused|at\s+the\s+console\s+only`)
 
@@ -100,7 +103,7 @@ func TestEverythingIsOpenToAI(t *testing.T) {
 		body := jsonBody(o["requestBody"])
 		walkFields(doc, body, "", 0, func(field string, p map[string]any) {
 			name := field[strings.LastIndex(field, ".")+1:]
-			if secret.MatchString(name) && p["type"] != "boolean" && p["x-credential"] != true && !asksNoSecret[op.ID+" "+field] {
+			if sendsSecret(name) && p["type"] != "boolean" && p["x-credential"] != true && !asksNoSecret[op.ID+" "+field] {
 				t.Errorf("%s: %s looks like a secret: mark it x-credential, or name it in asksNoSecret", op.ID, field)
 			}
 		})
