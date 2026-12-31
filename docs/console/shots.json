@@ -8,6 +8,10 @@
    "route": "/setup",
    "page": "Your company"
   },
+  "analytics": {
+   "route": "/agents",
+   "page": "Agents"
+  },
   "ai-quality": {
    "route": "/catalog",
    "page": "Catalog"
@@ -16,19 +20,19 @@
    "route": "/agents",
    "page": "Agents"
   },
-  "analytics": {
-   "route": "/agents",
-   "page": "Agents"
-  },
   "app-domain": {
    "route": "/apps",
    "page": "Your apps"
   },
-  "app-models": {
+  "app-uses-app": {
    "route": "/apps",
    "page": "Your apps"
   },
   "app-problems": {
+   "route": "/apps",
+   "page": "Your apps"
+  },
+  "app-models": {
    "route": "/apps",
    "page": "Your apps"
   },
@@ -37,21 +41,17 @@
    "label": "What they do",
    "page": "Your apps"
   },
-  "app-uses-app": {
+  "apps-for-people": {
    "route": "/apps",
    "page": "Your apps"
   },
-  "apps-for-people": {
+  "app-wiring": {
    "route": "/apps",
    "page": "Your apps"
   },
   "apps": {
    "route": "/catalog",
    "page": "Catalog"
-  },
-  "app-wiring": {
-   "route": "/apps",
-   "page": "Your apps"
   },
   "audit": {
    "route": "/audit",
@@ -79,15 +79,15 @@
    "label": "Change ›",
    "page": "AI"
   },
-  "data-protection": {
-   "route": "/privacy",
-   "label": "Find it out for me",
-   "page": "Data protection"
-  },
   "company-name": {
    "route": "/team",
    "label": "Team and access",
    "page": "Team"
+  },
+  "data-protection": {
+   "route": "/privacy",
+   "label": "Find it out for me",
+   "page": "Data protection"
   },
   "databases": {
    "route": "/databases",
@@ -205,13 +205,13 @@
    "label": "Your own app",
    "page": "Your apps"
   },
+  "own-tools": {
+   "route": "/assistant",
+   "page": "Your assistant"
+  },
   "own-assistant": {
    "route": "/assistant",
    "label": "Turn on",
-   "page": "Your assistant"
-  },
-  "own-tools": {
-   "route": "/assistant",
    "page": "Your assistant"
   },
   "people": {
@@ -239,23 +239,28 @@
    "route": "/apps",
    "page": "Your apps"
   },
-  "remove-machine": {
-   "route": "/machines",
-   "page": "Machines"
-  },
   "remove-person": {
    "route": "/team",
    "label": "Team and access",
    "page": "Team"
+  },
+  "remove-machine": {
+   "route": "/machines",
+   "page": "Machines"
+  },
+  "restore-mail": {
+   "route": "/backups",
+   "label": "Every backup and setting",
+   "page": "Backups"
   },
   "restore-database": {
    "route": "/databases",
    "label": "The exact minute",
    "page": "Databases"
   },
-  "restore-mail": {
+  "restore": {
    "route": "/backups",
-   "label": "Every backup and setting",
+   "label": "Restore something",
    "page": "Backups"
   },
   "roles": {
@@ -267,11 +272,6 @@
    "route": "/agents",
    "label": "Routine check",
    "page": "Agents"
-  },
-  "restore": {
-   "route": "/backups",
-   "label": "Restore something",
-   "page": "Backups"
   },
   "sign-in-rules": {
    "route": "/access",
@@ -302,13 +302,13 @@
    "label": "Where I reach you",
    "page": "Settings"
   },
+  "work-in-apps": {
+   "route": "/agents",
+   "page": "Agents"
+  },
   "web-access": {
    "route": "/agents",
    "label": "On the web",
-   "page": "Agents"
-  },
-  "work-in-apps": {
-   "route": "/agents",
    "page": "Agents"
   }
  },
@@ -337,13 +337,13 @@
    "route": "/apps",
    "page": "Deine Apps"
   },
+  "app-models": {
+   "route": "/apps",
+   "page": "Deine Apps"
+  },
   "app-map": {
    "route": "/apps",
    "label": "Was sie tun",
-   "page": "Deine Apps"
-  },
-  "app-models": {
-   "route": "/apps",
    "page": "Deine Apps"
   },
   "app-problems": {
@@ -354,11 +354,11 @@
    "route": "/apps",
    "page": "Deine Apps"
   },
-  "app-wiring": {
+  "apps-for-people": {
    "route": "/apps",
    "page": "Deine Apps"
   },
-  "apps-for-people": {
+  "app-wiring": {
    "route": "/apps",
    "page": "Deine Apps"
   },
@@ -370,16 +370,12 @@
    "route": "/audit",
    "page": "Aktivitäten"
   },
-  "backup-health": {
-   "route": "/backups",
-   "page": "Backups"
-  },
   "backup-now": {
    "route": "/backups",
    "label": "Alle Backups und Einstellungen",
    "page": "Backups"
   },
-  "backups": {
+  "backup-health": {
    "route": "/backups",
    "page": "Backups"
   },
@@ -387,10 +383,9 @@
    "route": "/ai",
    "page": "KI"
   },
-  "cell-models": {
-   "route": "/ai",
-   "label": "Ändern ›",
-   "page": "KI"
+  "backups": {
+   "route": "/backups",
+   "page": "Backups"
   },
   "company-name": {
    "route": "/team",
@@ -402,56 +397,61 @@
    "label": "Finde es für mich heraus",
    "page": "Datenschutz"
   },
+  "cell-models": {
+   "route": "/ai",
+   "label": "Ändern ›",
+   "page": "KI"
+  },
   "databases": {
    "route": "/databases",
    "label": "Einem Programm Zugriff geben",
    "page": "Datenbanken"
+  },
+  "direct-access": {
+   "route": "/changes",
+   "page": "Änderungen"
+  },
+  "dns-records": {
+   "route": "/addresses",
+   "page": "Adressen"
   },
   "devices": {
    "route": "/devices",
    "label": "Verloren oder gestohlen",
    "page": "Geräte"
   },
-  "dns-records": {
-   "route": "/addresses",
-   "page": "Adressen"
-  },
-  "direct-access": {
-   "route": "/changes",
-   "page": "Änderungen"
-  },
   "duty": {
    "route": "/ai",
    "page": "KI"
-  },
-  "end-the-cell": {
-   "route": "/backups",
-   "label": "Gehen, anhalten oder löschen",
-   "page": "Backups"
-  },
-  "guests": {
-   "route": "/team",
-   "label": "Jemanden von außen einladen",
-   "page": "Team"
   },
   "evidence": {
    "route": "/evidence",
    "label": "Von bis",
    "page": "Nachweise"
   },
+  "guests": {
+   "route": "/team",
+   "label": "Jemanden von außen einladen",
+   "page": "Team"
+  },
+  "end-the-cell": {
+   "route": "/backups",
+   "label": "Gehen, anhalten oder löschen",
+   "page": "Backups"
+  },
   "health": {
    "route": "/",
    "page": "Übersicht"
-  },
-  "how-backups": {
-   "route": "/backups",
-   "label": "Etwas wiederherstellen",
-   "page": "Backups"
   },
   "language": {
    "route": "/me",
    "label": "English",
    "page": "Einstellungen"
+  },
+  "how-backups": {
+   "route": "/backups",
+   "label": "Etwas wiederherstellen",
+   "page": "Backups"
   },
   "lost-cell": {
    "route": "/backups",
@@ -481,32 +481,32 @@
    "label": "Schlüssel für ein Programm",
    "page": "KI"
   },
-  "move-access-by-hand": {
-   "route": "/move",
-   "page": "Hol deine Firma hierher"
-  },
   "models": {
    "route": "/ai",
    "label": "Ändern ›",
    "page": "KI"
+  },
+  "move-access-by-hand": {
+   "route": "/move",
+   "page": "Hol deine Firma hierher"
   },
   "move-or-leave": {
    "route": "/backups",
    "label": "Server wechseln",
    "page": "Backups"
   },
-  "move-out": {
-   "route": "/backups",
-   "label": "Alles exportieren",
-   "page": "Backups"
+  "move-your-company": {
+   "route": "/move",
+   "page": "Hol deine Firma hierher"
   },
   "office-devices": {
    "route": "/apps",
    "page": "Deine Apps"
   },
-  "move-your-company": {
-   "route": "/move",
-   "page": "Hol deine Firma hierher"
+  "move-out": {
+   "route": "/backups",
+   "label": "Alles exportieren",
+   "page": "Backups"
   },
   "outside": {
    "route": "/ai",
@@ -518,13 +518,13 @@
    "label": "Eigene App",
    "page": "Deine Apps"
   },
+  "own-tools": {
+   "route": "/assistant",
+   "page": "Dein Assistent"
+  },
   "own-assistant": {
    "route": "/assistant",
    "label": "Einschalten",
-   "page": "Dein Assistent"
-  },
-  "own-tools": {
-   "route": "/assistant",
    "page": "Dein Assistent"
   },
   "people": {
@@ -560,14 +560,14 @@
    "route": "/machines",
    "page": "Server"
   },
-  "restore-database": {
-   "route": "/databases",
-   "page": "Datenbanken"
-  },
   "restore-mail": {
    "route": "/backups",
    "label": "Alle Backups und Einstellungen",
    "page": "Backups"
+  },
+  "restore-database": {
+   "route": "/databases",
+   "page": "Datenbanken"
   },
   "restore": {
    "route": "/backups",
