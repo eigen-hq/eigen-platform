@@ -1,7 +1,7 @@
 ---
 title: "Wie Backups deine Daten schützen"
 summary: "Was die Plattform kopiert, wie oft, wohin die Kopien gehen, wie lange sie bleiben und welcher Schlüssel sie schützt."
-english: 7949f2e1ddbb
+english: f5b406a43f2a
 ---
 
 Ein Backup ist eine Kopie der Daten einer App von einem bestimmten Zeitpunkt, außerhalb der Plattform aufbewahrt. Geht eine App kaputt, löscht jemand aus Versehen Daten oder fällt ein Server aus, stellst du die Daten aus einer Kopie wieder her (Anleitung: Daten aus einem Backup wiederherstellen).
@@ -9,6 +9,7 @@ Ein Backup ist eine Kopie der Daten einer App von einem bestimmten Zeitpunkt, au
 ## Was die Plattform kopiert
 
 - Jede App der Firma, die Daten speichert: ihre Dateien, ihre Datenbank und die Dateien in ihrem eigenen Bucket, zusammen in einem Backup.
+- Die Assistenten der Personen, jede Nacht: Gespräche, Gedächtnis, was sie gelernt haben und ihre Einstellungen (Anleitung: Deinen Assistenten auf der Plattform einschalten). Keine Seite zeigt, was darin steht.
 - Die Schlüssel der App, im selben Backup: Passwörter und Geheimnisse, die die Plattform für sie erstellt hat, und was Personen für sie eingetragen haben. Eine App kann ihre Daten mit so einem Schlüssel verschlüsseln. Ohne ihn wäre eine Kopie auf einer neuen Plattform wertlos.
 - Die Postfächer des eigenen Mailservers bekommen jede Nacht eine eigene Kopie, zu sehen auf derselben Seite.
 - Die Konten: alle, die sich anmelden, mit Passwort, Zwei-Faktor-Anmeldung, Gruppen und Rolle. Sie werden laufend kopiert, jede Änderung innerhalb von Minuten, dazu einmal am Tag vollständig.
@@ -17,10 +18,10 @@ Ein Backup ist eine Kopie der Daten einer App von einem bestimmten Zeitpunkt, au
 
 ## Was nicht im Backup ist
 
-- Persönliche Apps und ihre Daten (Anleitung: Eine App nur für dich nutzen), auch die Assistenten der Personen.
+- Persönliche Apps und ihre Daten (Anleitung: Eine App nur für dich nutzen). Von den Assistenten der Personen: Anmeldungen im Browser, verbundene Tools und installierte Programme.
 - Kopien von Apps zum Hineinsehen in ein Backup, Apps ohne Daten und Apps, die gerade entfernt werden.
 - Was nur auf den Computern und Handys im Team liegt.
-- Was die Plattform bei einer Neuinstallation neu erstellt: Server, Adressen, Zertifikate und die Einrichtung des eigenen Mailservers. Die Mails selbst sind im Backup.
+- Was die Plattform bei einer Neuinstallation neu erstellt: Server, Adressen, Zertifikate. Auch der eigene Mailserver wird neu eingerichtet, übernimmt aber seine Mail-Domain, seinen Schlüssel zum Signieren und die Mails.
 - Was nach dem letzten Backup dazukam.
 
 Die Seite Backups nennt nichts davon als fehlend.
@@ -79,4 +80,4 @@ Um den Schlüssel anzuzeigen, führe das auf dem ersten Server aus: `sudo k3s ku
 - Die Konten und die Aufzeichnungen sind zwei Datenbanken der Plattform. Ihre Änderungen erreichen den Speicherort innerhalb von 5 Minuten. Eine vollständige Kopie entsteht, sobald er festgelegt ist, und dann täglich um 03:20 und 03:00 Uhr UTC. Sie bleiben so lange wie die Backups der Apps. Auf der Seite Backups stehen sie nicht. Scheitert eine Kopie, sagt es der Zustand der Plattform (Anleitung: Den Zustand der Plattform verstehen). Eine neue Plattform, die mit demselben Speicherort und Backup-Schlüssel installiert wird, startet mit ihnen (Anleitung: Eine verlorene Plattform wiederherstellen).
 - `createEmergencySheet` erstellt das Blatt, nur für einen Admin. Ein Agent liest es nie, sondern sagt, wo du klicken kannst. `getBackupTarget` sagt unter `sheet`, wann eins heruntergeladen wurde und ob es noch passt. Jeder Download steht im Aktivitätsprotokoll.
 - Was der Speicherort von den Konten und Einstellungen bekommt, ist mit dem Backup-Schlüssel verschlüsselt, bevor es die Plattform verlässt, auch die Namen. Nur die Plattform liest es, keine App, kein Agent und keine Seite.
-- In der Kopie der Einstellungen fehlt, was zu einer einzelnen Installation gehört: ihre Server, ihre Adressen, die Passwörter von Programmen außerhalb, die die Datenbank einer App lesen, und die Einrichtung des eigenen Mailservers.
+- In der Kopie der Einstellungen fehlt, was zu einer einzelnen Installation gehört: ihre Server, ihre Adressen, die Passwörter von Programmen außerhalb, die die Datenbank einer App lesen, und vom eigenen Mailserver alles außer der Mail-Domain und dem Schlüssel zum Signieren (DKIM).
