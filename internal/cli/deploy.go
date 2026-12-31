@@ -28,6 +28,7 @@ import (
 type deployView struct {
 	Name     string `json:"name"`
 	Stage    string `json:"stage"`
+	WaitsFor string `json:"waitsFor"`
 	Summary  string `json:"summary"`
 	Question string `json:"question"`
 	Input    struct {
@@ -199,8 +200,27 @@ func (a *app) seeThrough(cmd *cobra.Command, c *client, ask deployAsk, secrets m
 		}
 		return err
 	}
-	started, allowed := false, false
+	underWay := func() error {
+		spin.end()
+		return a.answer(raw, func() error { a.done(say("%s, under way", d.now())); a.tell("  %s", page); return nil })
+	}
+	// Keys from a file are given once it asks for them, so until then it is
+	// not left alone.
+	started, allowed, given := false, false, len(secrets) == 0
 	for wait := time.Second; ; wait = min(wait+wait/5, 5*time.Second) {
+		// A new state of an app starts by itself, the way the app once did.
+		started = started || d.Start != nil
+		switch d.Stage {
+		case "WaitingForYou", "WaitingForApproval", "Ready", "Failed", "Cancelled":
+		default:
+			if started && d.WaitsFor == "no-ai" {
+				spin.end()
+				return &failure{Result: raw, code: exitWaits, Title: say("%s waits for an AI", d.title()), Detail: say("It goes on by itself once an admin connects one."), Next: []step{{Link: page}}}
+			}
+			if started && a.noWait && given {
+				return underWay()
+			}
+		}
 		switch d.Stage {
 		case "Understood":
 			if started {
@@ -215,15 +235,14 @@ func (a *app) seeThrough(cmd *cobra.Command, c *client, ask deployAsk, secrets m
 				if err := read(); err != nil {
 					return err
 				}
-				spin.end()
-				return a.answer(raw, func() error { a.done(say("%s, under way", d.now())); a.tell("  %s", page); return nil })
+				return underWay()
 			}
 		case "WaitingForYou":
 			spin.end()
 			if err := a.answerDeploy(cmd, c, secrets, d, page, &allowed); err != nil {
 				return err
 			}
-			spin = a.doing(d.now())
+			given, spin = true, a.doing(d.now())
 		case "WaitingForApproval":
 			spin.end()
 			// Who starts it and may decide has said yes with that.
