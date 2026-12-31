@@ -13,6 +13,7 @@ A backup is a copy of an app's data at one moment, kept outside the cell. If an 
 ## What the cell copies
 
 - Every company app that keeps data: its files, its database and the files in its own bucket, together in one backup.
+- People's own assistants, each night: conversations, memory, what they learned and their settings (Guide: Turn on your assistant in the cell). No page shows what is in them.
 - The app's keys, in the same backup: the passwords and secrets the cell made for the app and the values people entered for it. An app can lock its data with such a key, so without it a copy would be of no use on a new cell.
 - The mailboxes of the cell's own mail server get a nightly copy of their own, shown on the same page.
 - The accounts: everyone who signs in, with their password, second factor, groups and role. They are copied all the time, every change within minutes, beside one full copy a day.
@@ -21,10 +22,10 @@ A backup is a copy of an app's data at one moment, kept outside the cell. If an 
 
 ## What is not in a backup
 
-- Personal apps and their data (Guide: Run an app just for yourself), people's own assistants too.
+- Personal apps and their data (Guide: Run an app just for yourself). Of people's assistants: what they signed in to in the browser, connected tools and installed programs.
 - Copies of apps made for a look into a backup, apps without data, and apps being removed.
 - What lies only on the computers and phones of your people.
-- What a new installation makes again: machines, addresses, certificates and the setup of the cell's own mail server. The mail itself is in the backup.
+- What a new installation makes again: machines, addresses, certificates. The cell's own mail server is set up anew too, but takes back its mail domain, its signing key and the mail.
 - What came after the last backup.
 
 Backups lists none of these as missing.
@@ -83,4 +84,4 @@ To print the key, run this on the cell's first machine: `sudo k3s kubectl -n cel
 - The accounts and the platform's own records are two databases of the platform. Their changes reach the target within 5 minutes, and a full copy of each is taken at once when the target is set and then daily, at 03:20 and 03:00 UTC; they stay as long as the app backups. They are not on the Backups page: the cell's health says when a copy fails (Guide: Read the health of the cell). A new cell installed with the same target and backup key starts with them (Guide: Restore a lost cell).
 - `createEmergencySheet` makes the sheet, for an admin only: an agent never reads it, and says where to press instead. `getBackupTarget` tells in `sheet` when one was downloaded and whether it still fits. Each download is in the audit log.
 - What the target gets of the accounts and the settings is locked with the backup key before it leaves the cell, names included. Only the platform reads it: no app, no agent and no page has access.
-- The copy of the settings leaves out what belongs to one installation: its machines, its addresses, the passwords of programs outside the cell that read an app's database, and the setup of the cell's own mail server.
+- The copy of the settings leaves out what belongs to one installation: its machines, its addresses, the passwords of programs outside the cell that read an app's database, and of the cell's own mail server all but its mail domain and its signing key (DKIM).
