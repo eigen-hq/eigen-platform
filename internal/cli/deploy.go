@@ -135,8 +135,11 @@ func (a *app) deploy(cmd *cobra.Command, ask deployAsk) error {
 	if again != nil && (again.Input.Kind == "upload" && !folder || again.Input.Kind != "upload" && ask.what != ".") {
 		return &failure{code: exitUsage, Title: say("%s came another way", ask.app), Detail: say("An app takes its new state from where it came: a folder for one that was sent as a folder, else leave the source out."), Next: []step{{Command: Name + " deploy --app " + ask.app}}}
 	}
-	if again != nil && (ask.path != "" || ask.name != "" || ask.ref != "" && again.Input.Kind != "git") {
-		return &failure{code: exitUsage, Title: say("This does not go with --app"), Detail: say("The app keeps its name and its folder; --ref is for one from a repository.")}
+	if again != nil && len(ask.groups) > 0 {
+		return &failure{code: exitUsage, Title: say("This does not go with --app"), Detail: say("A new state changes nothing about who may open the app."), Next: []step{{Command: Name + " apps access " + ask.app + " --add " + quote(ask.groups[0])}}}
+	}
+	if again != nil && (ask.path != "" || ask.name != "" || ask.port > 0 || ask.who != "" || ask.ref != "" && again.Input.Kind != "git") {
+		return &failure{code: exitUsage, Title: say("This does not go with --app"), Detail: say("The app keeps its name, its folder, its port and who it is for; --ref is for one from a repository.")}
 	}
 	var anew any
 	if ask.ref != "" {

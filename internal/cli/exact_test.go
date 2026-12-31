@@ -106,6 +106,13 @@ func TestDeployAgain(t *testing.T) {
 	if code, _, errs := m.run(t, "", "deploy", "--app", "wiki"); code != exitWaits || !strings.Contains(errs, "waits for an AI") {
 		t.Errorf("without an AI: %d %s", code, errs)
 	}
+	// What an app keeps is not dropped without a word.
+	for _, o := range [][]string{{"--group", "sales"}, {"--port", "9000"}, {"--for", "company"}} {
+		m.calls = nil
+		if code, _, errs := m.run(t, "", append([]string{"deploy", "--app", "wiki"}, o...)...); code != exitUsage || len(m.calls) > 0 {
+			t.Errorf("%v: %d %s, called %v", o, code, errs, m.calls)
+		}
+	}
 }
 
 func TestIgnoredFilesStayWithoutGit(t *testing.T) {
