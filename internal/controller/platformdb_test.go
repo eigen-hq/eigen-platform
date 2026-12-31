@@ -191,6 +191,10 @@ func TestPlatformDBKeep(t *testing.T) {
 	if s, _, _ := unstructured.NestedStringMap(u.Object, "spec", "postgresql", "parameters"); s["tcp_keepalives_idle"] != "10" || s["tcp_keepalives_count"] != "3" || s["wal_keep_size"] != "512MB" {
 		t.Errorf("parameters %v", s)
 	}
+	// The primary's copy is complete once its log is in the archive (E-1906).
+	if s, _, _ := unstructured.NestedString(u.Object, "spec", "backup", "target"); s != "primary" {
+		t.Errorf("its copies come from %q", s)
+	}
 	if n, _, _ := unstructured.NestedInt64(u.Object, "spec", "probes", "startup", "periodSeconds"); n != 1 {
 		t.Errorf("while it starts it is asked every %d seconds", n)
 	}
