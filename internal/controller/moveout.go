@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"slices"
 	"strconv"
 	"strings"
@@ -22,6 +23,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/s3"
 )
 
 // The way of a whole cell to a new server (E-1862): the new one starts from
@@ -41,8 +43,11 @@ const (
 	// cell that runs later than that was brought back, also when the installer
 	// could not say so (cell.EndBack).
 	moveStopWait = 10 * time.Minute
-	moveTick     = 5 * time.Second
-	moveBackup   = "move-"
+	// moveLogWait is how long the log of the last copy may take to the storage:
+	// PostgreSQL closes a segment after five minutes at the latest.
+	moveLogWait = 10 * time.Minute
+	moveTick    = 5 * time.Second
+	moveBackup  = "move-"
 )
 
 // MoveOut carries out an admin's order to move the cell (cell.MoveOut).
@@ -55,6 +60,21 @@ type MoveOut struct {
 		SaveNow(ctx context.Context) error
 	}
 	Uploads *MailBackup
+	// archive reads the databases' archives with the gateway key of that name;
+	// nil reads them through the backup gateway.
+	archive func(t *backupTarget, key string) walArchive
+}
+
+// walArchive lists what a storage holds.
+type walArchive interface {
+	List(ctx context.Context, bucket, prefix string) ([]s3.Object, error)
+}
+
+func (m *MoveOut) archiveOf(t *backupTarget, key string) walArchive {
+	if m.archive != nil {
+		return m.archive(t, key)
+	}
+	return &s3.Client{URL: gatewayURL, Region: gatewayRegion, KeyID: key, Secret: t.appSecret(key), HTTP: &http.Client{Timeout: time.Minute}}
 }
 
 func (m *MoveOut) now() time.Time {
@@ -396,13 +416,56 @@ func (m *MoveOut) platform(ctx context.Context, rd client.Reader, since time.Tim
 		}
 		switch phase, _, _ := unstructured.NestedString(b.Object, "status", "phase"); phase {
 		case "completed":
-			done++
+			lacks, err := m.lacks(ctx, rd, db, b)
+			if err != nil {
+				return 0, err
+			}
+			if lacks == "" {
+				done++
+			} else if m.now().Sub(b.GetCreationTimestamp().Time) > moveLogWait {
+				return 0, stopMove("The accounts and settings could not be saved", "without them nobody could sign in on the new server", "Start the move again in a few minutes", errors.New(db.name+": "+lacks))
+			}
 		case "failed":
 			why, _, _ := unstructured.NestedString(b.Object, "status", "error")
 			return 0, stopMove("The accounts and settings could not be saved", "without them nobody could sign in on the new server", "Start the move again in a few minutes", errors.New(db.name+": "+why))
 		}
 	}
 	return done, nil
+}
+
+// lacks tells what the storage lacks of the base backup b, "" for nothing: a
+// new server needs the log from its beginning to its end, and nobody writes
+// that any more once this cell has stopped (E-1906).
+func (m *MoveOut) lacks(ctx context.Context, rd client.Reader, db platformDatabase, b *unstructured.Unstructured) (string, error) {
+	cluster := &unstructured.Unstructured{}
+	cluster.SetGroupVersionKind(gvkCluster)
+	if err := rd.Get(ctx, system(db.name), cluster); err != nil {
+		return "", err
+	}
+	t, err := loadTarget(ctx, rd)
+	if err != nil {
+		return "", err
+	}
+	if t == nil {
+		return "the cell has no place for backups", nil
+	}
+	for _, k := range []string{"beginWal", "endWal"} {
+		wal, _, _ := unstructured.NestedString(b.Object, "status", k)
+		if len(wal) != 24 {
+			return "the copy does not say its " + k, nil
+		}
+		// barman's place for it, with the ending of its compression.
+		found, err := m.archiveOf(t, db.key()+".read").List(ctx, "postgres", serverName(cluster)+"/wals/"+wal[:16]+"/"+wal)
+		if err != nil {
+			return "", err
+		}
+		if !slices.ContainsFunc(found, func(o s3.Object) bool {
+			return o.Size > 0 && !strings.HasSuffix(o.Key, ".backup") && !strings.Contains(o.Key, ".backup.")
+		}) {
+			return wal + " is not in the archive", nil
+		}
+	}
+	return "", nil
 }
 
 // stops orders the end of the cell with its data kept (E-1430), and opens the

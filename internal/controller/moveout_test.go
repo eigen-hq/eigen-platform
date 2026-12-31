@@ -15,13 +15,27 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/s3"
 )
 
 type savedNow struct{ n int }
 
 func (s *savedNow) SaveNow(context.Context) error { s.n++; return nil }
 
+// logs are the segments the storage holds, by their whole name.
+type logs map[string]bool
+
+func (l logs) List(_ context.Context, bucket, prefix string) (out []s3.Object, _ error) {
+	for k := range l {
+		if bucket == "postgres" && strings.HasPrefix(k, prefix) {
+			out = append(out, s3.Object{Key: k, Size: 1})
+		}
+	}
+	return out, nil
+}
+
 type moveCell struct {
+	logs     logs
 	t        *testing.T
 	c        client.Client
 	m        *MoveOut
@@ -45,8 +59,19 @@ func newMoving(t *testing.T) *moveCell {
 		&appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMailApp}},
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.BackupTargetSecret},
 			Data: map[string][]byte{"password": []byte("pw"), "gatewayKey": []byte("gk"), "rclone.conf": []byte("[target]\n")}})
+	for _, db := range platformDatabases {
+		if err := x.c.Create(context.Background(), &unstructured.Unstructured{Object: map[string]any{
+			"apiVersion": "postgresql.cnpg.io/v1", "kind": "Cluster",
+			"metadata": map[string]any{"name": db.name, "namespace": cell.SystemNamespace},
+			"spec":     map[string]any{"plugins": []any{storePlugin(db.store(), db.name+"-1")}},
+		}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	x.logs = logs{}
 	now := func() time.Time { return x.now }
-	x.m = &MoveOut{Client: x.c, Now: now, Settings: &x.settings, Uploads: &MailBackup{Client: x.c, ResticImage: "restic", Now: now}}
+	x.m = &MoveOut{Client: x.c, Now: now, Settings: &x.settings, Uploads: &MailBackup{Client: x.c, ResticImage: "restic", Now: now},
+		archive: func(*backupTarget, string) walArchive { return x.logs }}
 	return x
 }
 
@@ -175,12 +200,21 @@ func TestMoveOut(t *testing.T) {
 			t.Fatal(err)
 		}
 		b.SetCreationTimestamp(metav1.NewTime(x.now))
-		if err := unstructured.SetNestedField(b.Object, "completed", "status", "phase"); err != nil {
-			t.Fatal(err)
-		}
+		b.Object["status"] = map[string]any{"phase": "completed", "beginWal": "00000002000000000000000E", "endWal": "00000002000000000000000F"}
 		if err := x.c.Update(ctx, b); err != nil {
 			t.Fatal(err)
 		}
+	}
+	// A copy whose log is not in the storage yet lets nothing stop (E-1906).
+	for _, db := range platformDatabases {
+		x.logs[db.name+"-1/wals/0000000200000000/00000002000000000000000E.gz"] = true
+		x.logs[db.name+"-1/wals/0000000200000000/00000002000000000000000F.00000028.backup.gz"] = true
+	}
+	if d := x.step(2); d[cell.MoveStep] != cell.MovePlatform || d[cell.MoveDone] != "0" {
+		t.Fatalf("stops without the log: %v", d)
+	}
+	for _, db := range platformDatabases {
+		x.logs[db.name+"-1/wals/0000000200000000/00000002000000000000000F.gz"] = true
 	}
 	x.step(1)
 	d := x.step(2)
