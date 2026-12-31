@@ -23,7 +23,8 @@ const PLACES: Record<string, string> = {
 /** Runs in the page before anything else: it notes what the browser says about each frame. */
 function watch() {
   type Loaf = PerformanceEntry & { blockingDuration: number; renderStart: number; styleAndLayoutStart: number; scripts: { invoker: string; invokerType: string; sourceFunctionName: string; sourceURL: string; duration: number; forcedStyleAndLayoutDuration: number }[] };
-  const w = window as unknown as { __smooth: { frames: number[]; loafs: object[]; drawn: [number, number, number][]; hot: number[] } }, me = (w.__smooth = { frames: [], loafs: [], drawn: [], hot: [] });
+  const w = window as unknown as { __smooth: { frames: number[]; loafs: object[]; drawn: [number, number, number][]; hot: number[] } }, me: (typeof w)["__smooth"] = { frames: [], loafs: [], drawn: [], hot: [] };
+  w.__smooth = me;
   const tick = (t: number) => (me.frames.push(t), requestAnimationFrame(tick));
   requestAnimationFrame(tick);
   new PerformanceObserver((l) => {

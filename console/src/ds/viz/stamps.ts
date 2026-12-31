@@ -32,9 +32,9 @@ function take(): Card | undefined {
   const el = document.createElement("canvas"), gl = el.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, failIfMajorPerformanceCaveat: true });
   if (!gl || standIn(gl)) return;
   const p = gl.createProgram()!;
-  for (const [kind, text] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]] as const) {
+  for (const [kind, glsl] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]] as const) {
     const s = gl.createShader(kind)!;
-    gl.shaderSource(s, text);
+    gl.shaderSource(s, glsl);
     gl.compileShader(s);
     gl.attachShader(p, s);
   }
