@@ -333,10 +333,11 @@ func (s *Server) startMoveOut(w http.ResponseWriter, r *http.Request, c *Caller)
 		return err
 	}
 	affects(ctx, "cell/"+cfg.Domain)
-	set := map[string]any{cell.MoveBy: c.Username, cell.MoveAt: s.now().UTC().Format(time.RFC3339)}
-	for _, k := range []string{cell.MoveStop, cell.MoveStep, cell.MoveSince, cell.MoveQuiet, cell.MoveDone, cell.MoveOf, cell.MoveUpload, cell.MoveNamed, cell.MoveTo, cell.MoveFailed, cell.MoveRaw} {
+	set := map[string]any{}
+	for _, k := range cell.MoveRun {
 		set[k] = nil
 	}
+	set[cell.MoveBy], set[cell.MoveAt] = c.Username, s.now().UTC().Format(time.RFC3339)
 	if in.Address != "" {
 		set[cell.MoveTo] = in.Address
 	}
