@@ -7,8 +7,8 @@ writing kubernetes.yaml: {error}
 no data of its own: how it is set up is all it needs
   keine eigenen Daten. Die Einrichtung der App ist alles, was sie braucht
 
-The export of {title}
-  Der Export von {title}
+The export of {called}
+  Der Export von {called}
 
 Nothing in the app changed; this export holds no complete copy of it
   An der App hat sich nichts geändert. In diesem Export fehlt sie ganz oder zum Teil
