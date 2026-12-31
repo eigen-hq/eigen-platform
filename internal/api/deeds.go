@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"net/netip"
 	"path"
 	"slices"
 	"strconv"
@@ -263,7 +264,12 @@ func (s *Server) finalDeed(ctx context.Context, c *Caller, p planOperation) deed
 	case "endCell":
 		return s.endDeed(ctx, p, text("stays"))
 	case "startMoveOut":
-		return deed{"Move the whole cell to the new server", "Every app, the sign-in and the mail are away from the last step on until the new server is up. Nothing is deleted: this server keeps its data, and you can go back to it."}
+		d := deed{"Move the whole cell to the new server", "Every app, the sign-in and the mail are away from the last step on until the new server is up. Nothing is deleted: this server keeps its data, and you can go back to it."}
+		// The company's entries lead there in the end, so the yes is for it too.
+		if ip, err := netip.ParseAddr(text("address")); err == nil {
+			d.Says = "Move the whole cell to the new server at " + ip.String()
+		}
+		return d
 	case "declareGone":
 		return deed{"Give up the machine " + name + " for good", "Its apps start again on the other machines. What only it held comes back from the newest backup, and is lost where there is none."}
 	case "removeLeftover":
