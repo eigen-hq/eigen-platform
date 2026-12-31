@@ -10,6 +10,7 @@
   import { mark, type Mark } from "../../lib/logos";
   import AppIcon, { STATE_LABEL, type AppState } from "../../ds/AppIcon.svelte";
   import { phone } from "../../ds/phone.svelte";
+  import { placeOf } from "../../ds/where";
   import Diorama from "../../ds/viz/Diorama.svelte";
   import Strands from "../../ds/viz/Strands.svelte";
   import type { Strand } from "../../ds/viz/strings";
@@ -131,7 +132,7 @@
   // At rest the app whose ways are lit says who it is, and one that is open to everyone.
   const plates = $derived(hov ? [plate(hov)] : look || flow ? [] : [...open.slice(0, small ? 1 : 2).map(freed), ...(shown && !open.includes(shown) ? [plate(shown)] : [])]);
   const follow = (e: PointerEvent) => {
-    const r = box!.getBoundingClientRect();
+    const r = placeOf(box!);
     [px, py] = [e.clientX - r.left, e.clientY - r.top];
   };
   const tap = (k: string) => ((met = true), onpick(k === sel ? "" : k));

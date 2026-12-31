@@ -38,3 +38,35 @@ export function road(points: [x: number, up: number, z: number][], l: { width: n
     return `L${f(p[0] + ((a[0] - p[0]) * t) / da)} ${f(p[1] + ((a[1] - p[1]) * t) / da)}Q${f(p[0])} ${f(p[1])} ${f(p[0] + ((b[0] - p[0]) * t) / db)} ${f(p[1] + ((b[1] - p[1]) * t) / db)}`;
   }).join("");
 }
+
+/** The room a part takes where it stands, before the picture is turned. */
+export type Box = { key: string; min: [number, number, number]; max: [number, number, number] };
+type Spot = [number, number];
+/** The outline of some points, all around. */
+function around(p: Spot[]): Spot[] {
+  const l = p.toSorted((a, b) => a[0] - b[0] || a[1] - b[1]), turns = (a: Spot, b: Spot, c: Spot) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const half = (q: Spot[]) => {
+    const out: Spot[] = [];
+    for (const x of q) {
+      while (out.length > 1 && turns(out.at(-2)!, out.at(-1)!, x) <= 0) out.pop();
+      out.push(x);
+    }
+    return out.slice(0, -1);
+  };
+  return [...half(l), ...half(l.toReversed())];
+}
+/** What the pointer is at (E-1910): the part nearest to the eye whose outline it is in. The one already looked at, `hot`, has risen by `lift` and keeps the place it left, or it would drop from under the pointer and rise again without end. x and y count from the picture's middle. */
+export function pointed(boxes: Box[], x: number, y: number, mid: number, hot = "", lift = 0): string {
+  const s = Math.sin(TURN), c = Math.cos(TURN);
+  let best = "", near = -Infinity;
+  for (const { key, min, max } of boxes) {
+    const top = max[1] + (key === hot ? lift : 0), depth = (((min[2] + max[2]) / 2) * c - ((min[0] + max[0]) / 2) * s) * Math.cos(RISE) + max[1] * Math.sin(RISE);
+    if (depth <= near) continue;
+    const o = around([min[0], max[0]].flatMap((a) => [min[2], max[2]].flatMap((b) => [min[1], top].map((u) => spotOf(a, u, b, mid)))));
+    if (o.every((p, i) => {
+      const q = o[(i + 1) % o.length]!;
+      return (q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0]) >= 0;
+    })) [best, near] = [key, depth];
+  }
+  return best;
+}

@@ -4,6 +4,7 @@
 import * as T from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { byHand } from "./byhand";
+import { standIn } from "./card";
 import type { Look } from "./diorama";
 
 // It runs in a worker of its own (painter.ts), never on the page's thread.
@@ -14,12 +15,12 @@ let ink: OffscreenCanvasRenderingContext2D;
 function renderer(): T.WebGLRenderer | undefined {
   if (soft !== undefined) return gl;
   const canvas = new OffscreenCanvas(1, 1), context = canvas.getContext("webgl2", { alpha: true, antialias: true, depth: true, stencil: false, failIfMajorPerformanceCaveat: true });
-  // Chrome also gives one that the processor stands in for, and says so only in its name.
-  const named = context?.getExtension("WEBGL_debug_renderer_info"), name = context && String(context.getParameter(named ? named.UNMASKED_RENDERER_WEBGL : context.RENDERER));
-  soft = !context || /swiftshader|llvmpipe|softpipe|basic render/i.test(name!);
+  soft = !context || standIn(context);
   ink = sheet.getContext("2d", { willReadFrequently: soft })!;
   if (soft || !context) return void context?.getExtension("WEBGL_lose_context")?.loseContext();
   gl = new T.WebGLRenderer({ canvas, context });
+  // Asking after each shader would wait for the card.
+  gl.debug.checkShaderErrors = false;
   gl.toneMapping = T.NeutralToneMapping;
   gl.shadowMap.enabled = true;
   gl.shadowMap.type = T.VSMShadowMap;
@@ -30,18 +31,44 @@ function renderer(): T.WebGLRenderer | undefined {
   return gl;
 }
 
-let slow = 0, drawn = 0;
+// How fast the graphics card is through with a picture. It says nothing by
+// itself and takes on more than it can do; then every window on the screen
+// waits with it (E-1910). So it never has more than two before it, and while things
+// move a slow card draws them less finely.
+let slow = 0, drawn = 0, took = 0, fast = 1, busy = Promise.resolve(), before = busy;
 /** Whether this computer can move them: else they stand still. */
-export const nimble = () => !soft && slow < 3;
+export const nimble = () => !!renderer() && slow < 3;
+/** Once the one before the last picture is done: while the card is at one, the next is laid ready. */
+export const done = () => before;
+async function watch(g: WebGL2RenderingContext): Promise<void> {
+  const fence = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0), began = performance.now();
+  g.flush();
+  let ms = 0;
+  while (fence && ms < 1000 && !g.isContextLost() && g.getSyncParameter(fence, g.SYNC_STATUS) !== g.SIGNALED) {
+    await new Promise((r) => setTimeout(r, 1));
+    ms = performance.now() - began;
+  }
+  g.deleteSync(fence);
+  // The first ones take long everywhere: the card learns the materials.
+  if (++drawn < 12) return;
+  slow = ms > 150 ? slow + 1 : nimble() ? 0 : slow;
+  took += (ms - took) * 0.2;
+  if (took > 14 && fast > 0.5) [fast, took] = [Math.max(0.5, fast * 0.85), 7];
+}
 
-export type Stage = { scene: T.Scene; key: T.DirectionalLight; /** Draws it, if something moved or it has another size. */ draw(w: number, h: number, dpr: number, moved: boolean): ImageBitmap | undefined; dispose(): void };
+/** What changed since a picture was drawn: nothing, only from where one looks, or what stands there. */
+export type Moved = "" | "view" | "parts";
+export type Stage = { scene: T.Scene; key: T.DirectionalLight; /** As if it turned by so much: one walks around it, so its light and shadows stay. */ look(turn: number): void; /** Once the graphics card knows how all of it is drawn: it learns that beside the page, not in its way. */ ready(): Promise<unknown>; /** Draws it, if something moved or it has another size; finer once it stands. */ draw(w: number, h: number, dpr: number, moved: Moved, stands: boolean): ImageBitmap | undefined; dispose(): void };
 /** An empty stage with its light. rise is how steeply the camera looks down, reach how far the light has to go. */
 export function stage(rise: number, reach: number, dark: boolean): Stage {
   const r = renderer(), scene = new T.Scene(), cam = new T.OrthographicCamera(-1, 1, 1, -1, 1, 6000);
   scene.environment = room ?? null;
   scene.environmentIntensity = dark ? 0.62 : 0.66;
-  cam.position.set(0, Math.sin(rise) * 2500, Math.cos(rise) * 2500);
-  cam.lookAt(0, 0, 0);
+  const look = (turn: number) => {
+    cam.position.set(-Math.sin(turn) * Math.cos(rise) * 2500, Math.sin(rise) * 2500, Math.cos(turn) * Math.cos(rise) * 2500);
+    cam.lookAt(0, 0, 0);
+  };
+  look(0);
   const key = new T.DirectionalLight(0xffffff, dark ? 2.4 : 2.3);
   key.position.set(-460, 900, -150);
   key.castShadow = true;
@@ -50,7 +77,7 @@ export function stage(rise: number, reach: number, dark: boolean): Stage {
   key.shadow.mapSize.set(map, map);
   Object.assign(key.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 100, far: 2200 });
   key.shadow.radius = (5 * map) / 2048;
-  key.shadow.blurSamples = 20;
+  key.shadow.blurSamples = map > 1024 ? 11 : 7;
   key.shadow.bias = -0.0004;
   key.shadow.camera.updateProjectionMatrix();
   scene.add(key, new T.HemisphereLight(0xffffff, dark ? 0x0c0d10 : 0xdfe3ea, dark ? 0.3 : 0.5));
@@ -58,12 +85,14 @@ export function stage(rise: number, reach: number, dark: boolean): Stage {
   return {
     scene,
     key,
-    draw(w, h, dpr, moved) {
-      // Drawn larger than it is shown: every edge comes out smooth.
-      const fine = dpr < 2 ? 2 : 1.5, W = Math.round(w * dpr * fine), H = Math.round(h * dpr * fine);
+    look,
+    ready: async () => r && Promise.race([r.compileAsync(scene, cam), new Promise((ok) => setTimeout(ok, 2000))]),
+    draw(w, h, dpr, moved, stands) {
+      // Drawn larger than it is shown: every edge comes out smooth. What moves needs less, nobody sees the difference.
+      const fine = stands || !r ? (dpr < 2 ? 2 : 1.5) : dpr < 2 ? Math.max(1, 1.5 * fast) : fast, W = Math.round(w * dpr * fine), H = Math.round(h * dpr * fine);
       if (!W || !H || (!moved && was === `${W} ${H}`)) return;
+      const first = !was;
       was = `${W} ${H}`;
-      const began = performance.now();
       Object.assign(cam, { left: -w / 2, right: w / 2, top: h / 2, bottom: -h / 2 });
       cam.updateProjectionMatrix();
       [sheet.width, sheet.height] = [Math.round(w * dpr), Math.round(h * dpr)];
@@ -74,27 +103,24 @@ export function stage(rise: number, reach: number, dark: boolean): Stage {
         r.setViewport(0, 0, W, H);
         r.setScissor(0, 0, W, H);
         r.setScissorTest(true);
-        r.shadowMap.needsUpdate = true;
+        // The light stands still: where only the view turns, the shadows stay.
+        r.shadowMap.needsUpdate = first || moved === "parts";
         r.render(scene, cam);
         ink.drawImage(r.domElement, 0, r.domElement.height - H, W, H, 0, 0, sheet.width, sheet.height);
+        [before, busy] = [busy, watch(r.getContext() as WebGL2RenderingContext)];
       } else {
         const large = new OffscreenCanvas(W, H);
         large.getContext("2d", { willReadFrequently: true })!.putImageData(byHand(scene, cam, key, W, H), 0, 0);
         ink.drawImage(large, 0, 0, sheet.width, sheet.height);
       }
-      const out = sheet.transferToImageBitmap();
-      // The first ones take long everywhere: the graphics card learns the materials.
-      if (++drawn > 2) slow = performance.now() - began > 120 ? slow + 1 : nimble() ? 0 : slow;
-      return out;
+      return sheet.transferToImageBitmap();
     },
     dispose() {
+      // Not the materials: the graphics card would forget how each is drawn, and learn it anew with the next picture. There are a dozen kinds of them, whatever is built.
       scene.traverse((o) => {
         const m = o as T.Mesh;
         m.geometry?.dispose();
-        for (const x of [m.material].flat()) {
-          (x as T.MeshBasicMaterial | undefined)?.map?.dispose();
-          x?.dispose();
-        }
+        for (const x of [m.material].flat()) (x as T.MeshBasicMaterial | undefined)?.map?.dispose();
       });
       key.dispose();
     },
@@ -135,6 +161,8 @@ export const metal = (dark: boolean) => new T.MeshPhysicalMaterial(dark ? { colo
 export const floor = (dark: boolean) => new T.MeshPhysicalMaterial({ color: dark ? 0x0d0e10 : 0xb3b8c2, roughness: 0.55, specularIntensity: dark ? 0.35 : 1 });
 /** What an app is made of: the lacquer of its icon, its sides a little darker, so that a white one keeps its edges. */
 export const lacquer = (color: T.Color, side = 0.8) => [color, color.clone().multiplyScalar(side)].map((c) => new T.MeshPhysicalMaterial({ color: c, roughness: 0.42, clearcoat: 0.8, clearcoatRoughness: 0.22 }));
+/** Clear glass one looks through, so dense on dark and on light. */
+export const clear = (c: Look, dark: number, light: number, side: T.Side = T.DoubleSide) => new T.MeshPhysicalMaterial({ color: c.dark ? 0x9fb0c4 : 0xffffff, transparent: true, opacity: c.dark ? dark : light, roughness: 0.06, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, depthWrite: false, side });
 /** The colors of the look a picture is made of, from the first one to its blue: the same way in both tones. */
 export function bow(look: Look, k: number): [number, number, number] {
   const n = look.ramp.length - 1, at = Math.max(0, Math.min(1, k)) * 0.7 * n, i = Math.min(n - 1, Math.floor(at)), a = look.ramp[i]!, b = look.ramp[i + 1]!;
@@ -152,20 +180,49 @@ export function glass(g: T.BufferGeometry, from: number, wide: number, look: Loo
   return new T.MeshPhysicalMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: look.dark ? 0.22 : 0.06, color: look.dark ? 0x9a9fa8 : 0xe4e7ec, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.12, dithering: true });
 }
 const tone = (c: [number, number, number]) => new T.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, T.SRGBColorSpace);
-/** The same gradient, point by point, for a line. */
-function graded(g: T.BufferGeometry, from: number, wide: number, look: Look): void {
-  const p = g.getAttribute("position"), out = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) tone(bow(look, (p.getX(i) - from) / wide)).toArray(out, i * 3);
-  g.setAttribute("color", new T.BufferAttribute(out, 3));
+type Flat = { x: number; y: number };
+/** Lines on the ground, round as a cable, as one mesh: many of them cost no more than one (E-1910). An outline's x and y are its x and -z. */
+export function cable(lines: Flat[][], thick: number, closed: boolean, paint: { look: Look; from: number; wide: number } | [number, number, number]): T.Mesh {
+  const AROUND = 8, at: number[] = [], to: number[] = [], color: number[] = [], graded = !Array.isArray(paint), one = new T.Color();
+  for (const line of lines) {
+    const n = line.length, start = at.length / 3;
+    line.forEach((p, i) => {
+      const a = line[closed ? (i + n - 1) % n : Math.max(0, i - 1)]!, b = line[closed ? (i + 1) % n : Math.min(n - 1, i + 1)]!, u = [p.x - a.x, p.y - a.y], v = [b.x - p.x, b.y - p.y], ul = Math.hypot(...u), vl = Math.hypot(...v);
+      // Across the line, halfway between the two pieces that meet here.
+      let x = -(u[1]! / (ul || 1) + v[1]! / (vl || 1)), y = u[0]! / (ul || 1) + v[0]! / (vl || 1);
+      const l = Math.hypot(x, y) || 1;
+      (x /= l), (y /= l);
+      if (graded) one.copy(tone(bow(paint.look, (p.x - paint.from) / paint.wide)));
+      for (let k = 0; k < AROUND; k++) {
+        const w = (k / AROUND) * 2 * Math.PI, out = Math.cos(w) * thick;
+        at.push(p.x + x * out, Math.sin(w) * thick, -(p.y + y * out));
+        if (graded) color.push(one.r, one.g, one.b);
+      }
+      if (!closed && i === n - 1) return;
+      const r = start + i * AROUND, q = start + ((i + 1) % n) * AROUND;
+      for (let k = 0; k < AROUND; k++) {
+        const m = (k + 1) % AROUND;
+        to.push(r + k, r + m, q + k, r + m, q + m, q + k);
+      }
+    });
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(at, 3));
+  if (graded) g.setAttribute("color", new T.Float32BufferAttribute(color, 3));
+  g.setIndex(to);
+  return new T.Mesh(g, new T.MeshBasicMaterial({ toneMapped: false, vertexColors: graded, color: graded ? 0xffffff : tone(paint) }));
+}
+/** More points along the straight parts, so that a gradient has where to change. */
+export function fine(line: Flat[], closed: boolean, step = 24): Flat[] {
+  return line.flatMap((p, i) => {
+    const q = line[(i + 1) % line.length]!, n = !closed && i === line.length - 1 ? 1 : Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / step));
+    return Array.from({ length: n }, (_, k) => ({ x: p.x + ((q.x - p.x) * k) / n, y: p.y + ((q.y - p.y) * k) / n }));
+  });
 }
 /** A line of light around it: along the gradient, or in one color. */
 export function seam(shape: T.Shape, thick: number, look: Look, one?: [number, number, number]): T.Mesh {
-  const at = shape.getPoints(24).map((p) => new T.Vector3(p.x, 0, -p.y)), path = new T.CurvePath<T.Vector3>();
-  if (at[0]!.distanceTo(at.at(-1)!) < 0.01) at.pop();
-  at.forEach((p, i) => path.add(new T.LineCurve3(p, at[(i + 1) % at.length]!)));
-  const g = new T.TubeGeometry(path as unknown as T.Curve<T.Vector3>, 700, thick, 8, true), xs = at.map((p) => p.x), left = Math.min(...xs);
-  if (!one) graded(g, left, Math.max(...xs) - left, look);
-  return new T.Mesh(g, new T.MeshBasicMaterial({ toneMapped: false, vertexColors: !one, color: one ? tone(one) : 0xffffff }));
+  const at = shape.getPoints(14).filter((p, i, all) => p.distanceTo(all[(i + 1) % all.length]!) > 0.01), xs = at.map((p) => p.x), from = Math.min(...xs);
+  return cable([fine(at, true)], thick, true, one ?? { look, from, wide: Math.max(...xs) - from });
 }
 /** The soft shadow of something of this ground: where it touches what it stands on, fading out all around. */
 export function shade(w: number, h: number, r: number, soft: number, dark: number): T.Mesh {
@@ -198,11 +255,7 @@ export function shine(w: number, h: number, r: number, look: Look): T.Mesh {
 }
 /** What stands there but nobody can see into: its outline in dashes. */
 export function dashes(shape: T.Shape, thick: number, color: [number, number, number]): T.Group {
-  const g = new T.Group(), m = new T.MeshBasicMaterial({ color: tone(color), toneMapped: false }), n = Math.round(shape.getLength() / 13), at = shape.getSpacedPoints(n * 8);
-  for (let i = 0; i < n; i++) {
-    const p = Array.from({ length: 5 }, (_, k) => at[(i * 8 + k) % (n * 8)]!).map((q) => new T.Vector3(q.x, 0, -q.y));
-    g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(p), 8, thick, 8), m));
-  }
-  return g;
+  const n = Math.round(shape.getLength() / 13), at = shape.getSpacedPoints(n * 8);
+  return new T.Group().add(cable(Array.from({ length: n }, (_, i) => Array.from({ length: 5 }, (_, k) => at[(i * 8 + k) % (n * 8)]!)), thick, false, color));
 }
 export { T };
