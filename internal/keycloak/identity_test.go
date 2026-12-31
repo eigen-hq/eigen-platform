@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -373,5 +374,46 @@ func TestUnstick(t *testing.T) {
 		if err := c.do(ctx, http.MethodGet, "always", nil, nil); !errors.Is(err, ErrAway) || emptied.Load() != 1 {
 			t.Errorf("one that always fails: %v, emptied %d times", err, emptied.Load())
 		}
+	}
+}
+
+// A role whose client is gone keeps its group from being read, also with an
+// empty cache: the client comes back for a moment and takes it along (E-1907).
+// One that is there, and one of a group that can be read, stay as they are.
+func TestGiveBack(t *testing.T) {
+	var mu sync.Mutex
+	var did []string
+	mended := false
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		path := strings.TrimPrefix(r.URL.Path, "/admin/realms/cell/")
+		if r.Method != http.MethodGet && path != "clear-realm-cache" {
+			b, _ := io.ReadAll(r.Body)
+			did = append(did, r.Method+" "+path+" "+string(b))
+			mended = mended || r.Method == http.MethodDelete && path == "clients/gone"
+			return
+		}
+		switch path {
+		case "groups", "groups/sales":
+			if !mended {
+				w.WriteHeader(http.StatusInternalServerError)
+				return
+			}
+			_, _ = w.Write([]byte("[]"))
+		case "clients/gone", "clients/other":
+			w.WriteHeader(http.StatusNotFound)
+		case "admin-events":
+			_, _ = w.Write([]byte(`[{"resourcePath":"groups/staff/role-mappings/clients/other"},{"resourcePath":"users/u1/role-mappings/clients/other"},` +
+				`{"resourcePath":"groups/sales/role-mappings/clients/wiki"},{"resourcePath":"groups/sales/role-mappings/clients/gone"},{"resourcePath":"groups/sales/role-mappings/clients/gone"}]`))
+		}
+	}))
+	defer srv.Close()
+	c := &Client{BaseURL: srv.URL, HTTP: srv.Client(), token: "t", expires: time.Now().Add(time.Hour)}
+	if _, err := c.groups(t.Context()); err != nil {
+		t.Errorf("the groups: %v", err)
+	}
+	if want := []string{`POST clients {"clientId":"gone-gone","enabled":false,"id":"gone"}`, "DELETE clients/gone "}; !slices.Equal(did, want) {
+		t.Errorf("%q, want %q", did, want)
 	}
 }

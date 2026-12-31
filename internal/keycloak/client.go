@@ -86,6 +86,8 @@ type Client struct {
 	// emptied is when this process last had the identity forget what it
 	// remembers (unstick).
 	emptied atomic.Int64
+	// gaveBack is when it last looked for roles whose client is gone.
+	gaveBack atomic.Int64
 
 	// known are the sign-ins read so far (signedin.go).
 	knownMu sync.Mutex
@@ -203,12 +205,19 @@ func (c *Client) newToken(ctx context.Context) (string, error) {
 // do calls the realm's admin API at path (relative to /admin/realms/cell/).
 func (c *Client) do(ctx context.Context, method, path string, in, out any) error {
 	_, err := c.send(ctx, method, path, in, out)
-	var e *Error
-	if method != http.MethodGet || !errors.As(err, &e) || e.Status != http.StatusInternalServerError || c.unstick(ctx) != nil {
-		return err
+	for _, mend := range []func(context.Context) error{c.unstick, c.giveBack} {
+		if method != http.MethodGet || !broke(err) || mend(ctx) != nil {
+			return err
+		}
+		_, err = c.send(ctx, method, path, in, out)
 	}
-	_, err = c.send(ctx, method, path, in, out)
 	return err
+}
+
+// broke tells an answer that the identity failed at.
+func broke(err error) bool {
+	var e *Error
+	return errors.As(err, &e) && e.Status == http.StatusInternalServerError
 }
 
 // unstickEvery is how long unstick waits before it empties the cache again: an
@@ -229,6 +238,47 @@ func (c *Client) unstick(ctx context.Context) error {
 			c.emptied.Store(time.Now().UnixMilli())
 		}
 		return struct{}{}, err
+	})
+	return err
+}
+
+// giveBack mends what an empty cache does not (E-1907). A client deleted in the
+// moment its role is made can leave that role in the database, given to a group
+// that nothing can read from then on. The identity refuses to delete such a
+// role, so its client comes back under its old id for a moment and takes the
+// role along when it goes. Which one it was say the realm's admin events.
+func (c *Client) giveBack(ctx context.Context) error {
+	_, err := cell.Together(ctx, &c.asking, "giveBack", func(ctx context.Context) (struct{}, error) {
+		if time.Since(time.UnixMilli(c.gaveBack.Load())) < unstickEvery {
+			return struct{}{}, nil
+		}
+		c.gaveBack.Store(time.Now().UnixMilli())
+		var events []kevent
+		if _, err := c.send(ctx, http.MethodGet, "admin-events?max=1000&operationTypes=CREATE&resourceTypes=CLIENT_ROLE_MAPPING", nil, &events); err != nil {
+			return struct{}{}, err
+		}
+		seen, reads := map[string]bool{}, map[string]bool{}
+		for _, e := range events {
+			p := strings.Split(e.ResourcePath, "/") // groups/<id>/role-mappings/clients/<id>
+			if len(p) != 5 || p[0] != "groups" || p[3] != "clients" || seen[e.ResourcePath] || reads[p[1]] {
+				continue
+			}
+			seen[e.ResourcePath] = true
+			if _, err := c.send(ctx, http.MethodGet, "groups/"+p[1], nil, nil); !broke(err) {
+				reads[p[1]] = true
+				continue
+			}
+			if _, err := c.send(ctx, http.MethodGet, "clients/"+p[4], nil, nil); !notFound(err) {
+				continue
+			}
+			if _, err := c.send(ctx, http.MethodPost, "clients", map[string]any{"id": p[4], "clientId": "gone-" + p[4], "enabled": false}, nil); err != nil {
+				return struct{}{}, err
+			}
+			if err := c.deleteGone(ctx, "clients/"+p[4]); err != nil {
+				return struct{}{}, err
+			}
+		}
+		return struct{}{}, nil
 	})
 	return err
 }
