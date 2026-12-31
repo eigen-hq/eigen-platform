@@ -193,6 +193,9 @@ Move the whole cell to the new server
 Every app, the sign-in and the mail are away from the last step on until the new server is up. Nothing is deleted: this server keeps its data, and you can go back to it.
   Alle Apps, die Anmeldung und die Mail sind vom letzten Schritt an weg, bis der neue Server läuft. Gelöscht wird nichts: Dieser Server behält seine Daten, und ihr könnt zu ihm zurück.
 
+Move the whole cell to the new server at {string}
+  Die ganze Plattform auf den neuen Server umziehen, unter der Adresse {string}
+
 Give up the machine {name} for good
   Den Server {name} endgültig aufgeben
 
