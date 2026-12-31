@@ -505,6 +505,15 @@ cell_elsewhere() {
   [ -z "${SSH_CONNECTION:-}" ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]
 }
 
+# cell_host_key <fingerprint> passes on only the server's key with it: a yes to
+# one fingerprint is none to the other keys that came with it.
+cell_host_key() {
+  local line
+  while IFS= read -r line; do
+    [ "$(printf '%s\n' "$line" | ssh-keygen -lf - 2>/dev/null | awk '{print $2}')" != "$1" ] || printf '%s\n' "$line"
+  done
+}
+
 # cell_remote <server> installs over SSH (E-1871), with the ssh of this machine:
 # its keys, its agent, its ~/.ssh/config and its question for a password. There
 # the same script runs, at this terminal. The connection may break: there it goes
@@ -591,7 +600,7 @@ cell_remote() {
       mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh"
       # A last line without an end would swallow the new one.
       [ ! -s "$HOME/.ssh/known_hosts" ] || [ -z "$(tail -c 1 "$HOME/.ssh/known_hosts")" ] || echo >>"$HOME/.ssh/known_hosts"
-      cat "$tmp/known" >>"$HOME/.ssh/known_hosts"
+      cell_host_key "$prints" <"$tmp/known" >>"$HOME/.ssh/known_hosts"
     else
       # Everything missing at once, not one per run.
       v=""

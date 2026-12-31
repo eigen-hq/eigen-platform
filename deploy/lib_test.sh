@@ -2577,6 +2577,13 @@ check "a cell is known by its name, its code or its backups" "no yes yes no yes"
   printf 'CELL_MOVE_IN="backups"\n' >"$tmp/known.env"
   for v in A=1 CELL_DOMAIN=a.example.com CELL_RECOVERY_CODE=x CELL_MOVE_IN=newest CELL_SETTINGS_FILE="$tmp/known.env"; do (export "$v"; cell_known && echo yes || echo no); done | paste -sd' ')"
 check "an option without its value ends with 2" "ends with 2" "$(options --on --no-input | tail -n 1)"
+# Somebody between here and the server can pass on its real key and add one of
+# their own; the person saw one fingerprint.
+check "only the key whose fingerprint was shown is trusted" "203.0.113.7 ssh-ed25519" "$(
+  eval "$(functions "$here/../get.sh" cell_host_key)"
+  for v in ed25519 ecdsa; do ssh-keygen -q -t "$v" -N '' -f "$tmp/host-$v"; done
+  print=$(ssh-keygen -lf "$tmp/host-ed25519.pub" | awk '{print $2}')
+  for v in ecdsa ed25519; do echo "203.0.113.7 $(cut -d' ' -f1,2 "$tmp/host-$v.pub")"; done | cell_host_key "$print" | cut -d' ' -f1,2)"
 check "--help changes nothing and ends well" "0" "$(options --help | grep -c 'ends with')"
 printf 'CELL_DOMAIN="file.example.com"\nCELL_SSH_PORT=22\n' >"$tmp/options.env"
 check "an option comes before the environment, and that before the file" "option.example.com env.example.com 22" "$(
