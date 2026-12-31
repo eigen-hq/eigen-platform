@@ -87,6 +87,27 @@ func TestDeployToApp(t *testing.T) {
 	}
 }
 
+// A new state of an app starts by itself: nothing starts it a second time, and
+// --no-wait does not stay for the build.
+func TestDeployAgain(t *testing.T) {
+	at := func(stage, more string) string {
+		return `{"name":"d1","stage":"` + stage + `","app":"wiki","input":{"kind":"git","url":"https://github.com/acme/wiki"},"start":{"mode":"company"}` + more + `}`
+	}
+	m := newCell(t, map[string]string{"GET /v0/deploys": `[` + dep + `]`, "POST /v0/deploys/d1/again": at("Build", ""), "GET /v0/deploys/d1": dep})
+	conf(t, m, "x.example.com", "x.example.com")
+	if code, _, errs := m.run(t, "", "deploy", "--app", "wiki", "--no-wait"); code != 0 || !strings.Contains(errs, "under way") || len(m.calls) != 1 {
+		t.Errorf("--no-wait: %d %s, called %v", code, errs, m.calls)
+	}
+	m.answers["POST /v0/deploys/d1/again"], m.calls = at("Understood", ""), nil
+	if code, _, errs := m.run(t, "", "deploy", "--app", "wiki"); code != 0 || strings.Contains(strings.Join(m.calls, "\n"), "/start") {
+		t.Errorf("seen before it goes on: %d %s, called %v", code, errs, m.calls)
+	}
+	m.answers["POST /v0/deploys/d1/again"] = at("Understood", `,"waitsFor":"no-ai"`)
+	if code, _, errs := m.run(t, "", "deploy", "--app", "wiki"); code != exitWaits || !strings.Contains(errs, "waits for an AI") {
+		t.Errorf("without an AI: %d %s", code, errs)
+	}
+}
+
 func TestIgnoredFilesStayWithoutGit(t *testing.T) {
 	dir := t.TempDir()
 	if b, err := exec.Command("git", "init", "-q", dir).CombinedOutput(); err != nil {
