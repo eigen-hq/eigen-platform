@@ -15,7 +15,7 @@ FLUX := $(BIN)/flux-$(FLUX_VERSION)
 LINT := $(BIN)/golangci-lint-$(GOLANGCI_LINT_VERSION)
 RCLONE := $(BIN)/rclone-$(RCLONE_VERSION)
 
-.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e e2e-world demo lima vm-test vm-unattended generate malware-index model-prices db-test live-test console console-mock console-test look perf perf-live a11y a11y-signin steady world smoke stories catalog-test detection edge faults release mail-image platform-image catalog-malware evals problems
+.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e e2e-world demo lima vm-test vm-unattended generate malware-index model-prices db-test live-test console console-mock console-test look perf perf-live smooth a11y a11y-signin steady world smoke stories catalog-test detection edge faults release mail-image platform-image catalog-malware evals problems
 
 help:
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -133,6 +133,10 @@ perf: ## Performance tests without a cell, on purpose only: the API on a cell's 
 	$(ENVTEST_ASSETS) CELL_PERF="$(PERF)" go test -count=1 -timeout 10m -run '^TestPerformance$$' ./internal/api
 	cd console && CELL_PERF="$(PERF)" npx playwright test --config perf/playwright.config.ts
 	@go run ./test/perf/run report "$(PERF)"
+
+smooth: ## Whether the console moves without a hitch, on a computer with a graphics card (10 s a page; RUN=map,storage; result in .perf/smooth.json)
+	@mkdir -p "$(PERF)"
+	cd console && node perf/smooth.ts $(if $(RUN),--only $(RUN)) --out "$(PERF)/smooth.json"
 
 perf-live: ## The same routes on a running cell, read only: CELL_PERF_URL (the API's address) and CELL_PERF_TOKEN in the environment
 	@go run ./test/perf/run live "$(PERF)"

@@ -5,7 +5,7 @@
 // what a person sees; elsewhere the pictures stand still and only the page
 // itself is measured.
 //
-//   node perf/smooth.ts [--only map,storage] [--out file.json] [--no-build] [--chrome] [--dark]
+//   node perf/smooth.ts [--only map,storage] [--out file.json] [--no-build] [--chrome] [--light] [--dir folder] [--port 5229]
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import { chromium, type Page } from "@playwright/test";
@@ -15,7 +15,7 @@ const arg = (name: string) => {
   return i < 0 ? undefined : (process.argv[i + 1] ?? "");
 };
 const has = (name: string) => process.argv.includes(`--${name}`);
-const PORT = 5229, DIR = arg("dir") ?? "../.perf/smooth", only = arg("only")?.split(",");
+const PORT = Number(arg("port") ?? 5229), DIR = arg("dir") ?? "../.perf/smooth", only = arg("only")?.split(",");
 const PLACES: Record<string, string> = {
   start: "/", map: "/map", knowledge: "/knowledge", apps: "/apps", app: "/apps/nextcloud", catalog: "/catalog", installs: "/deploys", own: "/own", backups: "/backups", storage: "/storage", machines: "/machines", databases: "/databases", team: "/team", access: "/access", devices: "/devices", security: "/security", updates: "/updates", network: "/in-and-out", malware: "/malware", addresses: "/addresses", mail: "/mail", ai: "/ai", agents: "/agents", changes: "/changes", audit: "/audit", evidence: "/evidence", privacy: "/privacy",
 };
@@ -90,6 +90,7 @@ const out: Record<string, unknown> = {};
 const context = await browser.newContext({ viewport: { width: Number(arg("width") ?? 1512), height: Number(arg("height") ?? 860) }, deviceScaleFactor: 2, colorScheme: has("light") ? "light" : "dark", timezoneId: "UTC" });
 await context.addCookies([{ name: "mock-slow", value: "0.2", url: base }]);
 await context.addInitScript(watch);
+if (has("light")) await context.addInitScript(() => localStorage.setItem("cell.look", JSON.stringify({ mode: "light" })));
 const page = await context.newPage();
 page.on("pageerror", (e) => console.error("page error:", e.message));
 page.on("console", (m) => m.type() === "error" && console.error("console:", m.text()));
