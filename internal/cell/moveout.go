@@ -45,6 +45,10 @@ const (
 	MoveToldTo = "told-to"
 )
 
+// MoveRun are the keys of one order: a new one starts without them, and one
+// that ended leaves none. What the people were told outlives it.
+var MoveRun = []string{MoveBy, MoveAt, MoveStop, MoveTo, MoveNamed, MoveStep, MoveSince, MoveQuiet, MoveDone, MoveOf, MoveUpload, MoveFailed, MoveRaw}
+
 // The steps of a move, in their order: a backup of every app while everyone
 // works, the doors shut, what changed since, the platform's own data, and the
 // cell stops with its data kept.

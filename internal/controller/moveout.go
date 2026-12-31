@@ -204,8 +204,8 @@ func (m *MoveOut) begin(ctx context.Context, step, version string) error {
 
 // note ends the order: the doors open, and the mail server starts again.
 func (m *MoveOut) note(ctx context.Context, why map[string]any) error {
-	set := map[string]any{cell.MoveFailed: nil, cell.MoveRaw: nil}
-	for _, k := range []string{cell.MoveAt, cell.MoveBy, cell.MoveStop, cell.MoveStep, cell.MoveSince, cell.MoveQuiet, cell.MoveDone, cell.MoveOf, cell.MoveUpload, cell.MoveTo, cell.MoveNamed} {
+	set := map[string]any{}
+	for _, k := range cell.MoveRun {
 		set[k] = nil
 	}
 	for k, v := range why {
