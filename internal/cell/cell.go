@@ -268,6 +268,10 @@ func LoadConfig(ctx context.Context, c client.Reader) (Config, error) {
 	return cfg, nil
 }
 
+// PlatformHosts are the platform's own names under the cell's domain, without
+// the mail server's.
+var PlatformHosts = []string{"api", "assistant", "auth", "console", "mcp", "mesh", "models", "start"}
+
 // Host returns the full hostname of a subdomain in this cell.
 func (c Config) Host(subdomain string) string { return subdomain + "." + c.Domain }
 

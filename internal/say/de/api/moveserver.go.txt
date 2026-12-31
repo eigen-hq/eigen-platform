@@ -4,6 +4,9 @@ the domain itself
 its own entry beside the one with the star
   ihr eigener Eintrag neben dem mit dem Stern
 
+people's own apps
+  die eigenen Apps der Personen
+
 who may send mail for {mail}
   wer Mail für {mail} verschicken darf
 
