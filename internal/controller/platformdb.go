@@ -249,7 +249,7 @@ func (p *PlatformDB) keep(ctx context.Context, db platformDatabase, cluster *uns
 		}
 	}
 	cur := cluster.Object["spec"].(map[string]any)
-	for _, k := range []string{"instances", "resources", "imageName", "smartShutdownTimeout", "priorityClassName", "primaryLease", "probes"} {
+	for _, k := range []string{"instances", "resources", "imageName", "smartShutdownTimeout", "priorityClassName", "primaryLease", "probes", "backup"} {
 		if !hasAll(cur[k], want[k]) {
 			spec[k] = want[k]
 		}
@@ -559,6 +559,10 @@ func platformSpec(machines int) map[string]any {
 		"probes":       databaseProbes(),
 		"imageName":    PlatformPostgresImage,
 		"storage":      map[string]any{"size": "2Gi"},
+		// A copy taken from the standby, CloudNativePG's default, counts as
+		// complete before the log it starts with is in the archive. A cell that
+		// ends then has one nothing comes back from (E-1906).
+		"backup": map[string]any{"target": "primary"},
 		// A restart in place does not wait for the API's pooled
 		// connections, which never end by themselves: CloudNativePG 1.30
 		// waits 180 s for them by default, and the API waits with it.
