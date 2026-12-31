@@ -4,6 +4,7 @@
   // where they end it meets its limit. It flies level when nothing grows.
   import { onMount } from "svelte";
   import { dice, fit, hand, lights, lit, loop, palette, spark, spread } from "../motion";
+  import { stamps, type Spark } from "./stamps";
 
   let { pct, until, label, tight = false }: { /** How full it is now, 0 to 100. */ pct: number; /** When it is full, in words; "" when it never is at this pace. */ until: string; /** The picture in words. */ label: string; tight?: boolean } = $props();
   const H = 176, TOP = 30, LOW = 42;
@@ -14,9 +15,9 @@
 
   let cv = $state<HTMLCanvasElement>(), drawn: ReturnType<typeof loop> | undefined;
   onMount(() => {
-    const el = cv!, ctx = el.getContext("2d")!, look = palette(), at = hand(el), glow = lights(), R = dice(5);
+    const el = cv!, ctx = el.getContext("2d")!, look = palette(), at = hand(el), glow = lights(), dots = stamps(ctx), R = dice(5);
     const tail = Array.from({ length: 640 }, () => ({ k: R(), v: spread(R), s: 2 + R() * R() * 5, seed: R() * 40 }));
-    let grown = 0, red: HTMLCanvasElement | undefined, of: unknown;
+    let grown = 0, red: Spark | undefined, of: unknown;
     drawn = loop(el, (dt, t, live) => {
       const { w, h, dpr } = fit(el), c = look(), all = glow(c);
       if (!w) return;
@@ -42,23 +43,20 @@
       ctx.globalCompositeOperation = c.dark ? "lighter" : "source-over";
       for (const p of tail) {
         const k = live ? (p.k + t * 0.05) % 1 : p.k, f = Math.sqrt(k), x = hx * f * grown, py = part(x, Y(x) + p.v * (2.2 + (1 - f) * 10 + Math.sin(t * 1.4 + p.seed) * 0.7)), z = p.s * (1.3 + f * 1.3);
-        ctx.globalAlpha = c.dark ? f * f * 0.6 : f * f * 0.85;
-        ctx.drawImage(lit(all, (x / w) * 0.95), x - z / 2, py - z / 2, z, z);
+        dots.put(lit(all, (x / w) * 0.95), x, py, z, c.dark ? f * f * 0.6 : f * f * 0.85);
       }
       const ahead = until ? Math.floor((end - hx - 14) / 13) : 0;
       for (let i = 1; i <= ahead; i++) {
         // A light runs up the way again and again, eased by the sine.
         const k = i / (ahead + 1), x = hx + 4 + k * (end - hx), up = Math.max(0, Math.sin(t * 1.7 - k * 6)) ** 3, z = 7 + 6 * up + (live ? 0 : 2), py = part(x, Y(x));
-        ctx.globalAlpha = (0.55 + 0.45 * up + (live ? 0 : 0.2)) * Math.max(0, Math.min(1, grown * (ahead + 1) - i + 1));
-        ctx.drawImage(tight && k > 0.6 ? red! : lit(all, (x / w) * 0.95), x - z / 2, py - z / 2, z, z);
+        dots.put(tight && k > 0.6 ? red! : lit(all, (x / w) * 0.95), x, py, z, (0.55 + 0.45 * up + (live ? 0 : 0.2)) * Math.max(0, Math.min(1, grown * (ahead + 1) - i + 1)));
       }
-      const heads: [number, number, number, number, HTMLCanvasElement][] = [[hx * grown, 46, 0.5, 1, lit(all, head)], [hx * grown, 19, 0.95, 1, lit(all, head)]];
+      const heads: [number, number, number, number, Spark][] = [[hx * grown, 46, 0.5, 1, lit(all, head)], [hx * grown, 19, 0.95, 1, lit(all, head)]];
       if (until) heads.push([end, 34, 0.5 * grown, 0, tight ? red! : lit(all, 0.95)]);
       for (const [x, z, al, beat, img] of heads) {
-        const s = z * (1 + 0.07 * Math.sin(t * 2.6 + beat));
-        ctx.globalAlpha = al;
-        ctx.drawImage(img, x - s / 2, Y(x) - s / 2, s, s);
+        dots.put(img, x, Y(x), z * (1 + 0.07 * Math.sin(t * 2.6 + beat)), al);
       }
+      dots.flush(dpr);
       ctx.globalCompositeOperation = "source-over";
       ctx.globalAlpha = 1;
       ctx.fillStyle = `rgb(${c.ink.map(Math.round).join()})`;

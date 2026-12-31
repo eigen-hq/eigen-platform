@@ -5,6 +5,7 @@
 // gives way to the pointer. The things themselves are elements of the page
 // (data-body), so their logos stay sharp and can be pressed.
 import { along, dice, drift, fit, hand, loop, palette, spark, type RGB } from "../motion";
+import type { Spark } from "./stamps";
 
 /** Where a thing stands: coming (outside, not in yet), in (chosen), work (being set up), ready. */
 export type Phase = "out" | "in" | "work" | "ready";
@@ -25,7 +26,7 @@ export function living(canvas: HTMLCanvasElement, stage: HTMLElement) {
   // The membrane: how far each point is off its circle, and how fast it moves.
   const off = new Float32Array(N), vel = new Float32Array(N);
   let all: B[] = [], rings: Ring[] = [], bits: Bit[] = [], stirred = 0, radius = 0, want = 0, wake = 0, awake = 0, copy = 0, copied = 0, age = 0;
-  let sparks: HTMLCanvasElement[] = [], of: unknown;
+  let sparks: Spark[] = [], of: unknown;
 
   const kick = (angle: number, force: number, wide = 5) => {
     const i = Math.round((((angle / (2 * Math.PI)) % 1) + 1) * N) % N;
@@ -153,7 +154,7 @@ export function living(canvas: HTMLCanvasElement, stage: HTMLElement) {
         const q = (age * 0.22 + i / 7) % 1, a = Math.atan2(y0 - cy, x0 - cx), far = Math.hypot(x0 - cx, y0 - cy);
         const d = radius + (far - radius - radius * k) * q, z = 9 * Math.sin(q * 3.14);
         ctx.globalAlpha = copied * Math.sin(q * 3.14);
-        ctx.drawImage(sparks[3]!, cx + Math.cos(a) * d - z / 2, cy + Math.sin(a) * d - z / 2, z, z);
+        ctx.drawImage(sparks[3]!.img, cx + Math.cos(a) * d - z / 2, cy + Math.sin(a) * d - z / 2, z, z);
       }
       ctx.globalAlpha = copied * 0.9;
       if (most > 150) {
@@ -199,7 +200,7 @@ export function living(canvas: HTMLCanvasElement, stage: HTMLElement) {
     if (live) for (let i = 0; i < 26; i++) {
       const q = (i / 26 + t * (0.012 + (i % 5) * 0.006) * (i % 2 ? 1 : -1) + 40) % 1, [x, y] = point(Math.floor(q * N), radius + drift(i, i * 2, t) * 5), z = 5 + (i % 4) * 2.4;
       ctx.globalAlpha = 0.35 + 0.4 * Math.abs(Math.sin(t * 0.8 + i));
-      ctx.drawImage(sparks[Math.floor((0.5 - Math.cos(q * 6.283) * 0.5) * 23)]!, x - z / 2, y - z / 2, z, z);
+      ctx.drawImage(sparks[Math.floor((0.5 - Math.cos(q * 6.283) * 0.5) * 23)]!.img, x - z / 2, y - z / 2, z, z);
     }
 
     // What is being set up draws light from the skin.
@@ -218,7 +219,7 @@ export function living(canvas: HTMLCanvasElement, stage: HTMLElement) {
         p.y += p.vy * dt;
         const z = 5 + p.k * 6;
         ctx.globalAlpha = Math.min(1, p.age * 4) * 0.9;
-        ctx.drawImage(sparks[Math.floor(p.k * 23)]!, p.x - z / 2, p.y - z / 2, z, z);
+        ctx.drawImage(sparks[Math.floor(p.k * 23)]!.img, p.x - z / 2, p.y - z / 2, z, z);
       }
       // What is ready sends a ring.
       rings = rings.filter((q) => q.a > 0.01);

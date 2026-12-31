@@ -15,7 +15,8 @@ async function watched(page: Page): Promise<void> {
     for (const of of [HTMLCanvasElement.prototype, OffscreenCanvas.prototype] as { getContext: (kind: string, ...a: unknown[]) => unknown }[]) {
       const get = of.getContext;
       of.getContext = function (kind, ...a) {
-        if (kind.startsWith("webgl")) now.here.push(kind);
+        // Who asks for a real graphics card only gets none here, and at once (viz/stamps.ts).
+        if (kind.startsWith("webgl") && !(a[0] as WebGLContextAttributes | undefined)?.failIfMajorPerformanceCaveat) now.here.push(kind);
         return get.call(this, kind, ...a);
       };
     }

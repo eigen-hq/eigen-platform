@@ -4,8 +4,10 @@
 // limit squeezes a stream, so only so much of it gets through.
 import { dice, drift, fit, hand, lights, lit, loop, palette, spark, spread } from "../motion";
 import { icons, type IconName } from "@cell/ui/icons";
+import { placeOf } from "../where";
 import { critter } from "./critter";
 import { drawFoe } from "./shield";
+import { stamps, type Spark } from "./stamps";
 
 export type Gate = {
   key: string;
@@ -33,10 +35,10 @@ const face = (y: number) => Math.max(EDGE, 10 + Math.sqrt(Math.max(0, 28 * 28 - 
 
 /** The canvas lies over the host; each gate's row carries data-gate, its wall data-wall with the switch in it, its two ways data-lane near and far. */
 export function gates(el: HTMLCanvasElement, host: HTMLElement, get: () => Gate[]) {
-  const ctx = el.getContext("2d")!, look = palette(), R = dice(31), at = hand(el, host), glow = lights();
+  const ctx = el.getContext("2d")!, look = palette(), R = dice(31), at = hand(el, host), glow = lights(), dots = stamps(ctx);
   const bodies = new Map<string, Body[]>(), grains = new Map<string, Grain[]>(), bumps: { key: string; y: number; t: number; way: number }[] = [];
   const beads = Array.from({ length: 1600 }, () => ({ u: R(), v: spread(R), sp: 0.5 + R(), s: 2.2 + R() * R() * 3.4, seed: R() * 40 }));
-  let rows = new Map<string, Row>(), warn: HTMLCanvasElement | undefined, of: unknown;
+  let rows = new Map<string, Row>(), warn: Spark | undefined, of: unknown;
 
   function measure() {
     const o = el.getBoundingClientRect();
@@ -64,7 +66,7 @@ export function gates(el: HTMLCanvasElement, host: HTMLElement, get: () => Gate[
     ctx.clearRect(0, 0, w, h);
     const mode = c.dark ? "lighter" : "source-over";
     // On a phone the gates are taller than the screen: only what is in view is drawn, with fewer lights. A still picture is drawn once, so whole.
-    const from = live ? -el.getBoundingClientRect().top - 30 : -Infinity, to = live ? from + innerHeight + 60 : Infinity, share = w < 480 ? 0.7 : 1;
+    const from = live ? -placeOf(el).top - 30 : -Infinity, to = live ? from + innerHeight + 60 : Infinity, share = w < 480 ? 0.7 : 1;
 
     // The streams of what is only limited.
     ctx.globalCompositeOperation = mode;
@@ -97,11 +99,12 @@ export function gates(el: HTMLCanvasElement, host: HTMLElement, get: () => Gate[
         const my = y - at.y, mx = x - at.x, d = Math.hypot(mx, my) || 1;
         y += (my / d) * 16 * at.on * Math.max(0, 1 - d / 44) ** 2;
         const ends = Math.min(1, (q.s + near) / 40, (far - q.s) / 60) * (q.back ? clamp(q.back / 60) : 1);
-        ctx.globalAlpha = clamp(ends * (q.s > 0 ? 0.95 : 0.72) * (0.75 + 0.25 * Math.sin(t * 2 + q.seed * 6)));
+        const alpha = clamp(ends * (q.s > 0 ? 0.95 : 0.72) * (0.75 + 0.25 * Math.sin(t * 2 + q.seed * 6)));
         const z = q.size * 1.7;
-        ctx.drawImage(!g.on && g.gap ? warn! : lit(all, clamp(x / w * 0.9 + 0.05)), x - z / 2, y - z / 2, z, z);
+        dots.put(!g.on && g.gap ? warn! : lit(all, clamp(x / w * 0.9 + 0.05)), x, y, z, alpha);
       }
     }
+    dots.flush(dpr);
 
     // The wall, one per side: a curtain of light that falls from the first gate to the last.
     for (const side of ["in", "out"] as const) {
@@ -134,10 +137,9 @@ export function gates(el: HTMLCanvasElement, host: HTMLElement, get: () => Gate[
         }
         const mx = x - at.x, my = y - at.y, d = Math.hypot(mx, my) || 1;
         x += (mx / d) * 18 * at.on * Math.max(0, 1 - d / 46) ** 2;
-        ctx.globalAlpha = clamp(alpha * Math.min(1, (y - top) / 14 + 0.2, (bottom - y) / 14 + 0.2));
-        const z = b.s * 1.9;
-        ctx.drawImage(img, x - z / 2, y - z / 2, z, z);
+        dots.put(img, x, y, b.s * 1.9, alpha * Math.min(1, (y - top) / 14 + 0.2, (bottom - y) / 14 + 0.2));
       }
+      dots.flush(dpr);
     }
 
     // Who comes to the gates.

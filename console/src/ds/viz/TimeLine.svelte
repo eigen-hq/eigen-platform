@@ -7,6 +7,7 @@
   // which goes back, pales.
   import { onMount } from "svelte";
   import { dice, fit, lights, lit, loop, palette, spread } from "../motion";
+  import { stamps } from "./stamps";
 
   let {
     value = $bindable(),
@@ -65,7 +66,7 @@
 
   let cv = $state<HTMLCanvasElement>(), drawn: ReturnType<typeof loop> | undefined;
   onMount(() => {
-    const el = cv!, ctx = el.getContext("2d")!, look = palette(), glow = lights(), R = dice(17);
+    const el = cv!, ctx = el.getContext("2d")!, look = palette(), glow = lights(), dots = stamps(ctx), R = dice(17);
     const bits = Array.from({ length: 900 }, () => ({ u: R(), v: spread(R), s: 2.2 + R() * R() * 5, seed: R() * 40 }));
     let mark = -1;
     drawn = loop(el, (dt, t, live) => {
@@ -85,9 +86,10 @@
         const many = Math.min(bits.length, (b - a) * 0.8);
         for (let i = 0; i < many; i++) {
           const p = bits[i]!, x = a + p.u * (b - a), past = x > mark, close = Math.exp(-Math.abs(x - mark) / 60), z = p.s * (past ? 1.1 : 1.5 + close * 0.8);
-          ctx.globalAlpha = (past ? 0.16 : c.dark ? 0.5 + close * 0.4 : 0.75) * (0.8 + 0.2 * Math.sin(t * 1.1 + p.seed * 6));
-          ctx.drawImage(lit(all, (x / w) * 0.98), x - z / 2, y + p.v * (past ? 10 : 5) * (0.7 + 0.5 * Math.sin(x * 0.021 + 1)) + Math.sin(t * 0.6 + p.seed) * 0.8 - z / 2, z, z);
+          const alpha = (past ? 0.16 : c.dark ? 0.5 + close * 0.4 : 0.75) * (0.8 + 0.2 * Math.sin(t * 1.1 + p.seed * 6));
+          dots.put(lit(all, (x / w) * 0.98), x, y + p.v * (past ? 10 : 5) * (0.7 + 0.5 * Math.sin(x * 0.021 + 1)) + Math.sin(t * 0.6 + p.seed) * 0.8, z, alpha);
         }
+        dots.flush(dpr);
         ctx.globalCompositeOperation = "source-over";
         ctx.globalAlpha = 1;
       }

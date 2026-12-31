@@ -2,6 +2,7 @@
 // page that comes, breathe while the cell answers, give way to the pointer
 // and fly apart when the page is there.
 import { along, dice, drift, fit, hand, loop, palette, spark } from "../motion";
+import { stamps, type Spark } from "./stamps";
 
 export type Sign = { d: string; /** The side of the square its path is drawn in. */ box: number };
 type P = { x: number; y: number; vx: number; vy: number; /** Where in the sign, -0.5 to 0.5; a free one circles around it. */ u: number; v: number; free: boolean; s: number; k: number; seed: number };
@@ -19,10 +20,10 @@ function places(sign: Sign): [number, number][] {
 }
 
 export function gather(el: HTMLCanvasElement, sign: Sign) {
-  const ctx = el.getContext("2d")!, look = palette(true), at = hand(el), R = dice(11);
+  const ctx = el.getContext("2d")!, look = palette(true), at = hand(el), dots = stamps(ctx), R = dice(11);
   const spots = places(sign), n = el.clientWidth < 600 ? 620 : 1150;
   const ps: P[] = [];
-  let sparks: HTMLCanvasElement[] = [], of: unknown, gone = 0, age = 0;
+  let sparks: Spark[] = [], of: unknown, gone = 0, age = 0;
 
   function born(w: number, h: number) {
     for (let i = 0; i < n; i++) {
@@ -76,10 +77,10 @@ export function gather(el: HTMLCanvasElement, sign: Sign) {
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       const tw = 0.72 + 0.28 * Math.sin(t * 2.1 + p.seed * 5), fade = gone ? Math.max(0, 1 - (age - gone) / 0.5) : 1;
-      ctx.globalAlpha = Math.min(1, ((p.free ? 0.4 : 0.85) * tw + hit * 0.5) * fade * (c.dark ? 1 : 0.9));
       const z = p.s * (1 + hit * 0.6) * 2.1, i = Math.floor(Math.max(0, Math.min(0.999, (p.x - cx) / (side * 1.5) + 0.5 + drift(p.y * 0.01, p.x * 0.008, t * 0.5) * 0.14)) * 24);
-      ctx.drawImage(sparks[i]!, p.x - z / 2, p.y - z / 2, z, z);
+      dots.put(sparks[i]!, p.x, p.y, z, ((p.free ? 0.4 : 0.85) * tw + hit * 0.5) * fade * (c.dark ? 1 : 0.9));
     }
+    dots.flush(dpr);
   });
   return {
     /** The page is there: they fly on, out of its way. */

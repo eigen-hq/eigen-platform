@@ -6,6 +6,7 @@
   import { onMount, type Snippet } from "svelte";
   import { theme } from "@cell/ui/theme";
   import { along, dice, fit, hand, lights, lit, loop, palette, spark, type RGB } from "../motion";
+  import { stamps, type Spark } from "./stamps";
 
   let {
     pct,
@@ -36,10 +37,10 @@
 
   let cv = $state<HTMLCanvasElement>(), drawn: ReturnType<typeof loop> | undefined;
   onMount(() => {
-    const el = cv!, ctx = el.getContext("2d")!, look = palette(), at = hand(el, area), glow = lights(), R = dice(9), N = 64;
+    const el = cv!, ctx = el.getContext("2d")!, look = palette(), at = hand(el, area), glow = lights(), dots = stamps(ctx), R = dice(9), N = 64;
     const y = new Float32Array(N), v = new Float32Array(N);
     const bits = Array.from({ length: round ? 14 : 420 }, () => ({ x: R(), k: R(), s: 2 + R() * R() * 5, seed: R() * 40 }));
-    let level = 0, red: HTMLCanvasElement | undefined, of: unknown;
+    let level = 0, red: Spark | undefined, of: unknown;
     drawn = loop(el, (dt, t, live) => {
       const { w, h, dpr } = fit(el), c = look();
       if (!w) return;
@@ -90,9 +91,9 @@
         const b = bits[i]!;
         // Small lights rise through it and go out at the surface.
         const f = (b.k + (live ? t * (0.05 + b.s * 0.012) : 0)) % 1, x = (b.x + Math.sin(t * 0.5 + b.seed) * 0.012) * w, yy = h - f * level, z = b.s * 2;
-        ctx.globalAlpha = Math.min(1, f * 5, (1 - f) * 4 + 0.15) * 0.9;
-        ctx.drawImage(bad ? red! : lit(all, b.x * (round ? 0.55 : 1)), x - z / 2, yy - z / 2, z, z);
+        dots.put(bad ? red! : lit(all, b.x * (round ? 0.55 : 1)), x, yy, z, Math.min(1, f * 5, (1 - f) * 4 + 0.15) * 0.9);
       }
+      dots.flush(dpr);
       ctx.restore();
       ctx.globalAlpha = 1;
       ctx.beginPath();

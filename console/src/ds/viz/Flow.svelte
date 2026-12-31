@@ -9,6 +9,7 @@
   // pointer parts them; pointing at a name lights what goes through it.
   import { onMount, type Snippet } from "svelte";
   import { dice, drift, fit, hand, lights, lit, loop, palette } from "../motion";
+  import { stamps } from "./stamps";
 
   type Side = "from" | "to";
   let {
@@ -96,7 +97,7 @@
   let cv = $state<HTMLCanvasElement>(), drawn: ReturnType<typeof loop> | undefined;
   onMount(() => {
     type Grain = { s: number; v: number; th: number; sp: number; seed: number; size: number };
-    const el = cv!, ctx = el.getContext("2d")!, look = palette(), at = hand(el), glow = lights(), R = dice(23);
+    const el = cv!, ctx = el.getContext("2d")!, look = palette(), at = hand(el), glow = lights(), dots = stamps(ctx), R = dice(23);
     let of: unknown, grains: Grain[][] = [], shine: number[] = [], front = 0;
     drawn = loop(el, (dt, t, live) => {
       const { w, h, dpr } = fit(el), c = look(), all = glow(c), W = w - 2 * OUT, tall = h - 2 * OUT;
@@ -131,18 +132,19 @@
           x += (mx / d) * f;
           y += (my / d) * f;
           const ends = Math.min(1, g.s * 14 + 0.25, (1 - g.s) * 14 + 0.25, Math.max(0, (front - g.s) * 8));
-          ctx.globalAlpha = Math.min(1, ends * shine[i]! * (g.th ? 0.72 : 0.4) * (0.75 + 0.25 * Math.sin(t * 2.2 + g.seed * 6)));
+          const alpha = Math.min(1, ends * shine[i]! * (g.th ? 0.72 : 0.4) * (0.75 + 0.25 * Math.sin(t * 2.2 + g.seed * 6)));
           const z = g.size * (g.th ? 1.7 : 1.4);
-          ctx.drawImage(lit(all, 0.04 + g.s * 0.92), x - z / 2, y - z / 2, z, z);
+          dots.put(lit(all, 0.04 + g.s * 0.92), x, y, z, alpha);
         }
       });
+      dots.flush(dpr);
       // Where a stream begins and ends: an edge of light.
       for (const [spans, x, k, side] of [[geo.L, OUT, 0.04, "from"], [geo.R, w - OUT, 0.96, "to"]] as const)
         for (const [id, { a, b }] of spans) {
           const used = bands.some((y) => y[side] === id), on = !hot || (hot.side === side ? hot.id === id : bands.some((y) => y[side] === id && y[hot!.side] === hot!.id)), y0 = Y(a) - 5, tall = (b - a) * px + 10;
           for (const [z, al] of [[22, 0.35], [6, 0.95]] as const) {
             ctx.globalAlpha = al * (used ? (on ? 1 : 0.2) : 0.3) * Math.min(1, front);
-            ctx.drawImage(lit(all, k), x - z / 2, y0, z, tall);
+            ctx.drawImage(lit(all, k).img, x - z / 2, y0, z, tall);
           }
         }
       ctx.globalAlpha = 1;

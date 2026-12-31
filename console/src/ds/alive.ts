@@ -5,6 +5,7 @@
 // (theme.level) and the system's reduced motion turn it down to nothing.
 import { tick } from "svelte";
 import { theme } from "@cell/ui/theme";
+import { placeOf } from "./where";
 
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 /** Whether things may move: the person's look and the system both allow it. */
@@ -69,7 +70,7 @@ export function alive(root: HTMLElement) {
     if (e.pointerType === "touch" || theme.level === 0) return;
     const card = (e.target as Element).closest<HTMLElement>(".dsec");
     if (!card) return;
-    const r = card.getBoundingClientRect(), g = root.getBoundingClientRect();
+    const r = placeOf(card), g = placeOf(root);
     card.style.setProperty("--mx", `${Math.round(e.clientX - r.left)}px`);
     card.style.setProperty("--my", `${Math.round(e.clientY - r.top)}px`);
     card.style.setProperty("--gp", theme.cool((e.clientX - g.left) / (g.width || 1)).soft);
