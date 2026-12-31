@@ -13,6 +13,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/dnszone"
 	"github.com/eigen-hq/eigen-platform/internal/stalwart"
 )
 
@@ -21,12 +22,13 @@ import (
 func TestMoveToNewServer(t *testing.T) {
 	ctx := context.Background()
 	h := newHarness(t, config(cell.MoveOut, nil), config(cell.CellEnd, nil), config(cell.BackupSettings, nil),
-		config("cell-config", map[string]string{"domain": "example.org", "address": "192.0.2.1", "tls": "acme"}),
+		config("cell-config", map[string]string{"domain": "example.org", "address": "192.0.2.1", "tls": "acme", "appsDomain": "example-apps.com"}),
 		config(cell.OwnMail, map[string]string{"domain": "example.org", "address": "192.0.2.1", "selector": "mail", "dkim": "KEY"}))
 	h.server.Mailboxes = &fakeMailboxes{boxes: map[string]*stalwart.Mailbox{}}
 	h.server.DNS = fakeDNS{
 		"host:cell-move-check.example.org": {"192.0.2.1"}, "host:console.example.org": {"192.0.2.1"}, "host:cell-move-check.console.example.org": {"192.0.2.1"},
-		"host:mail.example.org": {"192.0.2.1"}, "host:www.example.org": {"198.51.100.9"}, "example.org": {"v=spf1 ip4:192.0.2.1 include:x.example -all"},
+		"host:mail.example.org": {"192.0.2.1"}, "host:www.example.org": {"198.51.100.9"},
+		"host:start.example.org": {"192.0.2.1"}, "host:cell-move-check.example-apps.com": {"192.0.2.1"}, "example.org": {"v=spf1 ip4:192.0.2.1 include:x.example -all"},
 	}
 	data := func() map[string]string {
 		t.Helper()
@@ -105,8 +107,9 @@ func TestMoveToNewServer(t *testing.T) {
 			t.Errorf("%v: %d %v", in, code, body)
 		}
 	}
-	// Only the entries that lead here: the wildcard, the one of the mail server
-	// beside it, and who may send.
+	// Only the entries that lead here: the wildcard, the one of people's own
+	// apps, those of the mail server and the start page beside it, and who may
+	// send.
 	f, err := h.server.outFacts(ctx, "move")
 	if err != nil {
 		t.Fatal(err)
@@ -115,7 +118,7 @@ func TestMoveToNewServer(t *testing.T) {
 	for _, e := range f.entries {
 		entries = append(entries, e.Type+" "+e.Name)
 	}
-	if want := []string{"A *.example.org", "A mail.example.org", "TXT example.org"}; !slices.Equal(entries, want) {
+	if want := []string{"A *.example.org", "A *.example-apps.com", "A mail.example.org", "A start.example.org", "TXT example.org"}; !slices.Equal(entries, want) {
 		t.Errorf("entries %v, want %v", entries, want)
 	}
 	if code, body := h.do("DELETE", "/v0/move-out", "admin", nil); code != 409 {
@@ -184,5 +187,29 @@ func TestMovePlan(t *testing.T) {
 	}
 	if got := newServerSize([]corev1.Node{node("8Gi"), node("8Gi")}, 14e9, 20e9); got != (moveSize{24, 80}) {
 		t.Errorf("two become one: %+v", got)
+	}
+}
+
+// The page promises to change only what the cell changes by itself, also where
+// it could reach the zone.
+func TestMoveEntriesByItself(t *testing.T) {
+	ctx := context.Background()
+	h := newHarness(t, config("cell-config", map[string]string{"domain": "example.org", "address": "192.0.2.1", "tls": "acme", "appsDomain": "example-apps.com"}),
+		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: dnszone.ZonesSecret}, Data: map[string][]byte{"zones.json": []byte(`[{"zone":"example-apps.com","server":"ns.example:53"},{"zone":"example.org","server":"ns.example:53"}]`)}})
+	h.server.DNS = fakeDNS{"host:cell-move-check.example.org": {"192.0.2.1"}, "host:cell-move-check.example-apps.com": {"192.0.2.1"}, "host:start.example.org": {"192.0.2.1"}}
+	cfg, err := cell.LoadConfig(ctx, h.kube)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries, err := h.server.moveEntries(ctx, cfg, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, e := range entries {
+		got = append(got, e.Name+"="+e.Zone)
+	}
+	if want := []string{"*.example-apps.com=", "start.example.org=", "*.example.org=example.org"}; !slices.Equal(got, want) {
+		t.Errorf("%v, want %v", got, want)
 	}
 }

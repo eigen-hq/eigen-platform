@@ -127,6 +127,18 @@ func (s *Server) moveEntries(ctx context.Context, cfg cell.Config, mail string) 
 	if err != nil {
 		return nil, err
 	}
+	// The cell changes only the entries it needs (leadTo); any other is the
+	// person's, also in a connected zone.
+	needed, err := dnszone.Needed(ctx, s.Kube)
+	if err != nil {
+		return nil, err
+	}
+	changes := func(name string) string {
+		if !slices.ContainsFunc(needed, func(r dnszone.Record) bool { return r.Name == name && r.Type == "A" }) {
+			return ""
+		}
+		return dnszone.Holds(zones, name)
+	}
 	var apps cellv1.AppList
 	if err := s.Kube.List(ctx, &apps); err != nil {
 		return nil, err
@@ -154,7 +166,10 @@ func (s *Server) moveEntries(ctx context.Context, cfg cell.Config, mail string) 
 	wild := "*." + cfg.Domain
 	type name struct{ name, what string }
 	names := []name{{wild, "every address of the cell"}, {cfg.Domain, "the domain itself"}, {"www." + cfg.Domain, "its own entry beside the one with the star"}}
-	for _, h := range []string{"console", "auth", "api", "mail"} {
+	if cfg.AppsDomain != "" {
+		names = append(names, name{"*." + cfg.AppsDomain, "people's own apps"})
+	}
+	for _, h := range append([]string{"mail"}, cell.PlatformHosts...) {
 		names = append(names, name{cfg.Host(h), "its own entry beside the one with the star"})
 	}
 	for _, a := range apps.Items {
@@ -174,8 +189,8 @@ func (s *Server) moveEntries(ctx context.Context, cfg cell.Config, mail string) 
 	for i, n := range names {
 		all.Go(func() {
 			ask := n.name
-			if n.name == wild {
-				ask = probe + cfg.Domain
+			if at, ok := strings.CutPrefix(n.name, "*."); ok {
+				ask = probe + at
 			}
 			addrs := look(ask)
 			if n.name != wild && strings.HasSuffix(n.name, "."+cfg.Domain) && len(addrs) > 0 && len(look(probe+n.name)) > 0 {
@@ -192,7 +207,7 @@ func (s *Server) moveEntries(ctx context.Context, cfg cell.Config, mail string) 
 				if ip.Is6() {
 					t = "AAAA"
 				}
-				found[i] = append(found[i], moveEntry{Type: t, Name: n.name, Now: ip.String(), Old: ip.String(), For: n.what, Zone: dnszone.Holds(zones, n.name)})
+				found[i] = append(found[i], moveEntry{Type: t, Name: n.name, Now: ip.String(), Old: ip.String(), For: n.what, Zone: changes(n.name)})
 			}
 		})
 	}
