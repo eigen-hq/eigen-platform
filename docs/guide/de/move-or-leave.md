@@ -1,7 +1,7 @@
 ---
 title: "Den Server wechseln oder ganz aufhören"
 summary: "Alles kommt mit: Apps, Daten, Konten mit Passwort und die Mails. Jeder Schritt steht auf einer Seite."
-english: f6e82f9ccc48
+english: dd30189710b5
 ---
 
 Nutze das, wenn die Firma mit ihrer Plattform auf einen neuen Server zieht oder die Plattform endgültig verlässt. Die Plattform erstellt den Plan aus dem, was sie enthält, bevor sich etwas ändert: was mitkommt, wie lange alle warten, was sie merken und was bleibt.
@@ -100,7 +100,7 @@ Nimm diesen Weg, wenn die Plattform eine neue Adresse bekommt oder ein Hoster di
 
 ### Alles hereinholen
 
-1. Klicke unter Backups auf **Etwas wiederherstellen**, dann auf **Alles**, dann auf **Plattform hierher holen**.
+1. Klicke unter Backups auf **Etwas wiederherstellen**, dann auf **Alles**, dann auf **Umziehen oder hierher holen**, und geh zu **Plattform hierher holen**.
 2. Klicke bei deinem Export auf **Hineinsehen**. Du siehst, was mitkommt. Für die Assistenten gibst du den **Backup-Schlüssel** der alten Plattform ein und klickst auf **Entsperren**.
 3. Klicke auf **Alles hierher holen** und warte, bis jede App da ist. Die Seite kannst du schließen.
 4. Klicke auf **Einladungen senden**. Alle wählen ein neues Passwort und verbinden ihr Handy neu. Für alle, die nur ein Postfach auf dieser Plattform haben, zeigt die Liste ein Einmalpasswort: Gib es selbst weiter.

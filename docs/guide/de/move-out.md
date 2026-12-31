@@ -1,7 +1,7 @@
 ---
 title: "Alles mitnehmen oder zu einer anderen Plattform umziehen"
 summary: "Exportiere alle Daten der Firma in offenen Formaten, bewahre eine Kopie auf, oder bring alles auf eine andere Plattform."
-english: f4d49d7f9866
+english: 16391b8b2f44
 ---
 
 Alles, was die Firma auf ihrer Plattform hat, kann sie auch verlassen: jede App mit Dateien, Datenbank und gespeicherten Objekten, jedes Postfach, Personen und Gruppen, das Wissen und die Einstellungen. Es kommt in einen Ordner in deinem Backup-Ziel, in Formaten, die jeder Computer ohne unsere Software öffnet. Nutze es, wenn ihr geht, wenn die Plattform auf eigene Server oder zu einem anderen Hoster umzieht, oder als vollständige Kopie zum Aufbewahren oder für eine Prüfung.
@@ -35,7 +35,7 @@ Wähle unter **Alles exportieren** neben **Jetzt exportieren** **Monatlich** ode
 ## Zu einer anderen Plattform umziehen
 
 1. Installiere die neue Plattform mit dem öffentlichen Installer und gib ihr dasselbe Backup-Ziel wie der alten. Lass **Ordner** leer: Die neue nimmt dort von selbst einen eigenen.
-2. Öffne dort Backups, klicke auf **Etwas wiederherstellen**, wähle **Alles**, klicke bei **Umziehen oder hierher holen** auf **Öffnen** und geh zu **Plattform hierher holen**. Der Export der alten erscheint mit seiner Größe.
+2. Öffne dort Backups, klicke auf **Etwas wiederherstellen**, wähle **Alles**, klicke auf **Umziehen oder hierher holen** und geh zu **Plattform hierher holen**. Der Export der alten erscheint mit seiner Größe.
 3. Klicke auf **Hineinsehen**. Du siehst, welche Apps mit ihren Daten kommen, welche bleiben, wie sie sind, weil hier schon eine App mit dem Namen läuft, und welche nicht kommen können und warum. Sind Assistenten gesperrt, gib den **Backup-Schlüssel** vom Notfallblatt der alten Plattform ein und klicke auf **Entsperren**. Ohne ihn bleiben sie zurück, und du kannst den Umzug später mit ihm noch einmal starten. Noch ändert sich nichts.
 4. Klicke auf **Alles hierher holen**. Gruppen, Personen, Einstellungen, Wissen, Mail und dann jede App kommen herein. Jede App zeigt ihre Schritte in einer Zeile: Installieren, Schlüssel, Dateien, Datenbank, Start, Bereit. Läuft sie, sagt ihre Zeile, wie viele Daten kamen, und **Öffnen** öffnet sie. Du kannst die Seite schließen: Es geht weiter, auch nach einem Neustart der Plattform.
 5. Klicke auf **Einladungen senden**. Passwörter verlassen eine Plattform nie, deshalb legen alle ein neues fest, und einen zweiten Faktor, wo ihr einen verlangt. Die Apps kennen alle wie bisher. Verschickt die Plattform keine Mails, oder liegt eine Adresse auf ihrer eigenen Mail-Domain (das Postfach öffnet sich erst nach der ersten Anmeldung), zeigt die Liste ein Einmalpasswort zum Weitergeben.

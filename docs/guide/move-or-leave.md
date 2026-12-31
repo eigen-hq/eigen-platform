@@ -103,7 +103,7 @@ Take this way when the cell gets a new address, or when a host installs the new 
 
 ### Bring everything in
 
-1. Under Backups, press **Restore something**, then **Everything**, then **Bring a cell here**.
+1. Under Backups, press **Restore something**, then **Everything**, then **Move or bring a cell here**, and find **Bring a cell here**.
 2. Press **Look inside** at your export. You see what comes along. For the assistants, enter the **Backup key** of the old cell and press **Unlock**.
 3. Press **Bring it all in** and wait until each app is there. You can close the page.
 4. Press **Send the invites**. Everyone chooses a new password and connects their phone again. For who has only a mailbox on this cell, the list shows a one-time password: hand it over yourself.
