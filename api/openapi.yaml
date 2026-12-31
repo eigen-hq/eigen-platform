@@ -9673,8 +9673,9 @@ paths:
     post:
       operationId: checkMoveIn
       x-reads: true
+      x-fresh: false # it only reads
       x-app: true
-      description: What a move of the export, or of a lost cell's backups, would bring, and what it leaves, before anything changes.
+      description: "What a move of the export, or of a lost cell's backups, would bring, and what it leaves, before anything changes. An AI looks without the key; the person enters it with `startMoveIn`."
       requestBody:
         content: {application/json: {schema: {$ref: "#/components/schemas/MoveInRequest"}}}
       responses:
@@ -16636,7 +16637,7 @@ components:
       properties:
         folder: {type: string, description: "An export's folder, from found or exports of GET /v0/exports."}
         backups: {type: boolean, description: "Instead of a folder: the lost cell's backups of GET /v0/move-in/backups (E-522)."}
-        key: {type: string, description: "The backup key of the cell the export came from, or the recovery code, both from its emergency sheet. It opens people's assistants, which lie encrypted in the export (E-1669); without it everything else comes in. 400 wrong-backup-key when it is another cell's."}
+        key: {type: string, writeOnly: true, x-credential: true, description: "The backup key of the cell the export came from, or the recovery code, both from its emergency sheet. It opens people's assistants, which lie encrypted in the export (E-1669); without it everything else comes in. 400 wrong-backup-key when it is another cell's."}
     FoundBackups:
       type: object
       required: [looking, apps, bytes]
