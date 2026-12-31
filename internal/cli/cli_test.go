@@ -322,6 +322,11 @@ func TestLastGroupStays(t *testing.T) {
 	if code, _, errs := m.run(t, "", "apps", "access", "wiki", "--remove", "sales"); code != exitUsage || !strings.Contains(errs, "--everyone") || len(m.calls) > 0 {
 		t.Errorf("%d %s, called %v", code, errs, m.calls)
 	}
+	// Somebody let in by name keeps it closed: the group may go in the same step.
+	m.answers["PUT /v0/apps/wiki/access"] = `{"name":"c1","phase":"Succeeded"}`
+	if code, _, errs := m.run(t, "", "apps", "access", "wiki", "--add", "anna", "--remove", "sales"); code != 0 || len(m.calls) != 1 || !strings.Contains(m.calls[0], `"groups":[]`) || !strings.Contains(m.calls[0], `"add":["anna"]`) {
+		t.Errorf("one person instead of the group: %d %s, called %v", code, errs, m.calls)
+	}
 }
 
 // The API names each answer as a call; the command makes exactly that one,
