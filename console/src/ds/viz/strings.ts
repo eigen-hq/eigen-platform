@@ -4,6 +4,8 @@
 // where it is asked and answered. The map and Start's small map draw with
 // it; a page says what each line is, never how it moves.
 import { along, drift, fit, hand, loop, palette, shown, spark, type RGB } from "../motion";
+import type { Spark } from "./stamps";
+import { walk } from "./walk";
 
 export type Strand = {
   id: string;
@@ -23,6 +25,7 @@ export type Strand = {
   band?: number;
 };
 type S = Strand & {
+  /** How many points it has; none until it shows for the first time. */
   n: number; len: number; x: Float32Array; y: Float32Array; nx: Float32Array; ny: Float32Array; o: Float32Array; v: Float32Array; px: Float32Array; py: Float32Array;
   seed: number; a: number; glow: number; run: number; rgb: RGB; css: string; stir: number;
 };
@@ -37,24 +40,29 @@ const css = (c: RGB, a: number) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a
 export function strings(el: HTMLCanvasElement, o: { /** The picture's width in its own units. */ width: number; /** Where the pointer counts; the canvas itself without one. */ area?: HTMLElement; /** How far the light of the pointer reaches, in pixels. */ reach?: number; near?: (id: string) => void }) {
   const ctx = el.getContext("2d")!, paint = palette(), at = hand(el, o.area), reach = o.reach ?? 150;
   let all: S[] = [], want: Strand[] = [], scale = 0, was = "", stamp: unknown;
-  const glows = new Map<string, HTMLCanvasElement>();
+  const glows = new Map<string, Spark>();
 
-  function shape(s: Strand, old?: S): S {
-    path.setAttribute("d", s.d);
-    const full = path.getTotalLength(), len = full * scale, n = Math.max(6, Math.min(44, Math.round(len / 13)));
-    const f = () => new Float32Array(n), q: S = { ...s, n, len, x: f(), y: f(), nx: f(), ny: f(), o: f(), v: f(), px: f(), py: f(), seed: old?.seed ?? hash(s.id.length + s.id.split("").reduce((k, c) => k * 1.3 + c.charCodeAt(0), 7)) * 100, a: old?.a ?? 0, glow: old?.glow ?? 0, run: old?.run ?? 0, rgb: [0, 0, 0], css: "", stir: 0 };
-    for (let i = 0; i < n; i++) {
-      const p = path.getPointAtLength((full * i) / (n - 1));
-      q.x[i] = p.x * scale;
-      q.y[i] = p.y * scale;
+  const none = new Float32Array(0);
+  function take(s: Strand, old?: S): S {
+    return { ...s, n: 0, len: 0, x: none, y: none, nx: none, ny: none, o: old?.o ?? none, v: old?.v ?? none, px: none, py: none, seed: old?.seed ?? hash(s.id.length + s.id.split("").reduce((k, c) => k * 1.3 + c.charCodeAt(0), 7)) * 100, a: old?.a ?? 0, glow: old?.glow ?? 0, run: old?.run ?? 0, rgb: [0, 0, 0], css: "", stir: 0 };
+  }
+  /** Where its points lie. Only for one that shows: most of a map's never do. */
+  function shape(q: S): void {
+    let own = walk(q.d);
+    if (!own) {
+      path.setAttribute("d", q.d);
+      const long = path.getTotalLength();
+      own = { long, steps: (n) => Array.from({ length: n }, (_, i) => path.getPointAtLength((long * i) / (n - 1))).map((p) => [p.x, p.y]) };
     }
+    const len = own.long * scale, n = Math.max(6, Math.min(44, Math.round(len / 13))), f = () => new Float32Array(n);
+    Object.assign(q, { n, len, x: f(), y: f(), nx: f(), ny: f(), px: f(), py: f() });
+    if (q.o.length !== n) [q.o, q.v] = [f(), f()];
+    own.steps(n).forEach(([x, y], i) => ((q.x[i] = x * scale), (q.y[i] = y * scale)));
     for (let i = 0; i < n; i++) {
       const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), dx = q.x[b]! - q.x[a]!, dy = q.y[b]! - q.y[a]!, d = Math.hypot(dx, dy) || 1;
       q.nx[i] = -dy / d;
       q.ny[i] = dx / d;
     }
-    if (old && old.n === n) (q.o.set(old.o), q.v.set(old.v));
-    return q;
   }
 
   /** One step of every string: tension, the current, and the pointer that drags at it. */
@@ -92,7 +100,7 @@ export function strings(el: HTMLCanvasElement, o: { /** The picture's width in i
     if (Math.abs(k - scale) > 1e-4 || want.length !== all.length || want.some((s, i) => all[i]!.id !== s.id || all[i]!.d !== s.d)) {
       scale = k;
       const old = new Map(all.map((s) => [s.id, s]));
-      all = want.map((s) => shape(s, old.get(s.id)));
+      all = want.map((s) => take(s, old.get(s.id)));
       stamp = undefined;
     } else want.forEach((s, i) => Object.assign(all[i]!, s));
     if (stamp !== c) {
@@ -108,10 +116,15 @@ export function strings(el: HTMLCanvasElement, o: { /** The picture's width in i
 
     let best = "", bd = 11;
     for (const s of all) {
-      s.rgb = shown(s.look === "cut" ? c.bad : s.color ? c.css(s.color) : along(c.ramp, s.x[0]! / w), c.dark);
       const ease = live ? 1 - Math.exp(-dt * 9) : 1;
       s.a += ((s.look === "away" ? 0 : s.look === "dim" ? 0.16 : 1) - s.a) * ease;
       s.glow += ((s.look === "lit" ? 1 : 0) - s.glow) * ease;
+      if (s.look === "away" && s.a < 0.01) {
+        s.a = 0;
+        continue;
+      }
+      if (!s.n) shape(s);
+      s.rgb = shown(s.look === "cut" ? c.bad : s.color ? c.css(s.color) : along(c.ramp, s.x[0]! / w), c.dark);
       if (live) for (let i = 0; i < 3; i++) swing(s, dt / 3, t); // steps under 0.025 s, or a slow frame shakes it apart
       let close = 1e9;
       for (let i = 0; i < s.n; i++) {
@@ -164,7 +177,7 @@ export function strings(el: HTMLCanvasElement, o: { /** The picture's width in i
     if (best !== was) o.near?.((was = best));
   });
 
-  function bits(s: S, way: number, dark: boolean, lamp: HTMLCanvasElement, t: number) {
+  function bits(s: S, way: number, dark: boolean, lamp: Spark, t: number) {
     const fine = Math.max(0.5, Math.min(1, scale * 1.2)), gap = 6.5 * fine, slots = Math.floor(s.len / gap), base = Math.floor(s.run / gap), part = s.run - base * gap;
     const side = (1.8 + 1.3 * s.flow + 0.5 * s.glow) * fine, lane = s.both ? way * (1.6 * fine + (s.band ?? 0) * 0.55) : 0, full = 0.3 + 0.62 * s.flow;
     ctx.fillStyle = css(dark ? mix(s.rgb, [255, 255, 255], 0.42) : s.rgb, 1);
@@ -185,14 +198,12 @@ export function strings(el: HTMLCanvasElement, o: { /** The picture's width in i
       ctx.fillRect(x - z / 2, y - z / 2, z, z);
       if (hash(n + 4) < 0.34) {
         ctx.globalAlpha *= dark ? 0.75 : 0.35;
-        ctx.drawImage(lamp, x - z * 3.2, y - z * 3.2, z * 6.4, z * 6.4);
+        ctx.drawImage(lamp.img, x - z * 3.2, y - z * 3.2, z * 6.4, z * 6.4);
       }
     }
   }
   const mix = (a: RGB, b: RGB, q: number): RGB => [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q, a[2] + (b[2] - a[2]) * q];
 
-  const size = new ResizeObserver(run.kick);
-  size.observe(el);
   return {
     set(strands: Strand[]) {
       want = strands;
@@ -201,7 +212,6 @@ export function strings(el: HTMLCanvasElement, o: { /** The picture's width in i
     stop() {
       run.stop();
       at.stop();
-      size.disconnect();
     },
   };
 }

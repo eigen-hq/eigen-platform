@@ -17,11 +17,12 @@
 
   let { label, high, data, kind, tops, hot = $bindable(""), lift, firm, onpick, otherwise }: { /** What the picture says, in words. */ label: string; high: number; data: object; /** What builds it. */ kind: Kind; tops: Top[]; hot?: string; lift?: number; /** It does not turn to the pointer: something drawn by the page lies on it. */ firm?: boolean; onpick?: (key: string) => void; /** Where this browser cannot draw in 3D. */ otherwise?: Snippet } = $props();
 
-  let cv = $state<HTMLCanvasElement>(), flat = $state(false);
+  let cv = $state<HTMLCanvasElement>(), flat = $state(false), over = $state("");
   const at: Record<string, HTMLElement | undefined> = $state({});
   const now = $derived({ data, hot, lift, firm });
   let live: ReturnType<typeof solid> | undefined;
-  $effect(() => (void now, void tops, live?.kick()));
+  $effect(() => (void now, live?.kick()));
+  $effect(() => (void tops, live?.lay()));
   onMount(() => {
     try {
       live = solid(cv!, kind, () => now, (key, matrix, shown) => {
@@ -33,17 +34,26 @@
     }
     return () => live?.stop();
   });
+  // The pointer is at a part itself, not at what is written on it (E-1910).
+  function point(e?: PointerEvent) {
+    const k = (e && live?.at(e)) || "";
+    if (k !== over) hot = over = k;
+  }
+  const pick = (e: MouseEvent) => {
+    const k = live?.at(e);
+    if (k) onpick?.(k);
+  };
   const initials = (s: string) => letters(s).split(/\s+/).map((w) => w[0] ?? "").join("").slice(0, 2).toUpperCase();
 </script>
 
 {#if !flat}
-  <div class="dio" role="img" aria-label={label} style:height="{high}px">
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+  <div class="dio" class:go={onpick && over} role="img" aria-label={label} style:height="{high}px" onpointermove={point} onpointerdown={point} onpointerleave={() => point()} onclick={pick}>
     <div class="in">
     <canvas bind:this={cv}></canvas>
     {#each tops as t (t.key)}
       {@const s = Math.min(t.size, 64)}
-      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-      <span bind:this={at[t.key]} class="top" class:go={onpick} class:dim={t.dim} style:color={t.ink} style:width="{t.size}px" style:height="{t.size}px" style:margin="{-t.size / 2}px 0 0 {-t.size / 2}px" style:--s="{s}px" onpointerenter={() => (hot = t.key)} onpointerleave={() => (hot = "")} onclick={() => onpick?.(t.key)}>
+      <span bind:this={at[t.key]} class="top" class:dim={t.dim} style:color={t.ink} style:width="{t.size}px" style:height="{t.size}px" style:margin="{-t.size / 2}px 0 0 {-t.size / 2}px" style:--s="{s}px">
         {#if s < 13}<!-- too narrow to write on -->
         {:else if t.icon}<Icon name={t.icon} size={Math.round(s * 0.5)} />
         {:else if t.text}<b data-i={t.text}></b>
@@ -86,8 +96,9 @@
     color: var(--white);
     border-radius: 50%;
     backface-visibility: hidden;
+    pointer-events: none;
   }
-  .go:hover {
+  .go {
     cursor: pointer;
   }
   .top > * {

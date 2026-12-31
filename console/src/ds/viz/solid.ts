@@ -4,7 +4,9 @@
 // at a time, so a slow computer shows fewer of them and stays quick itself.
 import type { Kind } from "../../pages/solids";
 import { box, hand, loop, palette, type Paint, type RGB } from "../motion";
+import { placeOf } from "../where";
 import type { Order, Reply } from "./painter";
+import { pointed, type Box } from "./view";
 
 /** What the pictures name themselves; what their data name comes along. */
 const NAMED = ["--mute", "--hl3", "--warn", "--app-mono"].map((n) => `var(${n})`);
@@ -34,22 +36,33 @@ function hire(): Worker {
   return w;
 }
 
+/** While nothing else happens: the first picture then opens as smoothly as the next. */
+export function warm(): void {
+  const { dark, ramp } = palette()();
+  hire().postMessage({ id: 0, warm: { dark, ramp } } satisfies Order);
+}
+
 export type Shown = { data: unknown; hot: string; lift?: number; /** It does not turn to the pointer: something drawn by the page lies on it. */ firm?: boolean };
+const LIFT = 12;
 /** Shows one in the canvas and keeps it alive. place lays what is written on a part onto it; none is called where this browser cannot draw in 3D. */
 export function solid(el: HTMLCanvasElement, kind: Kind, get: () => Shown, place: (key: string, matrix: string, shown: number) => void, none: () => void) {
   const w = hire(), id = ++count, look = palette(), at = hand(el, el.parentElement!), out = el.getContext("bitmaprenderer")!;
+  /** Where what is written on each part lies: it is moved only when that changed. */
+  const laid = new Map<string, [matrix: string, shown: number]>();
+  let boxes: Box[] = [], mid = 0;
   let data = "", from: unknown, seen: Paint | undefined, was = "", still = false, waits = false, again = false, time = 0, build = 0;
   const run = loop(el, (dt, _t, moving) => {
     const { w: wide, h, dpr } = box(el), c = look(), d = get();
     if (!wide || !h) return;
     at.ease(dt);
-    time = Math.min(0.05, time + dt);
+    // On a slow computer it takes larger steps, it does not take longer.
+    time = Math.min(0.12, time + dt);
     // What stands still is asked for again only when the last one is here.
     if (waits) return void (again ||= !moving);
     const text = d.data === from ? data : JSON.stringify(d.data), fresh = text !== data, other = c !== seen;
     from = d.data;
     if (fresh || other) build++;
-    const ask = { key: String(build), w: wide, h, dpr, lean: moving && !d.firm ? Math.round((at.x / wide - 0.5) * at.on * 0.12 * 1e4) / 1e4 : 0, hot: d.hot, lift: d.lift ?? 12, firm: d.firm, moving }, now = JSON.stringify(ask);
+    const ask = { key: String(build), w: wide, h, dpr, lean: moving && !d.firm ? Math.round((at.x / wide - 0.5) * at.on * 0.12 * 1e4) / 1e4 : 0, hot: d.hot, lift: d.lift ?? LIFT, firm: d.firm, moving }, now = JSON.stringify(ask);
     if (still && now === was) return;
     const order: Order = { id, kind, ask: { ...ask, dt: time }, ...(fresh ? { data: text } : {}), ...(fresh || other ? { look: { dark: c.dark, ramp: c.ramp, colors: colors(d.data, c) } } : {}) };
     [data, seen, was, waits, time] = [text, c, now, true, 0];
@@ -68,7 +81,15 @@ export function solid(el: HTMLCanvasElement, kind: Kind, get: () => Shown, place
       if (el.width !== width || el.height !== height) [el.width, el.height] = [width, height];
       out.transferFromImageBitmap(r.image);
     }
-    for (const p of r.at) place(...p);
+    for (const [key, matrix, shown] of r.at) {
+      const was = laid.get(key);
+      if (was?.[0] === matrix && was[1] === shown) continue;
+      laid.set(key, [matrix, shown]);
+      place(key, matrix, shown);
+    }
+    // It begins to move once it is there, not while it was built.
+    if (r.boxes) (boxes = r.boxes), (time = 0);
+    mid = r.mid;
     still = r.still;
     if (again) (again = false), run.kick();
   });
@@ -78,5 +99,15 @@ export function solid(el: HTMLCanvasElement, kind: Kind, get: () => Shown, place
     at.stop();
     w.postMessage({ id, gone: true } satisfies Order);
   }
-  return { kick: run.kick, stop };
+  return {
+    kick: run.kick,
+    stop,
+    /** Something else is written on it now. */
+    lay: () => laid.forEach((l, key) => place(key, ...l)),
+    /** The part the pointer is at. */
+    at(e: { clientX: number; clientY: number }): string {
+      const r = placeOf(el), { w: wide, h } = box(el), d = get();
+      return pointed(boxes, e.clientX - r.left - wide / 2, e.clientY - r.top - h / 2, mid, d.hot, d.lift ?? LIFT);
+    },
+  };
 }

@@ -7,6 +7,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import { holds } from "@cell/ui/holds";
   import Num from "./Num.svelte";
+  import { placeOf } from "./where";
   import type { IconName } from "@cell/ui/icons";
 
   let {
@@ -53,7 +54,7 @@
   // Light under the pointer: where in the tile, and the color by where on the page.
   function light(e: PointerEvent) {
     if (e.pointerType === "touch" || theme.level === 0 || !el) return;
-    const r = el.getBoundingClientRect(), g = el.parentElement!.getBoundingClientRect();
+    const r = placeOf(el), g = placeOf(el.parentElement!);
     const c = theme.cool((e.clientX - g.left) / (g.width || 1));
     el.style.setProperty("--mx", `${Math.round(e.clientX - r.left)}px`);
     el.style.setProperty("--my", `${Math.round(e.clientY - r.top)}px`);
@@ -149,6 +150,9 @@
     pointer-events: none;
     opacity: 0;
     transition: opacity 0.5s var(--ease);
+    --mx: inherit;
+    --my: inherit;
+    --gp: inherit;
     background: radial-gradient(540px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklch, var(--gp, var(--a2)) var(--plw, 0%), transparent), transparent 72%);
   }
   :global(:root[data-lv]) .cw:hover::before {

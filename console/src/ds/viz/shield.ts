@@ -5,10 +5,12 @@
 import { theme } from "@cell/ui/theme";
 import { along, dice, drift, fit, hand, lights, lit, loop, palette, spark, spread } from "../motion";
 import { critter } from "./critter";
+import { stamps, type Spark } from "./stamps";
 
 export type State = { shells: { done: boolean; tone: "ok" | "warn" | "bad" }[]; /** The shell that is looked at. */ on: number; caught: number; /** How much taller than round the shells stand, where there is room above them. */ tall?: number };
 export type Frame = { /** The drawing's own size; the canvas is wider by pad CSS pixels on every side. */ w: number; h: number; out: number; in: number; base: number; pad: number; /** How thick a shell is, and how many points it has per unit of its radius. */ thick: number; dense: number; small?: boolean };
 type P = { i: number; a: number; v: number; s: number; seed: number; dx: number; dy: number; vx: number; vy: number };
+type Pen = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 type Foe = { a: number; r: number; v: number; turn: number; spin: number; path: Path2D; out: number };
 
 const RINGS = 14;
@@ -20,10 +22,11 @@ function tear(r: number, i: number) {
 }
 
 export function shield(el: HTMLCanvasElement, get: () => State, o: Frame) {
-  const ctx = el.getContext("2d")!, look = palette(), R = dice(23), at = hand(el, el.parentElement!), glow = lights();
+  const ctx = el.getContext("2d")!, look = palette(), R = dice(23), at = hand(el, el.parentElement!), glow = lights(), dots = stamps(ctx);
   const ps: P[] = [], foes: Foe[] = [], blows: { a: number; t: number }[] = [];
   const tints = new Map<string, CanvasGradient>();
-  let made = -1, next = 0.6, dots: Record<string, HTMLCanvasElement> = {}, of: unknown;
+  const glass = new OffscreenCanvas(1, 1);
+  let glassed = "", by: unknown, made = -1, next = 0.6, reds: Record<string, Spark> = {}, of: unknown;
 
   function born(n: number) {
     made = n;
@@ -34,17 +37,17 @@ export function shield(el: HTMLCanvasElement, get: () => State, o: Frame) {
     }
   }
   const run = loop(el, (dt, t, live) => {
-    const { w, dpr } = fit(el), c = look(), st = get(), n = st.shells.length, k = (w - o.pad * 2) / o.w;
+    const { w, h, dpr } = fit(el), c = look(), st = get(), n = st.shells.length, k = (w - o.pad * 2) / o.w;
     if (k <= 0) return;
     if (made !== n) born(n);
     if (of !== c) {
       of = c;
-      dots = { warn: spark(c.css("var(--warn)")), bad: spark(c.bad) };
+      reds = { warn: spark(c.css("var(--warn)")), bad: spark(c.bad) };
     }
-    const all = glow(c), X = o.pad + (o.w / 2) * k, V = st.tall ?? 1, Y = el.clientHeight - o.pad - (o.h - o.base) * k, rim = o.out * k;
+    const all = glow(c), X = o.pad + (o.w / 2) * k, V = st.tall ?? 1, Y = h - o.pad - (o.h - o.base) * k, rim = o.out * k;
     at.ease(dt);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, el.clientHeight);
+    ctx.clearRect(0, 0, w, h);
 
     const shells = st.shells.map((s, i) => ({ ...s, r: radius(o, i, n), ...tear(radius(o, i, n), i), on: i === st.on }));
     // Each shell is glass: a glow on its inside that fades toward the house,
@@ -60,31 +63,45 @@ export function shield(el: HTMLCanvasElement, get: () => State, o: Frame) {
       return g;
     };
     const dent = (a: number) => blows.reduce((n, b) => n + 15 * Math.exp(-(((Math.abs(a - b.a) - b.t * 0.16) / 0.022) ** 2)) * Math.exp(-b.t * 2.6), 0);
-    for (const s of shells) {
-      const r = s.r * k, more = s.on ? 2.6 : 1, deep = (o.small ? 5 : 20) * k * (s.on ? 2.2 : 1);
-      ctx.lineCap = "round";
-      for (const [from, to] of s.done ? [[0, 1]] : [[0, s.at - s.half], [s.at + s.half, 1]].filter(([a, b]) => b! > a!)) {
-        // The glow runs out toward a tear instead of ending in an edge.
-        const ends = (a: number) => Math.min(1, from ? Math.max(0, a - from) / 0.14 : 1, to! < 1 ? Math.max(0, to! - a) / 0.14 : 1);
-        const edge = tint("", r, () => 1), inner = tint(`${from},${to}`, r, ends);
-        const arc = (q: number, wide: number, al: number, paint = edge) => {
-          ctx.beginPath();
-          if (s === shells[0] && blows.length)
-            for (let a = from!; a <= to!; a += 0.006) ctx.lineTo(X - (q - dent(a)) * Math.cos(Math.PI * a), Y - (q - dent(a)) * V * Math.sin(Math.PI * a));
-          else ctx.ellipse(X, Y, q, q * V, 0, Math.PI * (1 + from!), Math.PI * (1 + to!));
-          ctx.lineWidth = wide;
-          ctx.globalAlpha = Math.min(1, al);
-          ctx.strokeStyle = paint;
-          ctx.stroke();
-        };
-        ctx.lineCap = "butt";
-        for (let d = 0; d < RINGS; d++) arc(r - (d + 0.5) * (deep / RINGS), deep / RINGS + 0.4, (c.dark ? 0.1 : 0.2) * more * (1 - d / RINGS) ** 2, inner);
+    const shelled = (ctx: Pen, of: typeof shells) => {
+      for (const s of of) {
+        const r = s.r * k, more = s.on ? 2.6 : 1, deep = (o.small ? 5 : 20) * k * (s.on ? 2.2 : 1);
         ctx.lineCap = "round";
-        if (!o.small) arc(r, 9, (c.dark ? 0.09 : 0.1) * more);
-        arc(r, o.small ? 1.6 : c.dark ? 2 : 3.5, (c.dark ? 0.42 : 0.85) * Math.min(1.9, more));
-        ctx.globalAlpha = 1;
+        for (const [from, to] of s.done ? [[0, 1]] : [[0, s.at - s.half], [s.at + s.half, 1]].filter(([a, b]) => b! > a!)) {
+          // The glow runs out toward a tear instead of ending in an edge.
+          const ends = (a: number) => Math.min(1, from ? Math.max(0, a - from) / 0.14 : 1, to! < 1 ? Math.max(0, to! - a) / 0.14 : 1);
+          const edge = tint("", r, () => 1), inner = tint(`${from},${to}`, r, ends);
+          const arc = (q: number, wide: number, al: number, paint = edge) => {
+            ctx.beginPath();
+            if (s === shells[0] && blows.length)
+              for (let a = from!; a <= to!; a += 0.006) ctx.lineTo(X - (q - dent(a)) * Math.cos(Math.PI * a), Y - (q - dent(a)) * V * Math.sin(Math.PI * a));
+            else ctx.ellipse(X, Y, q, q * V, 0, Math.PI * (1 + from!), Math.PI * (1 + to!));
+            ctx.lineWidth = wide;
+            ctx.globalAlpha = Math.min(1, al);
+            ctx.strokeStyle = paint;
+            ctx.stroke();
+          };
+          ctx.lineCap = "butt";
+          for (let d = 0; d < RINGS; d++) arc(r - (d + 0.5) * (deep / RINGS), deep / RINGS + 0.4, (c.dark ? 0.1 : 0.2) * more * (1 - d / RINGS) ** 2, inner);
+          ctx.lineCap = "round";
+          if (!o.small) arc(r, 9, (c.dark ? 0.09 : 0.1) * more);
+          arc(r, o.small ? 1.6 : c.dark ? 2 : 3.5, (c.dark ? 0.42 : 0.85) * Math.min(1.9, more));
+          ctx.globalAlpha = 1;
+        }
       }
+    };
+    // They stand still but for the outermost while somebody hits it: drawn once, then only laid on.
+    const hit = !!blows.length, calm = hit ? shells.slice(1) : shells, now = JSON.stringify([w, h, dpr, V, theme.level, calm]);
+    if (now !== glassed || by !== c) {
+      [glassed, by] = [now, c];
+      [glass.width, glass.height] = [el.width, el.height];
+      const pen = glass.getContext("2d")!;
+      pen.setTransform(dpr, 0, 0, dpr, 0, 0);
+      shelled(pen, calm);
     }
+    if (hit) shelled(ctx, shells.slice(0, 1));
+    ctx.globalAlpha = 1;
+    ctx.drawImage(glass, 0, 0, glass.width / dpr, glass.height / dpr);
 
     for (let i = blows.length - 1; i >= 0; i--) if ((blows[i]!.t += dt) > 1.6) blows.splice(i, 1);
     ctx.globalCompositeOperation = c.dark ? "lighter" : "source-over";
@@ -103,12 +120,12 @@ export function shield(el: HTMLCanvasElement, get: () => State, o: Frame) {
           const f = (t * 0.35 + p.seed) % 1;
           r -= f * f * 34 * k * (o.small ? 0.2 : 1);
           alpha = (1 - f) * 0.9;
-          img = dots[s.tone] ?? img;
+          img = reds[s.tone] ?? img;
         } else if (d < 2.6) {
           const f = 1 - (d - 1) / 1.6;
           r += p.v * f * f * o.thick * 1.3;
           alpha = Math.max(alpha, f);
-          if (p.seed % 1 < f * 1.4) img = dots[s.tone] ?? img;
+          if (p.seed % 1 < f * 1.4) img = reds[s.tone] ?? img;
         }
       }
       const th = Math.PI * (1 - a);
@@ -122,9 +139,9 @@ export function shield(el: HTMLCanvasElement, get: () => State, o: Frame) {
         p.dy += p.vy * dt;
       } else p.dx = p.dy = 0;
       const z = p.s * (o.small ? 3.2 : 4.6);
-      ctx.globalAlpha = Math.max(0, Math.min(1, alpha * (c.dark ? 1 : 1.15)));
-      ctx.drawImage(img, x + p.dx - z / 2, y + p.dy - z / 2, z, z);
+      dots.put(img, x + p.dx, y + p.dy, z, alpha * (c.dark ? 1 : 1.15));
     }
+    dots.flush(dpr);
 
     // Who was caught: as many at once as were really there, six at most.
     ctx.globalCompositeOperation = "source-over";

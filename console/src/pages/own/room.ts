@@ -1,8 +1,8 @@
 // An own app in its closed room, solid (E-1828): glass all around, and light
 // through it only to what the person allowed.
-import type { Look, Set } from "../../ds/viz/diorama";
+import type { Look, Part, Set } from "../../ds/viz/diorama";
 import { color, slab, trace } from "../../ds/viz/parts";
-import { lacquer, metal, plate, shade, solid, T } from "../../ds/viz/stage";
+import { clear, lacquer, metal, plate, shade, solid, T } from "../../ds/viz/stage";
 import { PLATE, TILE, type Room } from "./roomplan";
 
 export type Scene = { room: Room; tint: string; /** Nothing runs in it. */ rest?: boolean; /** Its walls while it waits for an answer, the app in a room still free. */ lacks?: "walls" | "app" };
@@ -18,7 +18,7 @@ export function build({ room: p, tint, rest, lacks }: Scene, c: Look): Set {
   app.position.set(x, top, 0);
   app.add(solid(plate(-s / 2, -s / 2, s, s, s * 0.225), TILE, 1.5, lacquer(color(c, tint))), under);
   if (lacks !== "app") all.add(app);
-  const parts = lacks === "app" ? [] : [{ key: "app", body: app, up: TILE }];
+  const parts: Part[] = lacks === "app" ? [] : [{ key: "app", body: app, up: TILE }];
   if (lacks === "walls") return { all, parts, reach, mid };
   // The walls: a thin frame at the foot and at the top, glass between them.
   const ring = (less: number) => {
@@ -27,13 +27,17 @@ export function build({ room: p, tint, rest, lacks }: Scene, c: Look): Set {
     return o;
   };
   const body = metal(c.dark), foot = solid(ring(2.6), 3, 0.7, body), rim = solid(ring(2.6), 2.6, 0.7, body);
-  foot.position.set(x, top, 0);
-  rim.position.set(x, top + h, 0);
+  // It comes down over the app as one piece.
+  const room = new T.Group();
+  room.position.set(x, top, 0);
+  rim.position.y = h;
   const wall = new T.ExtrudeGeometry(ring(1), { depth: h - 3, bevelEnabled: false, curveSegments: 14 }).rotateX(-Math.PI / 2);
-  const glass = new T.Mesh(wall, new T.MeshPhysicalMaterial({ color: c.dark ? 0x9fb0c4 : 0xffffff, transparent: true, opacity: c.dark ? 0.13 : 0.34, roughness: 0.06, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, depthWrite: false, side: T.DoubleSide }));
-  glass.position.set(x, top + 3, 0);
+  const glass = new T.Mesh(wall, clear(c, 0.13, 0.34));
+  glass.position.y = 3;
   glass.renderOrder = 2;
-  all.add(foot, rim, glass);
+  room.add(foot, rim, glass);
+  all.add(room);
+  parts.push({ key: "walls", body: room, base: true });
   for (const o of p.pads) {
     const g = new T.Group(), soft = shade(p.pad, p.pad, p.pad * 0.3, 4, c.dark ? 0.5 : 0.3);
     soft.position.set(2, 0.3, 1.5);

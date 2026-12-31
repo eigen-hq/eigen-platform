@@ -28,21 +28,23 @@ export function build({ l, tints, gone, were, runs }: Scene, c: Look): Set {
     none.position.set(start, 2, 0);
     all.add(none);
   }
-  const tiles = l.spots.map((p, i) => {
+  const over = l.spots.map(() => 0), tiles = l.spots.map((p, i) => {
     const body = new T.Group(), under = shade(s, s, s * 0.22, 5, c.dark ? 0.6 : 0.36), free = dashes(plate(-s / 2, -s / 2, s, s, s * 0.225), 0.7 * k, c.css("var(--mute)"));
     under.position.set(3, 0.3, 2);
     body.add(solid(plate(-s / 2, -s / 2, s, s, s * 0.225), APP * k, 1.5, lacquer(color(c, tints[i]!))), under);
     // Its place on the other server stays marked.
     free.position.set((i < gone ? l.from : l.to) + p.x, UP * k - 1, p.z);
     all.add(body, free);
-    parts.push({ key: p.key, body, up: APP * k });
+    parts.push({ key: p.key, body, up: APP * k, over: () => over[i]! });
     return body;
   });
   const fill = (n: number) => {
     const many = Math.max(1, gone - were);
     tiles.forEach((t, i) => {
       const p = l.spots[i]!, one = 1 / (1 + (many - 1) * 0.35), go = i >= gone ? 0 : i < were ? 1 : ease(Math.min(1, Math.max(0, (n - (i - were) * 0.35 * one) / one)));
-      t.position.set(l.from + p.x + (l.to - l.from) * go, top + Math.sin(go * Math.PI) * 46 * k, p.z);
+      // In an arc from one to the other.
+      over[i] = Math.sin(go * Math.PI) * 46 * k;
+      t.position.set(l.from + p.x + (l.to - l.from) * go, top, p.z);
       t.rotation.z = -Math.sin(go * Math.PI * 2) * 0.12;
     });
   };

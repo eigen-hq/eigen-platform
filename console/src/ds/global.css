@@ -17,6 +17,25 @@
   inherits: false;
   initial-value: 0;
 }
+/* Where the pointer is over a card and the color there. Only the card itself
+   takes them: handed down, each move of the mouse would have the browser work
+   out everything in the card anew (E-1910). */
+@property --mx {
+  syntax: "*";
+  inherits: false;
+}
+@property --my {
+  syntax: "*";
+  inherits: false;
+}
+@property --gp {
+  syntax: "*";
+  inherits: false;
+}
+@property --gps {
+  syntax: "*";
+  inherits: false;
+}
 @keyframes ang {
   to {
     --ang: 360deg;

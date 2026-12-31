@@ -5,6 +5,7 @@
 // the canvas over it (KnowledgeSpace.svelte) draws logos and names.
 import { BODY, type Cam, type KEdge, type KNode, type P3 } from "../../lib/kg3";
 import { along, dice, shown, type Paint, type RGB } from "../motion";
+import { standIn } from "./card";
 
 const VERT = `
 attribute vec3 a_pos; attribute vec3 a_col; attribute vec4 a_x; attribute vec3 a_fire;
@@ -61,7 +62,7 @@ const bend = (p: P3, q: P3, seed: number, k: number): P3 => {
   return { x: at(p.x, q.x, 0), y: at(p.y, q.y, 2), z: at(p.z, q.z, 4) };
 };
 
-export type Matter = { draw(v: { w: number; h: number; dpr: number; t: number; cam: Cam; hand: [number, number, number]; form: number; calm: number; much: number; dark: boolean }): void; /** A thought lights an entry. */ flash(id: string, t: number, power: number): void; /** It runs along a thread, from one end to the other. */ pass(edge: number, from: string, t: number): void; /** What stays bright while the rest steps back. */ lit(ids: Set<string> | null): void; /** Frees what it holds, for another cloud on the same canvas. */ free(): void };
+export type Matter = { /** How fine it is drawn at most: where the processor stands in for a graphics card, each point costs it four times as much on a fine screen. */ most: number; draw(v: { w: number; h: number; dpr: number; t: number; cam: Cam; hand: [number, number, number]; form: number; calm: number; much: number; dark: boolean }): void; /** A thought lights an entry. */ flash(id: string, t: number, power: number): void; /** It runs along a thread, from one end to the other. */ pass(edge: number, from: string, t: number): void; /** What stays bright while the rest steps back. */ lit(ids: Set<string> | null): void; /** Frees what it holds, for another cloud on the same canvas. */ free(): void };
 
 /** Builds the cloud; undefined where the browser has no graphics for it (the canvas over it then draws the threads). */
 export function matter(el: HTMLCanvasElement, nodes: KNode[], edges: KEdge[], pos: Map<string, P3>, colorOf: (group: string) => RGB | undefined, c: Paint, much: number): Matter | undefined {
@@ -166,6 +167,7 @@ export function matter(el: HTMLCanvasElement, nodes: KNode[], edges: KEdge[], po
     gl!.bufferSubData(gl!.ARRAY_BUFFER, a * MOVING * 4, live.subarray(a * MOVING, b * MOVING));
   }
   return {
+    most: standIn(gl) ? 1 : 2,
     draw({ w, h, dpr, t, cam, hand, form, calm, much: m, dark }) {
       gl.viewport(0, 0, el.width, el.height);
       gl.clearColor(0, 0, 0, 0);

@@ -166,6 +166,7 @@
       for (const [at, p] of Object.entries(PAGES)) if (opens(at, role as Role)) await Promise.all([p.page.bring(), p.one?.bring()]);
       for (const at in OTHERS) if (at !== "/welcome") await bring(at);
       await draw();
+      for (const x of await Promise.all([import("./ds/viz/solid"), import("./ds/viz/stamps")])) x.warm();
     }, 5000);
     return () => {
       for (const x of on) removeEventListener(x, to);

@@ -1,0 +1,5 @@
+attribute vec4 a_at; attribute vec4 a_of; uniform vec3 u_of; varying vec4 v_c; varying float v_core;\nvoid main() {\ngl_Position = vec4(a_at.x / u_of.x * 2.0 - 1.0, 1.0 - a_at.y / u_of.y * 2.0, 0.0, 1.0);\ngl_PointSize = a_at.z * u_of.z; v_c = vec4(a_of.rgb * a_at.w, a_at.w); v_core = a_of.w;\n}
+  =
+
+precision highp float; varying vec4 v_c; varying float v_core;\nvoid main() {\nfloat d = length(gl_PointCoord - 0.5) * 2.0, e = v_core + 0.12; if (d >= 1.0) discard;\ngl_FragColor = v_c * (d < v_core ? 1.0 - 0.05 * d / v_core : d < e ? 0.95 - 0.65 * (d - v_core) / 0.12 : 0.3 * (1.0 - d) / (1.0 - e));\n}
+  =

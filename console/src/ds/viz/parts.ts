@@ -1,7 +1,7 @@
 // The parts our solid pictures are made of (E-1770, E-1820): the plate of a
 // server, a drum of data. Each is the same everywhere it stands.
-import type { Look } from "./diorama";
-import { bow, floor, glass, lacquer, metal, plate, seam, shade, shine, solid, T } from "./stage";
+import type { Look, Set } from "./diorama";
+import { bow, cable, clear, dashes, fine, floor, glass, lacquer, metal, plate, seam, shade, shine, solid, T } from "./stage";
 
 export const color = (c: Look, css: string) => {
   const [r, g, b] = c.css(css), k = Math.min(r, g, b) > 220 ? 262 : 300;
@@ -60,7 +60,7 @@ export function store(d: StoreLook, c: Look, at: number, from: number, wide: num
   g.add(base, lid, dark);
   // The back of the glass is smoked, its front only catches the light.
   const back = new T.Mesh(wall(1.2), new T.MeshPhysicalMaterial({ color: c.dark ? 0x1a1d22 : 0xc3c9d4, roughness: 0.5, side: T.BackSide }));
-  const front = new T.Mesh(wall(0.8), new T.MeshPhysicalMaterial({ color: c.dark ? 0x9fb0c4 : 0xffffff, transparent: true, opacity: c.dark ? 0.16 : 0.3, roughness: 0.06, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, specularIntensity: 1, depthWrite: false }));
+  const front = new T.Mesh(wall(0.8), clear(c, 0.16, 0.3, T.FrontSide));
   back.position.y = front.position.y = foot;
   front.renderOrder = 2;
   g.add(back, front);
@@ -84,11 +84,15 @@ export function store(d: StoreLook, c: Look, at: number, from: number, wide: num
 }
 
 /** Light that runs in the ground from one part to another. */
-export function trace(points: [number, number][], y: number, c: Look, from: number, wide: number): T.Mesh {
-  const path = new T.CurvePath<T.Vector3>(), v = points.map(([x, z]) => new T.Vector3(x, y, z));
-  v.slice(1).forEach((p, i) => path.add(new T.LineCurve3(v[i]!, p)));
-  const g = new T.TubeGeometry(path as unknown as T.Curve<T.Vector3>, 60, 1.2, 8), p = g.getAttribute("position"), out = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) new T.Color().setRGB(...(bow(c, (p.getX(i) - from) / wide).map((n) => n / 255) as [number, number, number]), T.SRGBColorSpace).toArray(out, i * 3);
-  g.setAttribute("color", new T.BufferAttribute(out, 3));
-  return new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
+export function trace(points: [number, number][], y: number, look: Look, from: number, wide: number): T.Mesh {
+  const line = cable([fine(points.map(([x, z]) => ({ x, y: -z })), false)], 1.2, false, { look, from, wide });
+  line.position.y = y;
+  return line;
+}
+
+/** One of everything: a graphics card that drew this once knows how to draw all our pictures. */
+export function sample(c: Look): Set {
+  const all = new T.Group(), d = store({ r: 8, h: 20, full: 0.5, lid: color(c, "var(--app-mono)") }, c, 0, -30, 60);
+  all.add(slab(60, 40, 8, c), d.body, new T.Mesh(new T.BoxGeometry(8, 8, 8), clear(c, 0.2, 0.42)), dashes(plate(-20, -10, 40, 20, 4), 1, c.ramp[0]!));
+  return { all, parts: [], reach: 160, mid: 0 };
 }

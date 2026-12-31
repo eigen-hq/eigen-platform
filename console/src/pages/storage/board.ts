@@ -23,11 +23,19 @@ export function build({ inside: p, dead, off }: Board, c: Look): Set {
     m.emissiveIntensity *= 1.4;
     return m;
   };
-  const part = (key: string, x: number, z: number, high: number): Part => {
+  const part = (key: string, x: number, z: number, high: number, at: number): Part => {
     const g = new T.Group();
     g.position.set(x, up, z);
     all.add(g);
-    return { key, body: g, up: high };
+    return { key, body: g, up: high, at };
+  };
+  // Cores and sticks are put in one after the other.
+  const plugged: Part[] = [];
+  const plug = (key: string, into: Part, at: number) => {
+    const g = new T.Group();
+    into.body.add(g);
+    plugged.push({ key, body: g, base: true, at });
+    return g;
   };
   const under = (at: T.Object3D, o: Block, x: number, z: number, soft = 5) => {
     const s = shade(o.w, o.d, 5, soft, c.dark ? 0.6 : 0.34);
@@ -36,27 +44,29 @@ export function build({ inside: p, dead, off }: Board, c: Look): Set {
   };
 
   // The processor: a carrier of metal, on it a block for each core.
-  const cpu = part("cpu", p.chip.x, p.chip.z, 12);
+  const cpu = part("cpu", p.chip.x, p.chip.z, 12, 0.15);
   under(cpu.body, p.chip, p.chip.x, p.chip.z);
   cpu.body.add(solid(plate(-p.chip.w / 2, -p.chip.d / 2, p.chip.w, p.chip.d, 6), 5, 1, body));
-  for (const o of p.cores) {
+  for (const [i, o] of p.cores.entries()) {
+    const core = plug(`core/${i}`, cpu, 0.35 + i * Math.min(0.04, 0.4 / p.cores.length));
     const x = o.x - p.chip.x, z = o.z - p.chip.z, r = Math.min(3.5, o.w * 0.2), on = !off && o.lit > 0.04, w = on && o.lit < 1 ? Math.max(3, o.w * o.lit) : o.w;
     if (!on || o.lit < 1) {
       const block = solid(plate(-o.w / 2 + 0.1, -o.d / 2 + 0.1, o.w - 0.2, o.d - 0.2, r), 6, 0.8, idle);
       block.position.set(x, 4.6, z);
-      cpu.body.add(block);
+      core.add(block);
     }
     if (!on) continue;
     const l = solid(plate(-o.w / 2, -o.d / 2, w, o.d, o.lit < 1 ? [r, 0.8, 0.8, r] : r), o.lit < 1 ? 6.2 : 7, 0.8, body);
     l.material = lit(l.geometry, o.x, p.tight.cpu);
     l.position.set(x, 4.6, z);
-    cpu.body.add(l);
+    core.add(l);
     fills.push((k) => (l.scale.y = Math.max(0.01, k)));
   }
 
   // The memory: sticks on their edge, lit one after the other.
-  const mid = (p.sticks[0]!.x + p.sticks.at(-1)!.x) / 2, z = p.sticks[0]!.z, memory = part("memory", mid, z, 30);
-  for (const o of p.sticks) {
+  const mid = (p.sticks[0]!.x + p.sticks.at(-1)!.x) / 2, z = p.sticks[0]!.z, memory = part("memory", mid, z, 30, 0.3);
+  for (const [i, o] of p.sticks.entries()) {
+    const slot = plug(`stick/${i}`, memory, 0.5 + i * Math.min(0.05, 0.4 / p.sticks.length));
     under(memory.body, o, mid, z, 3);
     const foot = solid(plate(-o.w / 2 - 1, -o.d / 2, o.w + 2, o.d, 1.5), 4, 0.6, body), on = !off && o.lit > 0.04;
     foot.position.x = o.x - mid;
@@ -65,7 +75,7 @@ export function build({ inside: p, dead, off }: Board, c: Look): Set {
       const s = solid(plate(-o.w / 2, -o.d / 2, o.w, d, Math.min(1.6, o.w / 3)), 24, 0.8, m ?? body);
       if (!m) s.material = lit(s.geometry, o.x, p.tight.memory);
       s.position.set(o.x - mid, 3, 0);
-      memory.body.add(s);
+      slot.add(s);
       return s;
     };
     if (!on || o.lit < 1) stick(o.d, idle).scale.set(0.96, 0.98, 1);
@@ -76,7 +86,7 @@ export function build({ inside: p, dead, off }: Board, c: Look): Set {
   }
 
   // The disk: the one of the Storage page, small.
-  const o = p.disk, disk = part("disk", o.x, o.z, 11), R = Math.min(7, o.d * 0.2), wall = plate(-o.w / 2, -o.d / 2, o.w, o.d, R);
+  const o = p.disk, disk = part("disk", o.x, o.z, 11, 0.45), R = Math.min(7, o.d * 0.2), wall = plate(-o.w / 2, -o.d / 2, o.w, o.d, R);
   under(disk.body, o, o.x, o.z);
   disk.body.add(solid(plate(-o.w / 2, -o.d / 2, o.w, o.d, R), 5, 0.8, body));
   wall.holes.push(new T.Path(plate(-o.w / 2 + 3, -o.d / 2 + 3, o.w - 6, o.d - 6, R - 2.5).getPoints(12).reverse()));
@@ -93,5 +103,5 @@ export function build({ inside: p, dead, off }: Board, c: Look): Set {
     disk.body.add(l);
     fills.push((k) => (l.scale.x = Math.max(0.01, k)));
   }
-  return set([cpu, memory, disk], (k) => fills.forEach((f) => f(k)));
+  return set([cpu, memory, disk, ...plugged], (k) => fills.forEach((f) => f(k)));
 }

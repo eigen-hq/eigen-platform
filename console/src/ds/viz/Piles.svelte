@@ -9,6 +9,7 @@
   // for several; the numbers are in the line below either way.
   import { onMount } from "svelte";
   import { dice, fit, hand, lights, lit, loop, palette, spark } from "../motion";
+  import { stamps, type Spark } from "./stamps";
   import { critter } from "./critter";
   import { drawFoe } from "./shield";
 
@@ -60,8 +61,8 @@
 
   type Piece = { d: number; hollow: boolean; plain: boolean; warn: boolean; tx: number; ty: number; x: number; y: number; vx: number; vy: number; wait: number; seed: number; path?: Path2D };
   onMount(() => {
-    const el = cv!, ctx = el.getContext("2d")!, look = palette(), at = hand(el, el.parentElement!), glow = lights(), R = dice(17);
-    let ps: Piece[] = [], of: unknown, paint: unknown, ink: HTMLCanvasElement | undefined, warn: HTMLCanvasElement | undefined, wide = 0, size = 8, age = 0;
+    const el = cv!, ctx = el.getContext("2d")!, look = palette(), at = hand(el, el.parentElement!), glow = lights(), dots = stamps(ctx), R = dice(17);
+    let ps: Piece[] = [], of: unknown, paint: unknown, ink: Spark | undefined, warn: Spark | undefined, wide = 0, size = 8, age = 0;
     // The places a hill fills, from the ground up: a close packing, the lowest first and the sides after the middle.
     function slope(room: number, half: number) {
       const cells: { x: number; y: number; at: number }[] = [];
@@ -126,11 +127,11 @@
           ctx.restore();
         } else {
           // A slow light runs over the heaps.
-          ctx.globalAlpha = Math.min(1, (on || small ? 1 : rest) * (0.8 + 0.2 * Math.sin(k * 9 - t * 1.3 + p.seed * 0.3)));
           const z = size * (on ? 2.3 : 2.05);
-          ctx.drawImage(p.warn ? (warn ??= spark(c.css("var(--warn)"))) : p.plain ? (ink ??= spark(c.ink, 0.22)) : lit(all, 0.04 + k * 0.92), p.x - z / 2, p.y - z / 2, z, z);
+          dots.put(p.warn ? (warn ??= spark(c.css("var(--warn)"))) : p.plain ? (ink ??= spark(c.ink, 0.22)) : lit(all, 0.04 + k * 0.92), p.x, p.y, z, (on || small ? 1 : rest) * (0.8 + 0.2 * Math.sin(k * 9 - t * 1.3 + p.seed * 0.3)));
         }
       }
+      dots.flush(dpr);
       ctx.globalAlpha = 1;
     }, 20);
     return () => (drawn?.stop(), at.stop());

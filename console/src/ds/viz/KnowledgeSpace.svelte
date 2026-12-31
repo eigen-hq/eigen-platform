@@ -163,13 +163,13 @@
       const was = w;
       [w, h, now] = [box.w, box.h, t];
       much = live ? [0, 1, 1.35][theme.level]! : 0;
-      size(under);
       if (of !== c) {
         of = c;
         cloud?.free();
         cloud = matter(under, nodes, edges, pos, brand, c, mini ? 0.42 : w < 600 ? 0.55 : 1);
         cloud?.lit(bright());
       }
+      const { dpr } = size(under, cloud?.most);
       if (!opened) {
         opened = true;
         const p = selected ? pos.get(selected) : undefined, to = p ? toward(selected, p) : rest();
@@ -216,7 +216,7 @@
       if (close && Math.hypot(at.vx, at.vy) > 30) think(close, 1);
       if (!mini && !selected) apart(Q, dt, live);
 
-      cloud?.draw({ w, h, dpr: box.dpr, t, cam: view, hand: [at.x, at.y, at.on], form, calm: bright() ? 1 : 0, much, dark: c.dark });
+      cloud?.draw({ w, h, dpr, t, cam: view, hand: [at.x, at.y, at.on], form, calm: bright() ? 1 : 0, much, dark: c.dark });
       ctx.setTransform(box.dpr, 0, 0, box.dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
       over(ctx, Q, c, dt, t, live);
@@ -248,9 +248,28 @@
       }
     }
 
+    // Read and measured once: in every frame it would have the browser work out the page's styles and each name's letters anew.
+    let family = "", styled: unknown;
+    const widths = new Map<string, number>();
+    function fontOf(c: unknown): string {
+      if (styled !== c) (styled = c), (family = getComputedStyle(el).fontFamily), widths.clear();
+      return family;
+    }
+    function widthOf(ctx: CanvasRenderingContext2D, text: string, weight: number, size: number): number {
+      const key = weight + text;
+      let wide = widths.get(key);
+      if (wide === undefined) {
+        ctx.font = `${weight} 100px ${family}`;
+        wide = ctx.measureText(text).width / 100;
+        // Not while the letters are still on their way.
+        if (document.fonts.status === "loaded") widths.set(key, wide);
+      }
+      return wide * size;
+    }
+
     /** What lies over the cloud: logos, entries up close, names. */
     function over(ctx: CanvasRenderingContext2D, Q: Map<string, { x: number; y: number; f: number; z: number }>, c: ReturnType<typeof look>, dt: number, t: number, live: boolean) {
-      const near = selected ? around(edges, selected) : null, font = getComputedStyle(el).fontFamily;
+      const near = selected ? around(edges, selected) : null, font = fontOf(c);
       const fog = (z: number) => Math.max(0.2, Math.min(1, 1.5 - z / (view.dist * 1.35)));
       const off = (id: string) => (near ? !near.has(id) : !!lit && !lit.has(id) && !id.startsWith("hub:"));
       const show = Math.max(0, form * 1.6 - 0.6);
@@ -357,9 +376,8 @@
         // Names: the groups always, else when near, picked, a neighbor, found or under the pointer.
         if (mini || !(hub || on || near?.has(n.id) || first.has(n.id) || (!selected && !lit && q.f / far > 1.9)) || (dim && n.id !== hover)) continue;
         const fs = Math.max(11, Math.min(15, 11.5 * Math.sqrt(s))), bold = hub || n.id === selected, text = n.label.length > 42 ? `${n.label.slice(0, 41)}…` : n.label;
-        ctx.font = `${bold ? 600 : 500} ${fs}px ${font}`;
         const rank = (on ? 0 : first.has(n.id) ? 1 : hub ? 2 : 3) - ((seen.get(n.id) ?? 0) > 0.5 ? 0.9 : 0);
-        names.push({ id: n.id, rank: rank * 1e5 + q.z, x: q.x, y: q.y + (hub ? 20 : 14) * s + 4, half: ctx.measureText(text).width / 2, high: fs, bold, text, al });
+        names.push({ id: n.id, rank: rank * 1e5 + q.z, x: q.x, y: q.y + (hub ? 20 : 14) * s + 4, half: widthOf(ctx, text, bold ? 600 : 500, fs) / 2, high: fs, bold, text, al });
       }
       // One that would cover another stays away; one that stands keeps its place, so nothing flickers as they drift.
       const set: typeof names = [];

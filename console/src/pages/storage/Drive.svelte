@@ -22,6 +22,15 @@
     return "url" in m ? "var(--white)" : `#${m.hex}`;
   };
   const colors = $derived(p.tiles.map((t) => paint(t.key, t.of)));
+  let over = $state("");
+  function point(e?: PointerEvent) {
+    const k = (e && live?.at(e)) || "";
+    if (k !== over) hot = over = k;
+  }
+  const pick = (e: MouseEvent) => {
+    const k = live?.at(e), t = p.tiles.find((x) => x.key === k);
+    if (t) onpick(t.key, t.of);
+  };
   const initials = (s: string) => letters(s).split(/\s+/).map((w) => w[0] ?? "").join("").slice(0, 2).toUpperCase();
 
   let cv = $state<HTMLCanvasElement>();
@@ -34,6 +43,7 @@
   const now = $derived({ data, hot, lift: 13 });
   let live: ReturnType<typeof solid> | undefined;
   $effect(() => (void now, live?.kick()));
+  $effect(() => (void p.tiles, live?.lay()));
   onMount(() => {
     // No 3D in this browser: the list under it says it all.
     const none = () => (flat = true);
@@ -47,7 +57,8 @@
 </script>
 
 {#if !flat}
-  <div class="dr" role="img" aria-label={label} style:height="{high}px" style:--w="{wide}px">
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+  <div class="dr" class:go={over} role="img" aria-label={label} style:height="{high}px" style:--w="{wide}px" onpointermove={point} onpointerdown={point} onpointerleave={() => point()} onclick={pick}>
     <div class="in">
       <canvas bind:this={cv}></canvas>
       {#if !dead && own > 11}
@@ -60,8 +71,7 @@
         {@const w = t.w - GAP}
         {@const h = t.h - GAP}
         {@const s = Math.min(w, h, 64)}
-        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-        <span bind:this={tops[i]} class="top" style:width="{w}px" style:height="{h}px" style:margin="{-h / 2}px 0 0 {-w / 2}px" style:transform-origin="{w / 2}px {h / 2}px" style:--s="{s}px" onpointerenter={() => (hot = t.key)} onpointerleave={() => (hot = "")} onclick={() => onpick(t.key, t.of)}>
+        <span bind:this={tops[i]} class="top part" style:width="{w}px" style:height="{h}px" style:margin="{-h / 2}px 0 0 {-w / 2}px" style:transform-origin="{w / 2}px {h / 2}px" style:--s="{s}px">
           {#if s < 13}<!-- too narrow to write on -->
           {:else if t.of}<b data-i="+{t.of.length}"></b>
           {:else if f.icon}<Icon name={f.icon} size={Math.round(s * 0.5)} />
@@ -105,7 +115,11 @@
     color: var(--white);
     backface-visibility: hidden;
   }
-  /* The list under it is what the keyboard and a finger use; this is a shortcut for the mouse. */
+  /* The pointer finds the solid part under it itself. The list under it is what the keyboard and a finger use; this is a shortcut for the mouse. */
+  .part {
+    pointer-events: none;
+  }
+  .go,
   .top:hover {
     cursor: pointer;
   }

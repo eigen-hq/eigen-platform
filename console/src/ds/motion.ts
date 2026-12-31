@@ -4,6 +4,8 @@
 // current that carries every point a little, and the look's colors.
 import { theme } from "@cell/ui/theme";
 import { moves } from "./alive";
+import { placeOf } from "./where";
+import type { Spark } from "./viz/stamps";
 
 // One clock for all pictures on the page (E-1126). While someone points,
 // types or scrolls, and for a moment after a picture changed, it draws every
@@ -13,16 +15,24 @@ import { moves } from "./alive";
 const TOUCHED = 2000, CHANGED = 4000;
 type Run = { el: Element; /** When it is to be drawn again. */ next: number; step(now: number): void };
 const runs = new Set<Run>();
-/** How large each picture of the frame being drawn is. */
-let sizes: Map<Element, [number, number]> | undefined;
-let raf = 0, nap: ReturnType<typeof setTimeout> | 0 = 0, awake = 0;
+/** How large each picture is. The browser says so once it has laid out the page; asking it each time would have it do that again for every frame (E-1910). */
+const sizes = new WeakMap<Element, [number, number]>();
+const sized = new ResizeObserver((all) => {
+  for (const { target } of all) {
+    sizes.set(target, [target.clientWidth, target.clientHeight]);
+    kicks.get(target)?.();
+  }
+});
+const kicks = new WeakMap<Element, () => void>();
+let raf = 0, nap: ReturnType<typeof setTimeout> | 0 = 0, awake = 0, rest = 0;
 function tick(now: number) {
   raf = 0;
-  const drawn = [...runs].filter((r) => now < awake || now > r.next - 5);
-  // All are measured before the first is drawn: a size read after a canvas changed lays the whole page out again.
-  sizes = new Map(drawn.map(({ el }) => [el, [el.clientWidth, el.clientHeight]]));
-  for (const r of drawn) r.step(now);
-  sizes = undefined;
+  if (now < rest) return void (raf = requestAnimationFrame(tick));
+  const began = performance.now();
+  for (const r of [...runs]) if (now < awake || now > r.next - 5) r.step(now);
+  // Pictures that take this computer long leave the page as long again for the pointer, the wheel and what is typed.
+  const end = performance.now();
+  rest = end - began > 12 ? 2 * end - began : 0;
   if (!runs.size) return;
   const wait = now < awake ? 0 : Math.min(...[...runs].map((r) => r.next)) - now;
   if (wait < 20) raf = requestAnimationFrame(tick);
@@ -63,6 +73,8 @@ export function loop(el: Element, frame: (dt: number, t: number, live: boolean) 
     runs.add(run);
     turn();
   };
+  kicks.set(el, kick);
+  sized.observe(el);
   const sight = new IntersectionObserver(([e]) => (seen = !!e?.isIntersecting) && kick());
   sight.observe(el);
   // Another tone or look, or the tab comes back.
@@ -75,6 +87,7 @@ export function loop(el: Element, frame: (dt: number, t: number, live: boolean) 
     stop() {
       gone = true;
       runs.delete(run);
+      sized.unobserve(el);
       sight.disconnect();
       look.disconnect();
       document.removeEventListener("visibilitychange", kick);
@@ -103,7 +116,7 @@ export function hand(el: HTMLElement, area: HTMLElement = el): Hand {
   };
   const move = (e: PointerEvent) => {
     if (e.pointerType === "touch") return;
-    const r = el.getBoundingClientRect();
+    const r = placeOf(el);
     tx = e.clientX - r.left;
     ty = e.clientY - r.top;
     if (!over && h.on < 0.05) [h.x, h.y] = [tx, ty];
@@ -192,8 +205,8 @@ function paint(root: HTMLElement, whole: boolean): Paint {
 export const along = (ramp: RGB[], k: number): RGB => ramp[Math.max(0, Math.min(ramp.length - 1, Math.round(k * (ramp.length - 1))))]!;
 
 /** A soft point of light, drawn once and stamped from then on. */
-export function spark(c: RGB, core = 0.16): HTMLCanvasElement {
-  const el = document.createElement("canvas"), S = 32, x = (el.width = el.height = S) && el.getContext("2d")!;
+export function spark(c: RGB, core = 0.16): Spark {
+  const S = 32, el = new OffscreenCanvas(S, S), x = el.getContext("2d")!;
   const g = x.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2), at = (a: number) => `rgba(${c.map(Math.round).join()},${a})`;
   g.addColorStop(0, at(1));
   g.addColorStop(core, at(0.95));
@@ -201,13 +214,13 @@ export function spark(c: RGB, core = 0.16): HTMLCanvasElement {
   g.addColorStop(1, at(0));
   x.fillStyle = g;
   x.fillRect(0, 0, S, S);
-  return el;
+  return { img: el.transferToImageBitmap(), c, core };
 }
 
 const LIGHTS = 24;
-const glows = new WeakMap<Paint, HTMLCanvasElement[]>();
+const glows = new WeakMap<Paint, Spark[]>();
 /** Points of light along the look's gradient, painted again only when the look changes and shared by all pictures; in plain ink where the look is calm. */
-export function lights(): (c: Paint) => HTMLCanvasElement[] {
+export function lights(): (c: Paint) => Spark[] {
   return (c) => {
     let out = glows.get(c);
     if (!out) glows.set(c, (out = Array.from({ length: LIGHTS }, (_, i) => spark(theme.level ? along(c.ramp, i / (LIGHTS - 1)) : c.ink))));
@@ -215,13 +228,13 @@ export function lights(): (c: Paint) => HTMLCanvasElement[] {
   };
 }
 /** The point of light for a place along the gradient, 0 to 1. */
-export const lit = (of: HTMLCanvasElement[], k: number) => of[Math.max(0, Math.min(LIGHTS - 1, Math.floor(k * LIGHTS)))]!;
+export const lit = (of: Spark[], k: number) => of[Math.max(0, Math.min(LIGHTS - 1, Math.floor(k * LIGHTS)))]!;
 /** A normal spread around 0, about -1 to 1. */
 export const spread = (r: () => number) => (r() + r() + r() - 1.5) / 1.5;
 
 /** The size of its box in CSS pixels, and how fine the screen is. */
 export function box(el: Element, most = 2): { w: number; h: number; dpr: number } {
-  const [w, h] = sizes?.get(el) ?? [el.clientWidth, el.clientHeight];
+  const [w, h] = sizes.get(el) ?? [el.clientWidth, el.clientHeight];
   return { w, h, dpr: Math.min(most, devicePixelRatio || 1) };
 }
 /** Sizes a canvas to its box in device pixels; answers its size in CSS pixels. */

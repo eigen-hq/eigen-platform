@@ -4,7 +4,7 @@
 // arrives.
 import type { Look, Part, Set } from "../../ds/viz/diorama";
 import { color, slab } from "../../ds/viz/parts";
-import { bow, dashes, glass, lacquer, metal, plate, shade, solid, T } from "../../ds/viz/stage";
+import { bow, clear, dashes, glass, lacquer, metal, plate, shade, solid, T } from "../../ds/viz/stage";
 import { APP, BOX, MAIL, PAGE, PANE, placed, UP, type Way } from "./wayplan";
 
 export type Scene = { l: Way; open: boolean; what: typeof MAIL | typeof PAGE | typeof BOX; /** No glass: the way itself is missing. */ gap: boolean; /** The colors of the two tiles. */ tints: [string, string]; /** Counts the tries: with each one the mail sets out again. */ tries: number };
@@ -44,7 +44,7 @@ export function build({ l, open, what, gap, tints, tries }: Scene, c: Look): Set
   // The check.
   const pane = new T.Group(), deep = l.b * 0.92, d = 9 * k, high = PANE * k, shape = (less: number) => plate(-d / 2 + less, -deep / 2 + less, d - 2 * less, deep - 2 * less, d / 2 - less);
   const body = new T.ExtrudeGeometry(shape(0.8), { depth: high - 3, bevelEnabled: false, curveSegments: 14 }).rotateX(-Math.PI / 2);
-  const front = new T.Mesh(body, new T.MeshPhysicalMaterial({ color: c.dark ? 0x9fb0c4 : 0xffffff, transparent: true, opacity: c.dark ? 0.2 : 0.46, roughness: 0.06, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, depthWrite: false, side: T.DoubleSide }));
+  const front = new T.Mesh(body, clear(c, 0.2, 0.46));
   front.renderOrder = 2;
   const rail = new T.ExtrudeGeometry(shape(0), { depth: 3.6 * k, bevelEnabled: false, curveSegments: 14 }).rotateX(-Math.PI / 2), tone = open ? rgb(bow(c, 1)) : rgb(warn);
   const edge = new T.Mesh(rail, new T.MeshBasicMaterial({ color: tone, toneMapped: false }));
