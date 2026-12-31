@@ -1,4 +1,4 @@
-import { expect, test } from "./helpers";
+import { answers, expect, test } from "./helpers";
 
 // Back closes what lies over the page before it leaves the page: the button, the swipe and the key alike.
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
@@ -103,4 +103,14 @@ test("what opens right after another closed has its own step back", async ({ pag
   await page.goBack();
   await expect(page.getByRole("dialog", { name: "Search" })).toHaveCount(0);
   expect(await path(page)).toBe("/apps");
+});
+
+// Bringing a cell here and the emergency sheet are for a cell without a backup most of all.
+test("a new cell without a backup reaches what brings another one here", async ({ page }) => {
+  await answers(page, { "GET /v0/backups": [] });
+  await page.goto("/backups");
+  await page.getByRole("button", { name: /^Restore something/ }).first().click();
+  await sheet(page).getByRole("button", { name: /^Everything/ }).click();
+  await sheet(page).getByRole("button", { name: "Move or bring a cell here" }).click();
+  await expect(sheet(page).getByRole("heading", { name: "Bring a cell here", exact: true })).toBeVisible();
 });
