@@ -694,8 +694,8 @@ func (a *app) accessCmd() *cobra.Command {
 			}
 		}
 		// No group at all means everyone: taking the last one away would open
-		// the app to the whole company.
-		if len(now.Groups) > 0 && len(set) == 0 && !everyone {
+		// the app to the whole company. Whoever is let in by name keeps it closed.
+		if len(now.Groups) > 0 && len(set) == 0 && len(people["add"]) == 0 && !everyone {
 			return &failure{code: exitUsage, Title: say("Then everyone in the company could open %s", v.title()), Detail: say("An app without a group is open to all. Add another group, or say that you mean it."), Next: []step{{Command: Name + " apps access " + v.Name + " --everyone"}}}
 		}
 		if everyone {
