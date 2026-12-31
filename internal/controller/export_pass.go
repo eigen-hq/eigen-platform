@@ -299,7 +299,7 @@ func (p *exportPass) stopped(ctx context.Context, why, evidence string) (ctrl.Re
 	if p.job.Status.StartTime != nil {
 		after = p.now().Sub(p.job.Status.StartTime.Time)
 	}
-	f := cell.TimedOut("The export of "+cmp.Or(p.app.Spec.Title, p.app.Name), after, why,
+	f := cell.TimedOut("The export of "+p.app.Called(), after, why,
 		"Nothing in the app changed; this export holds no complete copy of it", "Export again, or ask Ops")
 	f.Raw = evidence
 	return p.end(ctx, cellv1.RunFailed, f.String())

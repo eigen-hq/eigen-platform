@@ -291,7 +291,7 @@ func (m *MoveOut) apps(ctx context.Context, rd client.Reader, order, round strin
 		case cellv1.RunCompleted:
 			done++
 		case cellv1.RunFailed:
-			broken = append(broken, cmp.Or(a.Spec.Title, a.Name))
+			broken = append(broken, a.Called())
 			raw = errors.Join(raw, fmt.Errorf("%s: %s", b.Name, b.Status.Message))
 		}
 	}
