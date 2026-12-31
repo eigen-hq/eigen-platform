@@ -385,7 +385,7 @@
       title="More"
       wide
       lines={[
-        admin && d.backups.length > 0 && { key: "back", icon: "undo", name: "Restore something", is: "a file, an app or everything", go: () => bring("", "") },
+        admin && { key: "back", icon: "undo", name: "Restore something", is: "a file, an app or everything", go: () => bring("", "") },
         { key: "tests", icon: "sec", name: "Restore test", is: flops.length ? `${flops.length === 1 ? flops[0]!.app.title || flops[0]!.app.name : plural(flops.length, "app")} did not come back` : proof ? `passed ${ago(proof.at)}` : next ? `the first ${onDay(next)}` : "none yet", tone: flops.length ? "warn" : undefined, body: trials },
         { key: "stay", icon: "clock", name: "How long they stay", is: d.settings ? plural(d.settings.retentionDays, "day") : "not known", body: stay },
         !!exp && { key: "along", icon: "out", name: "Export everything", is: writing ? "being written" : exp.exports[0]?.phase === "Failed" ? "the last one is not complete" : ready ? `${big(ready.bytes)}, ${ago(ready.completed ?? ready.started ?? "")}` : "none yet", tone: exp.exports[0]?.phase === "Failed" ? "warn" : undefined, body: along, wide: true },
