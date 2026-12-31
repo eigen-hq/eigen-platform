@@ -72,6 +72,9 @@
 <p>Every company app that keeps data: its files, its database and the files in its own bucket, together in one backup.</p>
 </li>
 <li>
+<p>People’s own assistants, each night: conversations, memory, what they learned and their settings (<a href="/docs/guide/own-assistant/">Turn on your assistant in the cell</a>). No page shows what is in them.</p>
+</li>
+<li>
 <p>The app’s keys, in the same backup: the passwords and secrets the cell made for the app and the values people entered for it.</p>
 <details class="i">
 <summary><span>More</span></summary>
@@ -96,10 +99,10 @@
 <div class="sl-heading-wrapper level-h2"><h2 id="what-is-not-in-a-backup">What is not in a backup</h2><a class="sl-anchor-link" href="#what-is-not-in-a-backup"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “What is not in a backup”</span></a></div>
 </summary>
 <ul>
-<li>Personal apps and their data (<a href="/docs/guide/personal-apps/">Run an app just for yourself</a>), people’s own assistants too.</li>
+<li>Personal apps and their data (<a href="/docs/guide/personal-apps/">Run an app just for yourself</a>). Of people’s assistants: what they signed in to in the browser, connected tools and installed programs.</li>
 <li>Copies of apps made for a look into a backup, apps without data, and apps being removed.</li>
 <li>What lies only on the computers and phones of your people.</li>
-<li>What a new installation makes again: machines, addresses, certificates and the setup of the cell’s own mail server. The mail itself is in the backup.</li>
+<li>What a new installation makes again: machines, addresses, certificates. The cell’s own mail server is set up anew too, but takes back its mail domain, its signing key and the mail.</li>
 <li>What came after the last backup.</li>
 </ul>
 <p>Backups lists none of these as missing.</p>
@@ -180,7 +183,7 @@
 <li>The accounts and the platform’s own records are two databases of the platform. Their changes reach the target within 5 minutes, and a full copy of each is taken at once when the target is set and then daily, at 03:20 and 03:00 UTC; they stay as long as the app backups. They are not on the Backups page: the cell’s health says when a copy fails (<a href="/docs/guide/health/">Read the health of the cell</a>). A new cell installed with the same target and backup key starts with them (<a href="/docs/guide/lost-cell/">Restore a lost cell</a>).</li>
 <li><code dir="auto">createEmergencySheet</code> makes the sheet, for an admin only: an agent never reads it, and says where to press instead. <code dir="auto">getBackupTarget</code> tells in <code dir="auto">sheet</code> when one was downloaded and whether it still fits. Each download is in the audit log.</li>
 <li>What the target gets of the accounts and the settings is locked with the backup key before it leaves the cell, names included. Only the platform reads it: no app, no agent and no page has access.</li>
-<li>The copy of the settings leaves out what belongs to one installation: its machines, its addresses, the passwords of programs outside the cell that read an app’s database, and the setup of the cell’s own mail server.</li>
+<li>The copy of the settings leaves out what belongs to one installation: its machines, its addresses, the passwords of programs outside the cell that read an app’s database, and of the cell’s own mail server all but its mail domain and its signing key (DKIM).</li>
 </ul>
 </details>
 </div><footer class="sl-flex" data-astro-cid-ddtxxk7k><div class="meta sl-flex" data-astro-cid-ddtxxk7k></div><div class="pagination-links print:hidden" dir="ltr" data-astro-cid-b5raizh3><a href="/docs/guide/how-changes/" rel="prev" data-astro-cid-b5raizh3><svg data-astro-cid-b5raizh3="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-hkc32dio><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span data-astro-cid-b5raizh3>Previous<br data-astro-cid-b5raizh3><span class="link-title" data-astro-cid-b5raizh3>How changes happen</span></span></a><a href="/docs/guide/sign-in/" rel="next" data-astro-cid-b5raizh3><svg data-astro-cid-b5raizh3="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-hkc32dio><path d="M17.92 11.62a1.001 1.001 0 0 0-.21-.33l-5-5a1.003 1.003 0 1 0-1.42 1.42l3.3 3.29H7a1 1 0 0 0 0 2h7.59l-3.3 3.29a1.002 1.002 0 0 0 .325 1.639 1 1 0 0 0 1.095-.219l5-5a1 1 0 0 0 .21-.33 1 1 0 0 0 0-.76Z"/></svg><span data-astro-cid-b5raizh3>Next<br data-astro-cid-b5raizh3><span class="link-title" data-astro-cid-b5raizh3>How people sign in</span></span></a></div></footer></div></div></main></div></div></div></div></body></html>
