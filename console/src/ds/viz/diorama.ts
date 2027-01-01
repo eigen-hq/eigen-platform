@@ -51,6 +51,7 @@ export function diorama() {
         const was = set, old = moves, next = build(c);
         on?.dispose();
         on = stage(RISE, next.reach, c.dark);
+        lean = 0; // as a new stage is looked at
         const live = q.moving && nimble(), first = !was && live;
         set = next;
         on.scene.add(set.all);
