@@ -256,6 +256,8 @@ export function shine(w: number, h: number, r: number, look: Look): T.Mesh {
 /** What stands there but nobody can see into: its outline in dashes. */
 export function dashes(shape: T.Shape, thick: number, color: [number, number, number]): T.Group {
   const n = Math.round(shape.getLength() / 13), at = shape.getSpacedPoints(n * 8);
-  return new T.Group().add(cable(Array.from({ length: n }, (_, i) => Array.from({ length: 5 }, (_, k) => at[(i * 8 + k) % (n * 8)]!)), thick, false, color));
+  const line = cable(Array.from({ length: n }, (_, i) => Array.from({ length: 5 }, (_, k) => at[(i * 8 + k) % (n * 8)]!)), thick, false, color);
+  line.userData.outline = true;
+  return new T.Group().add(line);
 }
 export { T };

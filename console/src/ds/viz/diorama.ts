@@ -31,8 +31,8 @@ function boxes({ all, parts, mid }: Set): Box[] {
   all.updateMatrixWorld(true);
   const out = parts.flatMap((p): Box[] => {
     part.makeEmpty();
-    // Its soft shadow is no part of it.
-    p.body.traverse((o) => (o as T.Mesh).isMesh && o.castShadow && part.union(one.setFromObject(o)));
+    // Its soft shadow is no part of it; what is only an outline casts none and is.
+    p.body.traverse((o) => (o as T.Mesh).isMesh && (o.castShadow || o.userData.outline) && part.union(one.setFromObject(o)));
     return p.fills || p.base || part.isEmpty() ? [] : [{ key: p.key, min: part.min.toArray(), max: part.max.toArray() }];
   });
   [all.position.y, all.rotation.y] = [y, turn];
