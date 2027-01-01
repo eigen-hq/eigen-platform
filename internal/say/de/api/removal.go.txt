@@ -1,5 +1,5 @@
-{name} is the one the whole cell runs on. To change servers, move the cell: Backups, Take it along
-  Auf {name} läuft die ganze Plattform. Um den Server zu wechseln, zieh mit allem um: „Backups“, „Alles mitnehmen“
+{name} is the one the whole cell runs on. To change servers, move the cell: Backups, Move to a new server
+  Auf {name} läuft die ganze Plattform. Um den Server zu wechseln, zieh mit allem um: „Backups“, „Server wechseln“
 
 {name} is on its way out already
   {name} wird schon geleert

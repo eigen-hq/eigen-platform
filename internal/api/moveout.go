@@ -549,7 +549,7 @@ func outPlan(f outFacts) moveOutPlan {
 				Says: "Ubuntu 24.04 or 26.04 with root access, and at least as much memory and disk as this cell has. The installation guide names the ports."},
 			addr, install,
 			moveOutStep{ID: "bring", Where: "new", Title: "Bring everything in", Minutes: bringMin,
-				Says: "In the new console: Backups, Bring a cell here, your export, Bring it all in. Then Send the invites."})
+				Says: "In the new console: Backups, Restore something, Everything, Move or bring a cell here, your export, Bring it all in. Then Send the invites."})
 		p.Steps = append(p.Steps, ends...)
 		if p.Quiet > 0 {
 			p.Notice = append(p.Notice, fmt.Sprintf("Apps, sign-in and this console are away for about %s.", cell.Took(time.Duration(p.Quiet)*time.Minute)))

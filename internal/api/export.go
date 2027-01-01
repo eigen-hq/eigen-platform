@@ -1345,7 +1345,7 @@ func exportReadme(x *cell.ExportIndex, folder string) string {
 	}
 	p("\n## Bring it up on another cell\n\n")
 	p("1. Install a cell (`curl -fsSL %s | bash`) and give it the same backup target (`CELL_BACKUP_S3_*`). It finds this folder under `exports/`.\n", cell.InstallerURL)
-	p("2. In its console open Backups, Bring a cell here, and pick `%s`.\n", folder)
+	p("2. In its console open Backups, Restore something, Everything, Move or bring a cell here, find Bring a cell here, and pick `%s`.\n", folder)
 	if slices.ContainsFunc(x.Apps, func(a cellv1.ExportedApp) bool { return a.Seal != "" }) {
 		p("   Enter the backup key of this cell where it asks for it: people's assistants come along with it.\n")
 	}

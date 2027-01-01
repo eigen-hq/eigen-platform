@@ -182,8 +182,8 @@ Ubuntu 24.04 or 26.04 with root access, and at least as much memory and disk as 
 Bring everything in
   Alles in die neue Plattform holen
 
-In the new console: Backups, Bring a cell here, your export, Bring it all in. Then Send the invites.
-  Öffne in der neuen Console „Backups“ und dort „Plattform hierher holen“, wähle deinen Export und klicke auf „Alles hierher holen“. Klick danach auf „Einladungen senden“.
+In the new console: Backups, Restore something, Everything, Move or bring a cell here, your export, Bring it all in. Then Send the invites.
+  Öffne in der neuen Console „Backups“, dort „Etwas wiederherstellen“, „Alles“ und „Umziehen oder hierher holen“, wähle deinen Export und klicke auf „Alles hierher holen“. Klick danach auf „Einladungen senden“.
 
 Apps, sign-in and this console are away until the new cell runs.
   Die Apps, die Anmeldung und diese Console sind nicht erreichbar, bis die neue Plattform läuft.

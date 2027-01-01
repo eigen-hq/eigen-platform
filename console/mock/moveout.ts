@@ -372,7 +372,7 @@ export function outPlan(c: Cell, domain: string, leave: boolean, hosted: boolean
         ? { id: "address", title: "Give the new server this cell's name", where: "new", state: "later", command: "sudo install -D -m 600 names.env /etc/cell/names.env", says: "Download names.env here and put it on the new server before you install there, or give it to your host. The install takes the name over: from then on it leads to the new server, this one leaves it alone, and this console is away." }
         : { id: "address", title: `Point ${domain} at the new server`, where: "dns", state: "later", says: `At your DNS provider, set *.${domain} to the new server's address (A, and AAAA if it has one). From then on this console is away.` },
       { id: "install", title: "Install the cell on the new server", where: "new", state: "later", minutes: 20, command: `curl -fsSL https://get.eigen-platform.com |${hosted ? "" : ` CELL_DOMAIN=${domain}`} bash`, says: "As root on the new server. Then set the same backup target in its console, under Backups. Your host can do both for you." },
-      { id: "bring", title: "Bring everything in", where: "new", state: "later", minutes: bring, says: "In the new console: Backups, Bring a cell here, your export, Bring it all in. Then Send the invites." },
+      { id: "bring", title: "Bring everything in", where: "new", state: "later", minutes: bring, says: "In the new console: Backups, Restore something, Everything, Move or bring a cell here, your export, Bring it all in. Then Send the invites." },
       ends("End the cell here"),
     );
     const quiet = exportMin + 20 + bring;

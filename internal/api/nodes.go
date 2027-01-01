@@ -625,7 +625,7 @@ func (s *Server) declareGone(w http.ResponseWriter, r *http.Request, c *Caller) 
 	case node == nil:
 		return errorf(http.StatusNotFound, "There is no machine called %s | It was removed, or it has another name. | See what is there (listNodes)", name)
 	case node.Role == "server":
-		return errorf(http.StatusConflict, "This machine cannot go | %s is the one the cell runs on. | To change servers, move the whole cell: Backups, Take it along.", name)
+		return errorf(http.StatusConflict, "This machine cannot go | %s is the one the cell runs on. | To change servers, move the whole cell: Backups, Move to a new server.", name)
 	case node.Ready:
 		return errorf(http.StatusConflict, "%s is there and works | Only a machine that no longer answers can be given up. | To take it out, remove it: its apps move first.", name)
 	case s.now().Sub(node.Since) < goneAfter:
@@ -646,7 +646,7 @@ func (s *Server) declareGone(w http.ResponseWriter, r *http.Request, c *Caller) 
 // allows no longer), and the command that joins a machine with it.
 func (s *Server) createJoin(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	if s.Join == nil {
-		return errorf(http.StatusConflict, "This cell runs on one machine only | It was set up that way, so no second one can join. | To grow, move it to a new server: Backups, Take it along.")
+		return errorf(http.StatusConflict, "This cell runs on one machine only | It was set up that way, so no second one can join. | To grow, move it: Backups, Move to a new server.")
 	}
 	key, expires, err := s.newJoinKey(r.Context(), "machine join, created by "+c.Username)
 	if err != nil {
@@ -690,7 +690,7 @@ func (s *Server) newJoinKey(ctx context.Context, why string) (string, time.Time,
 // stops it for good) and it can ask for the password and the key.
 func (s *Server) joinScript(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	if s.Join == nil {
-		return errorf(http.StatusConflict, "This cell runs on one machine only | It was set up that way, so no second one can join. | To grow, move it to a new server: Backups, Take it along.")
+		return errorf(http.StatusConflict, "This cell runs on one machine only | It was set up that way, so no second one can join. | To grow, move it: Backups, Move to a new server.")
 	}
 	// A machine joins with IPv6 when the cell's pods have it (E-432,
 	// E-435): all but a cell installed with CELL_IPV6=0.
