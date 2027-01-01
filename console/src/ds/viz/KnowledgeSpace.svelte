@@ -481,10 +481,7 @@
       el.addEventListener("pointerleave", leave);
       el.addEventListener("wheel", wheel, { passive: false });
     }
-    const ro = new ResizeObserver(run.kick);
-    ro.observe(el);
     return () => {
-      ro.disconnect();
       run.stop();
       at.stop();
       cloud?.free();
