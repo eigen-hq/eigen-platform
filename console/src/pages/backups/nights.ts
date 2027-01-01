@@ -66,7 +66,8 @@ export function build({ plan: l, nights, tints, keys, places }: Scene, c: Look):
       });
     }
     all.add(g);
-    parts.push({ key: `place/${i}`, body: g, at: 0.15 + i * 0.12 });
+    // A free place has a button of its own.
+    parts.push({ key: `place/${i}`, body: g, base: !has, at: 0.15 + i * 0.12 });
   });
   return { all, parts, reach: Math.max(l.a, l.b) * 1.35, mid: l.mid };
 }

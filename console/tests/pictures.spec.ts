@@ -57,3 +57,17 @@ test("a solid picture in which nothing moves is not drawn again", async ({ page 
     expect(await arrived()).toBe(before);
   }).toPass({ timeout: 25_000 });
 });
+
+test("an app that is not in a copy says so when one points at it", async ({ page }) => {
+  await watched(page);
+  await page.goto("/backups");
+  await expect.poll(async () => (await seen(page)).arrived, { timeout: 20_000 }).toBeGreaterThan(0);
+  const tag = page.locator(".pic .tag");
+  await expect(tag).not.toContainText("not in this copy");
+  await page.locator(".pic .top.dim").first().scrollIntoViewIfNeeded();
+  await expect(async () => {
+    const at = (await page.locator(".pic .top.dim").first().boundingBox())!;
+    await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+    await expect(tag).toContainText("not in this copy", { timeout: 500 });
+  }).toPass({ timeout: 10_000 });
+});
