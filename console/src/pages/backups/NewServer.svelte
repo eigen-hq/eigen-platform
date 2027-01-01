@@ -66,6 +66,7 @@
     { id: "stops", title: "Stopping this server", note: "Its data stays on it." },
   ]);
   const own = $derived((plan.entries ?? []).filter((e) => e.zone));
+  const yours = $derived((plan.entries ?? []).filter((e) => !e.zone).map((e) => `${e.type} ${e.name}`).join(", "));
   const step = (id: string) => plan.steps.find((s) => s.id === id);
   const install = $derived(step("install"));
   // Whether the server is there only the person knows.
@@ -144,7 +145,7 @@
         {:else if s.id === "go"}
           {#if sure}
             {#if own.length}
-              <label class="adr">The new server's address<input class="in" bind:value={address} inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="203.0.113.10" /><small>Then I change your DNS entries in {own[0]?.zone} myself.</small></label>
+              <label class="adr">The new server's address<input class="in" bind:value={address} inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="203.0.113.10" /><small>{#if yours.length}Then I change your DNS entries in {own[0]?.zone} myself, except {yours}: those are yours to change.{:else}Then I change your DNS entries in {own[0]?.zone} myself.{/if}</small></label>
             {/if}
             <p class="sh-p">Is the new server there, and the page saved?</p>
             <div class="acts"><button class="b p" disabled={!!busy} onclick={start}>{busy === "go" ? "One moment …" : "Start the move now"}</button><button class="b" onclick={() => (sure = false)}>Not yet</button></div>

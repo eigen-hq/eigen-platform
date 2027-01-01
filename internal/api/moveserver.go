@@ -127,14 +127,19 @@ func (s *Server) moveEntries(ctx context.Context, cfg cell.Config, mail string) 
 	if err != nil {
 		return nil, err
 	}
-	// The cell changes only the entries it needs (leadTo); any other is the
+	// The cell changes only what leadTo leads elsewhere; any other entry is the
 	// person's, also in a connected zone.
 	needed, err := dnszone.Needed(ctx, s.Kube)
 	if err != nil {
 		return nil, err
 	}
-	changes := func(name string) string {
-		if !slices.ContainsFunc(needed, func(r dnszone.Record) bool { return r.Name == name && r.Type == "A" }) {
+	managed, _, err := dnszone.LoadStatus(ctx, s.Kube)
+	if err != nil {
+		return nil, err
+	}
+	needed = movesAlong(needed, cfg)
+	changes := func(kind, name string) string {
+		if !slices.ContainsFunc(needed, func(r dnszone.Record) bool { return r.Type == kind && r.Name == name && r.Replaces(managed) }) {
 			return ""
 		}
 		return dnszone.Holds(zones, name)
@@ -207,7 +212,7 @@ func (s *Server) moveEntries(ctx context.Context, cfg cell.Config, mail string) 
 				if ip.Is6() {
 					t = "AAAA"
 				}
-				found[i] = append(found[i], moveEntry{Type: t, Name: n.name, Now: ip.String(), Old: ip.String(), For: n.what, Zone: changes(n.name)})
+				found[i] = append(found[i], moveEntry{Type: t, Name: n.name, Now: ip.String(), Old: ip.String(), For: n.what, Zone: changes(t, n.name)})
 			}
 		})
 	}
@@ -216,7 +221,7 @@ func (s *Server) moveEntries(ctx context.Context, cfg cell.Config, mail string) 
 	if !slices.ContainsFunc(out, func(e moveEntry) bool { return e.Name == wild }) && !cfg.Wildcard && cfg.PublicAddress != "" {
 		// A proxy or a router answers for the cell, or nobody does just now.
 		r := cfg.DomainRecord(wild)
-		out = append([]moveEntry{{Type: r.Type, Name: wild, Now: r.Value, Old: r.Value, For: "every address of the cell", Zone: dnszone.Holds(zones, wild)}}, out...)
+		out = append([]moveEntry{{Type: r.Type, Name: wild, Now: r.Value, Old: r.Value, For: "every address of the cell", Zone: changes(r.Type, wild)}}, out...)
 	}
 	if mail != "" {
 		texts, _ := public.LookupTXT(at, mail)
@@ -226,7 +231,7 @@ func (s *Server) moveEntries(ctx context.Context, cfg cell.Config, mail string) 
 					_, v, _ := strings.Cut(f, ":")
 					return strings.HasPrefix(strings.TrimLeft(f, "+"), "ip") && v == ip.String()
 				}) {
-					out = append(out, moveEntry{Type: "TXT", Name: mail, Now: t, Old: ip.String(), For: "who may send mail for " + mail, Zone: dnszone.Holds(zones, mail)})
+					out = append(out, moveEntry{Type: "TXT", Name: mail, Now: t, Old: ip.String(), For: "who may send mail for " + mail})
 				}
 			}
 		}
@@ -421,6 +426,11 @@ func (s *Server) followMoveOut(ctx context.Context, d map[string]string) error {
 	return s.patchConfig(ctx, cell.MoveOut, map[string]any{cell.MoveNamed: "true"})
 }
 
+// movesAlong are the needed entries that lead to this server and move with it.
+func movesAlong(needed []dnszone.Record, cfg cell.Config) []dnszone.Record {
+	return slices.DeleteFunc(needed, func(r dnszone.Record) bool { return r.Type != "A" || r.Value != cfg.PublicAddress })
+}
+
 // leadTo points what the cell set in the company's connected zones at the
 // server at address.
 func (s *Server) leadTo(ctx context.Context, address string) error {
@@ -440,7 +450,7 @@ func (s *Server) leadTo(ctx context.Context, address string) error {
 	if err != nil {
 		return err
 	}
-	needed = slices.DeleteFunc(needed, func(r dnszone.Record) bool { return r.Type != "A" || r.Value != cfg.PublicAddress })
+	needed = movesAlong(needed, cfg)
 	for i := range needed {
 		needed[i].Value = address
 	}
