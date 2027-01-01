@@ -1037,8 +1037,8 @@ This version does not exist there
 This was decided already
   Das ist schon entschieden
 
-To grow, move it to a new server: Backups, Take it along.
-  Soll sie wachsen, zieh auf einen neuen Server um: „Backups“, „Alles mitnehmen“.
+To grow, move it: Backups, Move to a new server.
+  Soll sie wachsen, zieh auf einen neuen Server um: „Backups“, „Server wechseln“.
 
 Try again in a few minutes.
   Versuche es in ein paar Minuten erneut.

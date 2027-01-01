@@ -128,7 +128,7 @@ func (s *Server) planRemoval(ctx context.Context, name string) (*removalPlan, er
 	node := &nodes.Items[i]
 	switch v := viewNode(node); {
 	case v.Role == "server":
-		return refuse("%s is the one the whole cell runs on. To change servers, move the cell: Backups, Take it along", name)
+		return refuse("%s is the one the whole cell runs on. To change servers, move the cell: Backups, Move to a new server", name)
 	case said[name].Leaving != "":
 		return refuse("%s is on its way out already", name)
 	case !v.Ready:

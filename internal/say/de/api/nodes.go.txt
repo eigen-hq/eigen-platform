@@ -44,8 +44,8 @@ This machine cannot go
 {name} is the one the cell runs on.
   Auf {name} läuft die Plattform selbst.
 
-To change servers, move the whole cell: Backups, Take it along.
-  Willst du den Server wechseln, nimm die ganze Plattform mit: unter „Backups“, „Alles mitnehmen“.
+To change servers, move the whole cell: Backups, Move to a new server.
+  Willst du den Server wechseln, nimm die ganze Plattform mit: unter „Backups“, „Server wechseln“.
 
 {name} is there and works
   {name} ist da und läuft
