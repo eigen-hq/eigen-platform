@@ -43,5 +43,6 @@ async function paint(o: Order): Promise<void> {
   }
 }
 // One after the other, and never more than the graphics card is through with.
+// One that breaks off, such as getting ready without a connection, holds up none after it.
 let last = Promise.resolve();
-addEventListener("message", ({ data }: MessageEvent<Order>) => void (last = last.then(() => paint(data))));
+addEventListener("message", ({ data }: MessageEvent<Order>) => void (last = last.then(() => paint(data)).catch((e) => console.error("the painter:", e))));

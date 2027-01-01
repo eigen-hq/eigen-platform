@@ -71,3 +71,14 @@ test("an app that is not in a copy says so when one points at it", async ({ page
     await expect(tag).toContainText("not in this copy", { timeout: 500 });
   }).toPass({ timeout: 10_000 });
 });
+
+test("a picture comes although getting ready for the first one broke off", async ({ page }) => {
+  await watched(page);
+  let broke = 0;
+  await page.route("**/viz/parts.ts*", (route) => (broke++ ? route.fallback() : route.abort()));
+  await page.goto("/");
+  await expect.poll(() => broke, { timeout: 30_000 }).toBeGreaterThan(0);
+  const before = (await seen(page)).arrived;
+  await page.evaluate(() => { history.pushState({}, "", "/storage"); dispatchEvent(new PopStateEvent("popstate")); });
+  await expect.poll(async () => (await seen(page)).arrived, { timeout: 20_000 }).toBeGreaterThan(before);
+});
