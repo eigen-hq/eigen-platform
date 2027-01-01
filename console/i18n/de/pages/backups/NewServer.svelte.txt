@@ -136,6 +136,9 @@ Send the mail
 Skip
   Überspringen
 
+Then I change your DNS entries in {own[0]?.zone} myself, except {yours}: those are yours to change.
+  Dann ändere ich deine DNS-Einträge in {own[0]?.zone} selbst, außer {yours}: Die änderst du.
+
 Then I change your DNS entries in {own[0]?.zone} myself.
   Dann ändere ich deine DNS-Einträge in {own[0]?.zone} selbst.
 

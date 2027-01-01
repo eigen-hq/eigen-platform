@@ -12,6 +12,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/dnszone"
 	"github.com/eigen-hq/eigen-platform/internal/stalwart"
@@ -210,6 +211,42 @@ func TestMoveEntriesByItself(t *testing.T) {
 		got = append(got, e.Name+"="+e.Zone)
 	}
 	if want := []string{"*.example-apps.com=", "start.example.org=", "*.example.org=example.org"}; !slices.Equal(got, want) {
+		t.Errorf("%v, want %v", got, want)
+	}
+}
+
+// In its own zone too the cell changes only what it set or owns, and only the
+// IPv4 address: the page must not promise the rest.
+func TestMoveEntriesLeftToThePerson(t *testing.T) {
+	ctx := context.Background()
+	own := func(name, domain string) *cellv1.App {
+		return &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: cellv1.AppSpec{Access: cellv1.Access{Domain: domain}},
+			Status: cellv1.AppStatus{Domain: &cellv1.DomainStatus{Name: domain, Record: &cellv1.DNSRecord{Type: "A", Value: "192.0.2.1"}}}}
+	}
+	h := newHarness(t, config("cell-config", map[string]string{"domain": "example.org", "address": "192.0.2.1", "address6": "2001:db8::1", "tls": "acme"}),
+		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: dnszone.ZonesSecret}, Data: map[string][]byte{"zones.json": []byte(`[{"zone":"example.org","server":"ns.example:53"},{"zone":"example.com","server":"ns.example:53"}]`)}},
+		config(dnszone.StatusConfigMap, map[string]string{"managed.json": `[{"type":"A","name":"shop.example.com"}]`}),
+		own("shop", "shop.example.com"), own("wiki", "wiki.example.com"))
+	h.server.DNS = fakeDNS{
+		"host:cell-move-check.example.org": {"192.0.2.1", "2001:db8::1"},
+		"host:shop.example.com":            {"192.0.2.1"},
+		"host:wiki.example.com":            {"192.0.2.1"},
+		"example.org":                      {"v=spf1 ip4:192.0.2.1 -all"},
+	}
+	cfg, err := cell.LoadConfig(ctx, h.kube)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries, err := h.server.moveEntries(ctx, cfg, "example.org")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, e := range entries {
+		got = append(got, e.Type+" "+e.Name+"="+e.Zone)
+	}
+	slices.Sort(got)
+	if want := []string{"A *.example.org=example.org", "A shop.example.com=example.com", "A wiki.example.com=", "AAAA *.example.org=", "TXT example.org="}; !slices.Equal(got, want) {
 		t.Errorf("%v, want %v", got, want)
 	}
 }

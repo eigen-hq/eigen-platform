@@ -436,7 +436,7 @@ export function movePlan(c: Cell, domain: string): S["MoveOutPlan"] {
   return {
     for: "move", domain, named: false, takes: { apps: c.apps.length, people: 24, mailboxes: 0, bytes: 0 }, quiet: 45, run, told, needs: { memory: 32, disk: 160 }, left: [],
     entries: [
-      { type: "A", name: `*.${domain}`, now: here, old: here, for: "every address of the cell" },
+      { type: "A", name: `*.${domain}`, now: here, old: here, for: "every address of the cell", zone: domain },
       { type: "A", name: `mail.${domain}`, now: here, old: here, for: "its own entry beside the one with the star" },
       ...(mail ? [{ type: "TXT", name: mail, now: `v=spf1 ip4:${here} -all`, old: here, for: `who may send mail for ${mail}` }] : []),
     ],

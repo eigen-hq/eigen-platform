@@ -245,6 +245,17 @@ func (s Step) Auto() bool {
 	return s.State == Add && (!s.app || s.Managed) || s.State == Change && (s.Managed || s.own)
 }
 
+// Replaces tells whether the cell puts another value in the record's place by
+// itself, given the names it set before: what Auto says of a Change.
+func (r Record) Replaces(managed []Managed) bool {
+	return Step{Record: r, State: Change, Managed: r.in(managed)}.Auto()
+}
+
+// in tells whether the cell set the record before.
+func (r Record) in(managed []Managed) bool {
+	return slices.ContainsFunc(managed, func(m Managed) bool { return m.Type+" "+m.Name == r.Key() })
+}
+
 // Waits tells whether the step waits for a person (setDNSRecords).
 func (s Step) Waits() bool { return (s.State == Add || s.State == Change) && !s.Auto() }
 
@@ -275,7 +286,7 @@ func Holds(zones []Zone, name string) string {
 func Plan(ctx context.Context, zones []Zone, needed []Record, managed []Managed) []Step {
 	out := make([]Step, 0, len(needed))
 	for _, r := range needed {
-		s := Step{Record: r, State: Hand, Managed: slices.ContainsFunc(managed, func(m Managed) bool { return m.Type+" "+m.Name == r.Key() })}
+		s := Step{Record: r, State: Hand, Managed: r.in(managed)}
 		if z := zoneOf(zones, r.Name); z != nil && r.Type != "PTR" {
 			s.Zone, s.z = z.Zone, z
 			plan(ctx, &s)
