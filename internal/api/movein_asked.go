@@ -354,7 +354,7 @@ func movedLetter(v *moveView, invited int, byHand []string, cfg cell.Config) cel
 	if gaps := movedGaps(v); len(gaps) > 0 {
 		l.Feels = cell.Asks
 		l.Say = []string{"This is missing:", "- " + strings.Join(gaps, "\n- "),
-			"It is not lost: your export still holds it. Under Backups, Move or bring a cell here shows what to do for each."}
+			"It is not lost: your export still holds it. What to do for each is under Backups, Restore something, Everything, Move or bring a cell here."}
 	}
 	if v.Run.Folder == cell.MovedInBackups {
 		l.Say = []string{fmt.Sprintf("Your cell %s runs again on its new server. Everyone signs in as before.", cfg.Domain)}
@@ -376,7 +376,7 @@ func movedLetter(v *moveView, invited int, byHand []string, cfg cell.Config) cel
 		l.Facts = append(l.Facts, cell.Fact{Name: "Invited by mail", Is: plural(int32(invited), "person", "people")})
 	}
 	if len(byHand) > 0 {
-		l.Say = append(l.Say, fmt.Sprintf("These people get no mail before they first sign in: %s. Under Backups, Move or bring a cell here, press Send the invites and hand each of them their one-time password.", strings.Join(byHand, ", ")))
+		l.Say = append(l.Say, fmt.Sprintf("These people get no mail before they first sign in: %s. Under Backups, Restore something, Everything, Move or bring a cell here, press Send the invites and hand each of them their one-time password.", strings.Join(byHand, ", ")))
 	}
 	l.More = append(l.More, "Keep the old cell until you have looked around here.")
 	return l

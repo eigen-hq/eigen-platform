@@ -50,8 +50,8 @@ See how the move went
 This is missing:
   Das fehlt:
 
-It is not lost: your export still holds it. Under Backups, Move or bring a cell here shows what to do for each.
-  Verloren ist nichts, es steckt noch in deinem Export. Unter Backups, „Umziehen oder hierher holen“, steht zu jedem, was zu tun ist.
+It is not lost: your export still holds it. What to do for each is under Backups, Restore something, Everything, Move or bring a cell here.
+  Verloren ist nichts, es steckt noch in deinem Export. Was jeweils zu tun ist, steht unter „Backups“, „Etwas wiederherstellen“, „Alles“, „Umziehen oder hierher holen“.
 
 Your cell {domain} runs again on its new server. Everyone signs in as before.
   Deine Plattform {domain} läuft wieder, auf dem neuen Server. Alle melden sich an wie bisher.
@@ -80,8 +80,8 @@ The emergency sheet you used names the old server. Get a new one under Backups a
 Invited by mail
   Per Mail eingeladen
 
-These people get no mail before they first sign in: {byHand}. Under Backups, Move or bring a cell here, press Send the invites and hand each of them their one-time password.
-  Diese Personen bekommen vor ihrer ersten Anmeldung keine Mail: {byHand}. Öffne „Backups“ und dort „Umziehen oder hierher holen“, klicke auf „Einladungen senden“ und gib jeder Person ihr Einmalpasswort.
+These people get no mail before they first sign in: {byHand}. Under Backups, Restore something, Everything, Move or bring a cell here, press Send the invites and hand each of them their one-time password.
+  Diese Personen bekommen vor ihrer ersten Anmeldung keine Mail: {byHand}. Öffne „Backups“, dort „Etwas wiederherstellen“, „Alles“ und „Umziehen oder hierher holen“, klicke auf „Einladungen senden“ und gib jeder Person ihr Einmalpasswort.
 
 Keep the old cell until you have looked around here.
   Behalte die alte Plattform, bis du dich hier umgesehen hast.
