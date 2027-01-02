@@ -642,11 +642,14 @@ func (s *Server) declareGone(w http.ResponseWriter, r *http.Request, c *Caller) 
 	return nil
 }
 
+// errOneMachine: the cell was set up so that no other machine joins it.
+var errOneMachine = errorf(http.StatusConflict, "This cell runs on one machine only | It was set up that way, so no second one can join. | To grow, move it: Backups, Move to a new server.")
+
 // createJoin makes a join key, valid for an hour (policy cell-api-join-keys
 // allows no longer), and the command that joins a machine with it.
 func (s *Server) createJoin(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	if s.Join == nil {
-		return errorf(http.StatusConflict, "This cell runs on one machine only | It was set up that way, so no second one can join. | To grow, move it: Backups, Move to a new server.")
+		return errOneMachine
 	}
 	key, expires, err := s.newJoinKey(r.Context(), "machine join, created by "+c.Username)
 	if err != nil {
@@ -690,7 +693,7 @@ func (s *Server) newJoinKey(ctx context.Context, why string) (string, time.Time,
 // stops it for good) and it can ask for the password and the key.
 func (s *Server) joinScript(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	if s.Join == nil {
-		return errorf(http.StatusConflict, "This cell runs on one machine only | It was set up that way, so no second one can join. | To grow, move it: Backups, Move to a new server.")
+		return errOneMachine
 	}
 	// A machine joins with IPv6 when the cell's pods have it (E-432,
 	// E-435): all but a cell installed with CELL_IPV6=0.
