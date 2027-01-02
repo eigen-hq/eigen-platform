@@ -364,9 +364,6 @@ It was removed, or it has another name.
 It was renamed, or there is a typo.
   Vielleicht hat sich der Name geändert, oder ein Tippfehler steckt darin.
 
-It was set up that way, so no second one can join.
-  So wurde sie eingerichtet, deshalb kann kein zweiter dazukommen.
-
 It was withdrawn, or the link is old.
   Sie wurde zurückgezogen, oder der Link ist alt.
 
@@ -926,9 +923,6 @@ This cell cannot build apps yet
 This cell has no mail server of its own
   Die Plattform hat keinen eigenen Mailserver
 
-This cell runs on one machine only
-  Diese Plattform läuft nur auf einem Server
-
 This cell sends its mail through another server
   Die Plattform verschickt ihre Mails über einen anderen Server
 
@@ -1036,9 +1030,6 @@ This version does not exist there
 
 This was decided already
   Das ist schon entschieden
-
-To grow, move it: Backups, Move to a new server.
-  Soll sie wachsen, zieh auf einen neuen Server um: „Backups“, „Server wechseln“.
 
 Try again in a few minutes.
   Versuche es in ein paar Minuten erneut.

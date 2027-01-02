@@ -70,3 +70,12 @@ The apps have nowhere to go
 
 {name} is the only machine that can run them right now.
   {name} ist gerade der einzige Server, auf dem sie laufen können.
+
+This cell runs on one machine only
+  Diese Plattform läuft nur auf einem Server
+
+It was set up that way, so no second one can join.
+  So wurde sie eingerichtet, deshalb kann kein zweiter dazukommen.
+
+To grow, move it: Backups, Move to a new server.
+  Soll sie wachsen, zieh auf einen neuen Server um: „Backups“, „Server wechseln“.
