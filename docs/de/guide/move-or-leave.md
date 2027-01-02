@@ -45,7 +45,7 @@ Sag dann deinem Team Bescheid: Wähle im Plan Tag und Uhrzeit und klicke auf **M
 
 ## Schritt 3: Den Umzug starten
 
-1. Klicke auf **Umzug starten**. Pflegt die Plattform deine DNS-Einträge selbst, trag die Adresse des neuen Servers ein: Sie ändert die Einträge für dich.
+1. Klicke auf **Umzug starten**. Pflegt die Plattform DNS-Einträge selbst, trag die Adresse des neuen Servers ein: Sie ändert diese und nennt dir die, die du selbst änderst (Schritt 4).
 2. Klicke auf **Umzug jetzt starten**. Die Plattform sichert alle Apps, während alle arbeiten, schließt dann die Apps, sichert, was sich seither geändert hat, und hält an. Du siehst, wie weit sie ist.
 
 Kommt etwas dazwischen? Klicke auf **Doch hierbleiben**: Die Apps gehen wieder auf, und Mail kommt an. Scheitert ein Backup, bricht die Plattform den Umzug selbst ab und sagt, warum.

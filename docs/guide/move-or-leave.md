@@ -45,7 +45,7 @@ Then tell your people: pick the day and time in the plan and press **Send the ma
 
 ## Step 3: Start the move
 
-1. Press **Start the move**. If the cell keeps your DNS entries itself, enter the new server's address: it changes them for you.
+1. Press **Start the move**. If the cell keeps DNS entries itself, enter the new server's address: it changes those and names the ones left to you (Step 4).
 2. Press **Start the move now**. The cell backs up every app while everyone works, then shuts the apps, saves what changed since and stops. You see how far it is.
 
 Something came up? Press **Stay here after all**: the apps open again and mail comes in. If a backup fails, the cell stops the move by itself and says why.
