@@ -103,6 +103,10 @@ func TestAskedMove(t *testing.T) {
 			!strings.Contains(mails[0], "before they first sign in: eve.") {
 			t.Errorf("the admins hear: %q", mails)
 		}
+		// The page shows the way in only behind these two.
+		if n := strings.Count(strings.Join(mails, ""), "Backups, Restore something, Everything, Move or bring a cell here"); n != 2 {
+			t.Errorf("the way to what is missing and to the invites is named %d times, want 2: %q", n, mails)
+		}
 		var did []string
 		for _, a := range actionsOf(t, mem) {
 			if a.Actor != operator {
